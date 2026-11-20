@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 
@@ -32,9 +34,23 @@ const (
 	rsoFlowError      = "error"
 	rsoModeLogin      = "login"
 	rsoModeLink       = "link"
+	rsoModeDiscord    = "discord"
+	rsoStateTTL       = 10 * time.Minute
+
+	discordIntegrationPlatform = "discord"
 )
 
 var rsoHTTPClient = &http.Client{Timeout: 15 * time.Second}
+
+// Discord user IDs are snowflakes: unsigned 64-bit integers in decimal form.
+var discordIdPattern = regexp.MustCompile(`^[1-9][0-9]{14,19}$`)
+
+// Overridable in tests; production code uses the Riot and database calls.
+var (
+	exchangeRsoAccountFunc     = exchangeRsoAccount
+	resolveRsoSummonerFunc     = renewRsoLolSummoner
+	saveDiscordIntegrationFunc = saveDiscordIntegration
+)
 
 type rsoFlowResult struct {
 	Status          string            `json:"status"`
@@ -48,6 +64,8 @@ type rsoState struct {
 	FlowId string `json:"flowId"`
 	Mode   string `json:"mode"`
 	Uid    string `json:"uid,omitempty"`
+	// DiscordId is set only by the bot-authenticated Discord link flow.
+	DiscordId string `json:"discordId,omitempty"`
 }
 
 type rsoSetup struct {
@@ -81,7 +99,25 @@ func RsoLinkStart(c *gin.Context) {
 	startRso(c, rsoModeLink, uid)
 }
 
+// RsoDiscordStart is called by the Discord bot (bot API key required) and
+// returns a one-time Riot login URL that links the signed-in Riot account to
+// the given Discord user.
+func RsoDiscordStart(c *gin.Context) {
+	var req struct {
+		DiscordId string `json:"discordId" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil || !discordIdPattern.MatchString(req.DiscordId) {
+		util.AbortWithStrJson(c, http.StatusBadRequest, "invalid discordId")
+		return
+	}
+	startRsoState(c, rsoState{Mode: rsoModeDiscord, DiscordId: req.DiscordId})
+}
+
 func startRso(c *gin.Context, mode, uid string) {
+	startRsoState(c, rsoState{Mode: mode, Uid: uid})
+}
+
+func startRsoState(c *gin.Context, loginState rsoState) {
 	if core.RsoClientId == "" || core.RsoClientSecret == "" || core.RsoClientCallbackUri == "" {
 		util.AbortWithStrJson(c, http.StatusServiceUnavailable, "RSO is not configured")
 		return
@@ -89,17 +125,18 @@ func startRso(c *gin.Context, mode, uid string) {
 
 	state := uuid.NewString()
 	flowId := uuid.NewString()
-	stateValue, err := json.Marshal(rsoState{FlowId: flowId, Mode: mode, Uid: uid})
+	loginState.FlowId = flowId
+	stateValue, err := json.Marshal(loginState)
 	if err != nil {
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "failed to initialize RSO login")
 		return
 	}
-	if err := db.InMemoryDB.SetExp(rsoStateKeyPrefix+state, string(stateValue), 10*time.Minute); err != nil {
+	if err := db.InMemoryDB.SetExp(rsoStateKeyPrefix+state, string(stateValue), rsoStateTTL); err != nil {
 		log.Error(err)
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "failed to initialize RSO login")
 		return
 	}
-	if err := saveRsoFlow(flowId, rsoFlowResult{Status: rsoFlowPending}, 10*time.Minute); err != nil {
+	if err := saveRsoFlow(flowId, rsoFlowResult{Status: rsoFlowPending}, rsoStateTTL); err != nil {
 		_ = db.InMemoryDB.Del(rsoStateKeyPrefix + state)
 		log.Error(err)
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "failed to initialize RSO login")
@@ -112,15 +149,21 @@ func startRso(c *gin.Context, mode, uid string) {
 	query.Set("response_type", "code")
 	query.Set("scope", "openid offline_access")
 	query.Set("state", state)
-	if mode == rsoModeLink {
+	if loginState.Mode == rsoModeLink || loginState.Mode == rsoModeDiscord {
 		// Linking must ask for credentials again so another Riot account can be selected.
+		// For Discord links this also keeps a forwarded link from silently using the
+		// opener's existing Riot session.
 		query.Set("prompt", "login")
 	}
 
-	c.JSON(http.StatusOK, gin.H{
+	response := gin.H{
 		"flowId":       flowId,
 		"authorizeUrl": "https://auth.riotgames.com/authorize?" + query.Encode(),
-	})
+	}
+	if loginState.Mode == rsoModeDiscord {
+		response["expiresIn"] = int(rsoStateTTL.Seconds())
+	}
+	c.JSON(http.StatusOK, response)
 }
 
 func RsoStatus(c *gin.Context) {
@@ -177,16 +220,26 @@ func RsoLogin(c *gin.Context) {
 		return
 	}
 
-	account, err := exchangeRsoAccount(code)
+	if loginState.Mode == rsoModeDiscord && !discordIdPattern.MatchString(loginState.DiscordId) {
+		failRsoFlow(loginState.FlowId, "디스코드 연동 요청을 확인하지 못했습니다.")
+		renderRsoResult(c, false, "디스코드 연동 요청을 확인하지 못했습니다.")
+		return
+	}
+
+	account, err := exchangeRsoAccountFunc(code)
 	if err != nil {
 		log.Error(err)
 		failRsoFlow(loginState.FlowId, "Riot 계정 정보를 확인하지 못했습니다.")
 		renderRsoResult(c, false, "Riot 계정 정보를 확인하지 못했습니다.")
 		return
 	}
-	renewRsoLolSummoner(account)
+	summonerPuuid := resolveRsoSummonerFunc(account)
 
 	displayName := riotDisplayName(account)
+	if loginState.Mode == rsoModeDiscord {
+		completeDiscordLink(c, loginState, summonerPuuid, displayName)
+		return
+	}
 	if loginState.Mode == rsoModeLink {
 		if err := linkRiotIdentity(c, loginState.Uid, account, true); err != nil {
 			log.Error(err)
@@ -317,15 +370,51 @@ func riotDisplayName(account *riotAccountResponse) string {
 	return displayName
 }
 
-func renewRsoLolSummoner(account *riotAccountResponse) {
+// renewRsoLolSummoner refreshes the KR LoL summoner of an RSO account and
+// returns its summoner PUUID, or "" when it is not a confirmed KR LoL account.
+// The RSO subject is not guaranteed to match the PUUID used by summoner data.
+func renewRsoLolSummoner(account *riotAccountResponse) string {
 	apiAccount, _, err := riotapi.GetAccountByRiotId(account.GameName, account.TagLine)
 	if err != nil {
 		log.Warnf("RSO Riot ID could not be resolved with the Riot API key: %v", err)
-		return
+		return ""
 	}
 	if _, _, err := service.RenewSummonerInfoByPuuid(db.Root, apiAccount.Puuid); err != nil {
 		log.Warnf("RSO account is not confirmed as a KR LoL account: %v", err)
+		return ""
 	}
+	return apiAccount.Puuid
+}
+
+func completeDiscordLink(c *gin.Context, loginState rsoState, summonerPuuid, displayName string) {
+	if summonerPuuid == "" {
+		message := "한국 서버 League of Legends 계정을 확인하지 못했습니다."
+		failRsoFlow(loginState.FlowId, message)
+		renderRsoResult(c, false, message)
+		return
+	}
+	if err := saveDiscordIntegrationFunc(loginState.DiscordId, summonerPuuid); err != nil {
+		log.Error(err)
+		failRsoFlow(loginState.FlowId, "디스코드 연동을 저장하지 못했습니다.")
+		renderRsoResult(c, false, "디스코드 연동을 저장하지 못했습니다.")
+		return
+	}
+	if err := saveRsoFlow(loginState.FlowId, rsoFlowResult{Status: rsoFlowComplete, RiotDisplayName: displayName}, 2*time.Minute); err != nil {
+		log.Error(err)
+	}
+	renderRsoResult(c, true, fmt.Sprintf("Riot 계정 %s이(가) 디스코드 계정에 연동되었습니다. 이 창은 닫아도 됩니다.", displayName))
+}
+
+func saveDiscordIntegration(discordId, summonerPuuid string) error {
+	tx, err := db.Root.Beginx()
+	if err != nil {
+		return err
+	}
+	if err := models.LinkThirdPartyIntegrationDAO(tx, discordIntegrationPlatform, discordId, summonerPuuid); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+	return tx.Commit()
 }
 
 func splitRiotDisplayName(displayName string) (string, string, bool) {
@@ -769,6 +858,7 @@ func renderRsoResult(c *gin.Context, success bool, message string) {
 		color = "#c89b3c"
 		closeScript = `<script>setTimeout(function(){window.close()},800)</script>`
 	}
-	html := fmt.Sprintf(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head><body style="margin:0;background:#01030e;color:#f0e6d2;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center"><main style="text-align:center;padding:32px"><h1 style="color:%s;font-size:24px">%s</h1><p style="color:#a09b8c">%s</p></main>%s</body></html>`, title, color, title, message, closeScript)
-	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(html))
+	message = html.EscapeString(message)
+	page := fmt.Sprintf(`<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>%s</title></head><body style="margin:0;background:#01030e;color:#f0e6d2;font-family:sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center"><main style="text-align:center;padding:32px"><h1 style="color:%s;font-size:24px">%s</h1><p style="color:#a09b8c">%s</p></main>%s</body></html>`, title, color, title, message, closeScript)
+	c.Data(http.StatusOK, "text/html; charset=utf-8", []byte(page))
 }

@@ -30,6 +30,16 @@ func (t *ThirdPartyIntegrationDAO) Upsert(db db.Context) error {
 	return nil
 }
 
+// LinkThirdPartyIntegrationDAO links a Riot account to one external account per
+// platform. A previous link of the same Riot account on that platform is
+// replaced, so only the latest verified owner keeps the account.
+func LinkThirdPartyIntegrationDAO(db db.Context, platform, token, puuid string) error {
+	if _, err := db.Exec(`DELETE FROM third_party_integrations WHERE platform = ? AND puuid = ?`, platform, puuid); err != nil {
+		return err
+	}
+	return (&ThirdPartyIntegrationDAO{Puuid: puuid, Platform: platform, Token: token}).Upsert(db)
+}
+
 func GetThirdPartyIntegrationDAOs_byPuuid(db db.Context, puuid string) ([]ThirdPartyIntegrationDAO, bool, error) {
 	var integrations []ThirdPartyIntegrationDAO
 	if err := db.Select(&integrations, "SELECT * FROM third_party_integrations WHERE puuid = ?", puuid); err != nil {

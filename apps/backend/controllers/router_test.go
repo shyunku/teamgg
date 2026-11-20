@@ -120,3 +120,31 @@ func TestCorsUsesCurrentTeamGgDomain(t *testing.T) {
 		t.Fatalf("removed origin status: got %d, want %d", removed.Code, http.StatusForbidden)
 	}
 }
+
+func TestBotRoutesRequireBotApiKey(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	t.Setenv("TEAMGG_BOT_API_KEY", "bot-secret")
+	router := SetupRouter()
+
+	routes := []struct {
+		method string
+		path   string
+	}{
+		{http.MethodGet, "/v1/api/discordIntegrations?token=123456789012345678"},
+		{http.MethodPost, "/v1/api/summonerLineFavor"},
+		{http.MethodPost, "/v1/auth/rso/discord/start"},
+	}
+	for _, route := range routes {
+		for _, authorization := range []string{"", "Bearer wrong"} {
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest(route.method, route.path, nil)
+			if authorization != "" {
+				request.Header.Set("Authorization", authorization)
+			}
+			router.ServeHTTP(recorder, request)
+			if recorder.Code != http.StatusUnauthorized {
+				t.Fatalf("%s %s with %q: got %d, want %d", route.method, route.path, authorization, recorder.Code, http.StatusUnauthorized)
+			}
+		}
+	}
+}

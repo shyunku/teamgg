@@ -72,6 +72,9 @@ RSO_CLIENT_ID=your_rso_client_id
 RSO_CLIENT_SECRET=your_rso_client_secret
 RSO_CLIENT_CALLBACK_URI=http://localhost:8080/v1/auth/callback
 
+# Discord bot server-to-server API key (Authorization: Bearer <key>)
+TEAMGG_BOT_API_KEY=your_bot_api_key
+
 # Runtime environment and diagnostics
 DEBUG=true
 IS_PROD=false

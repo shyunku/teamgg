@@ -5,6 +5,7 @@ import (
 	"github.com/google/uuid"
 	log "github.com/shyunku-libraries/go-logger"
 	"net/http"
+	"team.gg-server/controllers/middlewares"
 	util2 "team.gg-server/controllers/util"
 	"team.gg-server/libs/auth"
 	"team.gg-server/libs/crypto"
@@ -22,6 +23,7 @@ func UseAuthRouter(r *gin.RouterGroup) {
 	g.POST("/logout", Logout)
 	g.POST("/rso/start", RsoStart)
 	g.POST("/rso/link/start", RsoLinkStart)
+	g.POST("/rso/discord/start", middlewares.BotApiKeyMiddleware, RsoDiscordStart)
 	g.GET("/rso/status", RsoStatus)
 	g.POST("/rso/complete/existing", RsoCompleteExisting)
 	g.POST("/rso/complete/new", RsoCompleteNew)

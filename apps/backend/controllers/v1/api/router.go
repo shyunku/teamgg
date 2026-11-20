@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	log "github.com/shyunku-libraries/go-logger"
 	"net/http"
+	"team.gg-server/controllers/middlewares"
 	"team.gg-server/controllers/socket"
 	"team.gg-server/libs/db"
 	"team.gg-server/models"
@@ -16,8 +17,8 @@ func UseApiRouter(r *gin.RouterGroup) {
 	g := r.Group("/api")
 
 	g.GET("/summonerPuuid", getSummonerPuuid)
-	g.POST("/summonerLineFavor", setSummonerLineFavor)
-	g.GET("/discordIntegrations", getDiscordIntegrations)
+	g.POST("/summonerLineFavor", middlewares.BotApiKeyMiddleware, setSummonerLineFavor)
+	g.GET("/discordIntegrations", middlewares.BotApiKeyMiddleware, getDiscordIntegrations)
 }
 
 func getSummonerPuuid(c *gin.Context) {
