@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Git Bash entry point for scripts/teamgg.ps1.
+dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# Keep MSYS from rewriting arguments such as /ping into Windows paths.
+export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$dir/teamgg.ps1")" "$@"
