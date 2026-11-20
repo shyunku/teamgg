@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -96,5 +97,33 @@ func TestBotLineHandlersRejectInvalidValuesBeforeDatabaseAccess(t *testing.T) {
 				t.Fatalf("status: got %d, want %d", recorder.Code, http.StatusBadRequest)
 			}
 		})
+	}
+}
+
+func TestSummonerLinesAccountUsesDefaultsInLineOrder(t *testing.T) {
+	preference := &models.RiotCustomGamePreferenceDAO{
+		FlavorTop: -1, FlavorJungle: 0, FlavorMid: 1, FlavorAdc: 2, FlavorSupport: 0,
+		MasteryTop: 5, MasteryJungle: 4, MasteryMid: 3, MasteryAdc: 2, MasterySupport: 1,
+	}
+	account := summonerLinesAccount("puuid", "Name#KR1", preference)
+	want := SummonerLinesAccountDto{Puuid: "puuid", RiotId: "Name#KR1", Favors: []int{-1, 0, 1, 2, 0}, Masteries: []int{5, 4, 3, 2, 1}}
+	if fmt.Sprint(account) != fmt.Sprint(want) {
+		t.Fatalf("got %+v, want %+v", account, want)
+	}
+
+	neutral := summonerLinesAccount("puuid", "", nil)
+	if fmt.Sprint(neutral.Favors) != "[0 0 0 0 0]" || fmt.Sprint(neutral.Masteries) != "[0 0 0 0 0]" {
+		t.Fatalf("account without a saved default must be neutral: %+v", neutral)
+	}
+}
+
+func TestGetSummonerLinesRequiresUserId(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	recorder := httptest.NewRecorder()
+	context, _ := gin.CreateTestContext(recorder)
+	context.Request = httptest.NewRequest(http.MethodGet, "/v1/api/summonerLines", nil)
+	getSummonerLines(context)
+	if recorder.Code != http.StatusBadRequest {
+		t.Fatalf("status: got %d, want %d", recorder.Code, http.StatusBadRequest)
 	}
 }

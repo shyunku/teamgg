@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	log "github.com/shyunku-libraries/go-logger"
 	"net/http"
+	"sort"
 	"team.gg-server/controllers/middlewares"
 	"team.gg-server/controllers/socket"
 	"team.gg-server/libs/db"
@@ -21,6 +22,7 @@ func UseApiRouter(r *gin.RouterGroup) {
 	g.POST("/summonerLineFavor", middlewares.BotApiKeyMiddleware, setSummonerLineFavor)
 	g.POST("/summonerLineMastery", middlewares.BotApiKeyMiddleware, setSummonerLineMastery)
 	g.GET("/discordIntegrations", middlewares.BotApiKeyMiddleware, getDiscordIntegrations)
+	g.GET("/summonerLines", middlewares.BotApiKeyMiddleware, getSummonerLines)
 }
 
 func getSummonerPuuid(c *gin.Context) {
@@ -231,6 +233,61 @@ func applyBotLineValues(c *gin.Context, discordId string, kind lineValueKind, va
 		socket.SocketIO.BroadcastToCustomConfigRoom(customGameConfigId, socket.EventCustomConfigUpdated, nil)
 	}
 	c.JSON(http.StatusOK, nil)
+}
+
+// summonerLinesAccount builds the response entry for one Riot account. An
+// account without a saved default shows the neutral default (all 0), which
+// is also what a new custom game candidate starts from.
+func summonerLinesAccount(puuid, riotId string, preference *models.RiotCustomGamePreferenceDAO) SummonerLinesAccountDto {
+	account := SummonerLinesAccountDto{Puuid: puuid, RiotId: riotId, Favors: []int{0, 0, 0, 0, 0}, Masteries: []int{0, 0, 0, 0, 0}}
+	if preference != nil {
+		account.Favors = []int{preference.FlavorTop, preference.FlavorJungle, preference.FlavorMid, preference.FlavorAdc, preference.FlavorSupport}
+		account.Masteries = []int{preference.MasteryTop, preference.MasteryJungle, preference.MasteryMid, preference.MasteryAdc, preference.MasterySupport}
+	}
+	return account
+}
+
+// getSummonerLines returns the default line values of every Riot account
+// linked to a Discord user, or 404 when the user has no linked account.
+func getSummonerLines(c *gin.Context) {
+	var req GetSummonerLinesRequestDto
+	if err := c.ShouldBindQuery(&req); err != nil || req.UserId == "" {
+		util.AbortWithStrJson(c, http.StatusBadRequest, "userId is required")
+		return
+	}
+	integrations, err := models.GetThirdPartyIntegrationDAOs_byPlatformAndToken(db.Root, "discord", req.UserId)
+	if err != nil {
+		log.Error(err)
+		util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
+		return
+	}
+	if len(integrations) == 0 {
+		c.AbortWithStatusJSON(http.StatusNotFound, gin.H{"error": "discord account is not linked"})
+		return
+	}
+
+	accounts := make([]SummonerLinesAccountDto, 0, len(integrations))
+	for _, integration := range integrations {
+		riotId := ""
+		summoner, exists, err := models.GetSummonerDAO_byPuuid(db.Root, integration.Puuid)
+		if err != nil {
+			log.Error(err)
+			util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		if exists {
+			riotId = summoner.GameName + "#" + summoner.TagLine
+		}
+		preference, _, err := models.GetRiotCustomGamePreferenceDAO_byPuuid(db.Root, integration.Puuid)
+		if err != nil {
+			log.Error(err)
+			util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		accounts = append(accounts, summonerLinesAccount(integration.Puuid, riotId, preference))
+	}
+	sort.Slice(accounts, func(i, j int) bool { return accounts[i].RiotId < accounts[j].RiotId })
+	c.JSON(http.StatusOK, GetSummonerLinesResponseDto{Accounts: accounts})
 }
 
 func getDiscordIntegrations(c *gin.Context) {

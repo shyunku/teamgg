@@ -133,6 +133,7 @@ func TestBotRoutesRequireBotApiKey(t *testing.T) {
 		{http.MethodGet, "/v1/api/discordIntegrations?token=123456789012345678"},
 		{http.MethodPost, "/v1/api/summonerLineFavor"},
 		{http.MethodPost, "/v1/api/summonerLineMastery"},
+		{http.MethodGet, "/v1/api/summonerLines?userId=123456789012345678"},
 		{http.MethodPost, "/v1/auth/rso/discord/start"},
 	}
 	for _, route := range routes {
