@@ -41,11 +41,12 @@ team.gg는 League of Legends 전적·통계 조회, 내전 팀 구성 및 밸런
 
 ## 디스코드 봇 연동
 
-- 디스코드 봇(CushionBot) 전용 API(`POST /v1/auth/rso/discord/start`, `GET /v1/api/discordIntegrations`, `POST /v1/api/summonerLineFavor`, `POST /v1/api/summonerLineMastery`)는 `Authorization: Bearer <TEAMGG_BOT_API_KEY>`로 서버 간 인증한다. 키가 없거나 다르거나 서버에 설정되지 않으면 401이다.
+- 디스코드 봇(CushionBot) 전용 API(`POST /v1/auth/rso/discord/start`, `GET /v1/api/discordIntegrations`, `POST /v1/api/summonerLineFavor`, `POST /v1/api/summonerLineMastery`, `GET /v1/api/summonerLines`)는 `Authorization: Bearer <TEAMGG_BOT_API_KEY>`로 서버 간 인증한다. 키가 없거나 다르거나 서버에 설정되지 않으면 401이다.
 - 디스코드 계정 연동 링크는 봇이 연동 시작 API로 받는다. 서버가 1회용 state(10분)를 Redis에 저장하고, 콜백은 이 state의 디스코드 ID에만 연동한다. 클라이언트가 만든 state(`discord|<id>` 등)는 받지 않는다.
 - 연동 링크는 `prompt=login`으로 Riot 로그인을 매번 요구한다.
 - 연동에는 RSO subject가 아닌 KR LoL 소환사 PUUID를 저장하며, 한 Riot 계정은 플랫폼별로 마지막에 인증한 외부 계정 하나에만 연동된다.
 - 봇의 라인 선호도(`strengths`, -1~2)와 라인 숙련도(`masteries`, 0~5)는 탑·정글·미드·원딜·서폿 순서 5개 값이다. 연동된 Riot 계정이 들어간 모든 내전 후보에 반영하고 밸런스를 다시 계산하며, Riot 계정 기본값에도 저장해 다음 내전부터 적용한다. 한 종류를 저장할 때 다른 종류의 기본값은 유지한다.
+- 봇의 라인 값 조회는 연동된 Riot 계정별 기본 선호도·숙련도를 돌려주며, 연동이 없으면 404다.
 
 ## 배포 원칙
 
