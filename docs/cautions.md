@@ -15,6 +15,11 @@
 - 오래된 경기 정리는 7일마다 KST 02:00~04:00에 시작해 최대 2시간 실행된다. 대량 백필이나 DDL은 이 시간과 겹치지 않게 한다.
 - `backfill-numeric-keys`는 참가자 단계가 끝나면 같은 실행에서 하위 관계(#71) 단계로 자동 진행한다. 참가자 단계만 돌리려면 `NUMERIC_KEY_BACKFILL_STOP_AFTER_PARTICIPANTS=true`를 준다(해당 코드가 배포된 이미지 기준).
 - 대량 작업은 work limit을 두고 나눠 실행하며, 디스크 여유·락 대기·API 응답을 함께 관측한다.
+- 새 마이그레이션이 든 백엔드를 배포할 때는 `docker compose build backend` → `docker compose run --rm backend migrate` → `docker compose up -d backend` 순서로 한다. 일반 시작은 validate 모드라 마이그레이션 전에 새 컨테이너를 띄우면 시작에 실패한다. 반대로 `migrate` 뒤에는 옛 이미지 컨테이너가 재시작되면 알 수 없는 마이그레이션 때문에 뜨지 못하므로 바로 새 컨테이너로 교체한다. 옛 이미지로 되돌릴 때는 해당 `schema_migrations` 행을 지운 뒤 띄운다.
+
+## 봇 연동
+
+- CushionBot 전용 API는 운영 백엔드 env 파일(`BACKEND_ENV_FILE`, 현재 `apps/backend/.env.docker`)의 `TEAMGG_BOT_API_KEY`로 인증한다. 키가 빠진 채 배포하면 봇 API가 모두 401이 된다. 키를 바꿀 때는 CushionBot `credentials.yaml`과 같은 값으로 바꾸고 `docker compose up -d backend`로 컨테이너를 다시 만든다(`restart`로는 env가 반영되지 않는다).
 
 ## 원격 작업
 
