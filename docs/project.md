@@ -39,6 +39,13 @@ team.gg는 League of Legends 전적·통계 조회, 내전 팀 구성 및 밸런
 - 조회 행위는 `admin_audit_logs`에 기록하며, 응답과 감사 메타데이터에서 token·cookie·password·secret 등의 민감 필드를 제거한다.
 - 로그 화면은 Docker 소켓이나 임의 파일 접근 대신 관리 감사 로그와 백엔드가 명시적으로 저장한 운영 이벤트만 제공한다.
 
+## 디스코드 봇 연동
+
+- 디스코드 봇(CushionBot) 전용 API(`POST /v1/auth/rso/discord/start`, `GET /v1/api/discordIntegrations`, `POST /v1/api/summonerLineFavor`)는 `Authorization: Bearer <TEAMGG_BOT_API_KEY>`로 서버 간 인증한다. 키가 없거나 다르거나 서버에 설정되지 않으면 401이다.
+- 디스코드 계정 연동 링크는 봇이 연동 시작 API로 받는다. 서버가 1회용 state(10분)를 Redis에 저장하고, 콜백은 이 state의 디스코드 ID에만 연동한다. 클라이언트가 만든 state(`discord|<id>` 등)는 받지 않는다.
+- 연동 링크는 `prompt=login`으로 Riot 로그인을 매번 요구한다.
+- 연동에는 RSO subject가 아닌 KR LoL 소환사 PUUID를 저장하며, 한 Riot 계정은 플랫폼별로 마지막에 인증한 외부 계정 하나에만 연동된다.
+
 ## 배포 원칙
 
 - 운영 Compose는 `backend`, `replay-analyzer`, `admin`을 실행한다.
