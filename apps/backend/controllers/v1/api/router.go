@@ -11,6 +11,7 @@ import (
 	"team.gg-server/service"
 	"team.gg-server/third_party/riot/api"
 	"team.gg-server/util"
+	"time"
 )
 
 func UseApiRouter(r *gin.RouterGroup) {
@@ -18,6 +19,7 @@ func UseApiRouter(r *gin.RouterGroup) {
 
 	g.GET("/summonerPuuid", getSummonerPuuid)
 	g.POST("/summonerLineFavor", middlewares.BotApiKeyMiddleware, setSummonerLineFavor)
+	g.POST("/summonerLineMastery", middlewares.BotApiKeyMiddleware, setSummonerLineMastery)
 	g.GET("/discordIntegrations", middlewares.BotApiKeyMiddleware, getDiscordIntegrations)
 }
 
@@ -65,11 +67,96 @@ func getSummonerPuuid(c *gin.Context) {
 	c.JSON(http.StatusOK, puuid)
 }
 
+// lineValueKind selects which per-line value a bot request changes.
+type lineValueKind int
+
+const (
+	lineFlavor  lineValueKind = iota // preference: -1 (avoid) to 2 (strong)
+	lineMastery                      // skill level: 0 to 5
+)
+
+func (kind lineValueKind) validValues(values []int) bool {
+	if len(values) != 5 {
+		return false
+	}
+	minimum, maximum := -1, 2
+	if kind == lineMastery {
+		minimum, maximum = 0, 5
+	}
+	for _, value := range values {
+		if value < minimum || value > maximum {
+			return false
+		}
+	}
+	return true
+}
+
+// applyToCandidate sets the five line values in top, jungle, mid, adc,
+// support order.
+func (kind lineValueKind) applyToCandidate(candidate *models.CustomGameCandidateDAO, values []int) {
+	if kind == lineMastery {
+		candidate.MasteryTop, candidate.MasteryJungle, candidate.MasteryMid, candidate.MasteryAdc, candidate.MasterySupport =
+			values[0], values[1], values[2], values[3], values[4]
+		return
+	}
+	candidate.FlavorTop, candidate.FlavorJungle, candidate.FlavorMid, candidate.FlavorAdc, candidate.FlavorSupport =
+		values[0], values[1], values[2], values[3], values[4]
+}
+
+// defaultPreference returns the Riot account default with only this kind's
+// values replaced; the other kind keeps its saved value (0 when none).
+func (kind lineValueKind) defaultPreference(existing *models.RiotCustomGamePreferenceDAO, puuid string, values []int, now time.Time) models.RiotCustomGamePreferenceDAO {
+	preference := models.RiotCustomGamePreferenceDAO{Puuid: puuid}
+	if existing != nil {
+		preference = *existing
+	}
+	if kind == lineMastery {
+		preference.MasteryTop, preference.MasteryJungle, preference.MasteryMid, preference.MasteryAdc, preference.MasterySupport =
+			values[0], values[1], values[2], values[3], values[4]
+	} else {
+		preference.FlavorTop, preference.FlavorJungle, preference.FlavorMid, preference.FlavorAdc, preference.FlavorSupport =
+			values[0], values[1], values[2], values[3], values[4]
+	}
+	preference.UpdatedAt = now
+	return preference
+}
+
 func setSummonerLineFavor(c *gin.Context) {
 	var req SetSummonerLineFavorRequestDto
 	if err := c.ShouldBindJSON(&req); err != nil {
 		log.Error(err)
 		util.AbortWithStrJson(c, http.StatusBadRequest, "invalid request")
+		return
+	}
+	if !lineFlavor.validValues(req.Strengths) {
+		util.AbortWithStrJson(c, http.StatusBadRequest, "strengths must be 5 values from -1 to 2")
+		return
+	}
+	applyBotLineValues(c, req.UserId, lineFlavor, req.Strengths)
+}
+
+func setSummonerLineMastery(c *gin.Context) {
+	var req SetSummonerLineMasteryRequestDto
+	if err := c.ShouldBindJSON(&req); err != nil {
+		log.Error(err)
+		util.AbortWithStrJson(c, http.StatusBadRequest, "invalid request")
+		return
+	}
+	if !lineMastery.validValues(req.Masteries) {
+		util.AbortWithStrJson(c, http.StatusBadRequest, "masteries must be 5 values from 0 to 5")
+		return
+	}
+	applyBotLineValues(c, req.UserId, lineMastery, req.Masteries)
+}
+
+// applyBotLineValues updates every custom game candidate of the Discord
+// user's linked Riot accounts and saves the values as each account's default
+// for future custom games.
+func applyBotLineValues(c *gin.Context, discordId string, kind lineValueKind, values []int) {
+	discordIntegrations, err := models.GetThirdPartyIntegrationDAOs_byPlatformAndToken(db.Root, "discord", discordId)
+	if err != nil {
+		log.Error(err)
+		util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
 		return
 	}
 
@@ -79,41 +166,21 @@ func setSummonerLineFavor(c *gin.Context) {
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
 		return
 	}
+	// Deferred in this order so the transaction ends before the locks are released.
 	lockedConfigs := make(map[string]bool)
 	defer func() {
 		for configId := range lockedConfigs {
 			service.EndCustomGameConfigurationMutation(configId)
 		}
 	}()
+	defer func() { _ = tx.Rollback() }()
 
-	if len(req.Strengths) != 5 {
-		_ = tx.Rollback()
-		util.AbortWithStrJson(c, http.StatusBadRequest, "invalid line favor length")
-		return
-	}
-
-	for _, strength := range req.Strengths {
-		if strength < -1 || strength > 2 {
-			_ = tx.Rollback()
-			util.AbortWithStrJson(c, http.StatusBadRequest, "invalid strength")
-			return
-		}
-	}
-
-	// get integrations
-	discordIntegrations, err := models.GetThirdPartyIntegrationDAOs_byPlatformAndToken(db.Root, "discord", req.UserId)
-	if err != nil {
-		log.Error(err)
-		util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
-		return
-	}
-
+	now := time.Now()
 	customGameConfigIdList := make([]string, 0)
 	for _, discordIntegration := range discordIntegrations {
 		candidateDAOs, err := models.GetCustomGameCandidateDAOs_byPuuid(tx, discordIntegration.Puuid)
 		if err != nil {
 			log.Error(err)
-			_ = tx.Rollback()
 			util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
 			return
 		}
@@ -121,40 +188,41 @@ func setSummonerLineFavor(c *gin.Context) {
 		for _, candidateDAO := range candidateDAOs {
 			if !lockedConfigs[candidateDAO.CustomGameConfigId] {
 				if !service.TryBeginCustomGameConfigurationMutation(candidateDAO.CustomGameConfigId) {
-					_ = tx.Rollback()
 					util.AbortWithStrJson(c, http.StatusLocked, "최적의 조합을 계산 중이라 내전 구성을 변경할 수 없습니다.")
 					return
 				}
 				lockedConfigs[candidateDAO.CustomGameConfigId] = true
 			}
-			// update candidate
-			candidateDAO.FlavorTop = req.Strengths[0]
-			candidateDAO.FlavorJungle = req.Strengths[1]
-			candidateDAO.FlavorMid = req.Strengths[2]
-			candidateDAO.FlavorAdc = req.Strengths[3]
-			candidateDAO.FlavorSupport = req.Strengths[4]
-
+			kind.applyToCandidate(&candidateDAO, values)
 			if err := candidateDAO.Upsert(tx); err != nil {
 				log.Error(err)
-				_ = tx.Rollback()
 				util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
 				return
 			}
-
 			if err := service.RecalculateCustomGameBalance(tx, candidateDAO.CustomGameConfigId); err != nil {
 				log.Error(err)
-				_ = tx.Rollback()
 				util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
 				return
 			}
-
 			customGameConfigIdList = append(customGameConfigIdList, candidateDAO.CustomGameConfigId)
+		}
+
+		existing, _, err := models.GetRiotCustomGamePreferenceDAO_byPuuid(tx, discordIntegration.Puuid)
+		if err != nil {
+			log.Error(err)
+			util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
+			return
+		}
+		preference := kind.defaultPreference(existing, discordIntegration.Puuid, values, now)
+		if err := preference.Upsert(tx); err != nil {
+			log.Error(err)
+			util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
+			return
 		}
 	}
 
 	if err := tx.Commit(); err != nil {
 		log.Error(err)
-		_ = tx.Rollback()
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "internal server error")
 		return
 	}

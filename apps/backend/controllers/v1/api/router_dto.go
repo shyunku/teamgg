@@ -10,6 +10,11 @@ type SetSummonerLineFavorRequestDto struct {
 	Strengths []int  `json:"strengths" binding:"required"`
 }
 
+type SetSummonerLineMasteryRequestDto struct {
+	UserId    string `json:"userId" binding:"required"`
+	Masteries []int  `json:"masteries" binding:"required"`
+}
+
 type GetDiscordIntegrationsRequestDto struct {
 	Token string `form:"token" binding:"required"`
 }
