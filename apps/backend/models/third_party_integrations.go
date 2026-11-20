@@ -12,6 +12,22 @@ type ThirdPartyIntegrationDAO struct {
 	Token    string `db:"token" json:"token"`
 }
 
+// EnsureThirdPartyIntegrationTable creates the external account link table.
+// A Riot account (puuid) has at most one link per platform; token is the
+// external account ID, such as a Discord user ID.
+func EnsureThirdPartyIntegrationTable(database db.Context) error {
+	_, err := database.Exec(`
+		CREATE TABLE IF NOT EXISTS third_party_integrations (
+			puuid VARCHAR(255) NOT NULL,
+			platform VARCHAR(32) NOT NULL,
+			token VARCHAR(64) NOT NULL,
+			PRIMARY KEY (platform, puuid),
+			INDEX third_party_integrations_platform_token_index (platform, token)
+		)
+	`)
+	return err
+}
+
 func (t *ThirdPartyIntegrationDAO) Upsert(db db.Context) error {
 	if _, err := db.Exec(`
 		INSERT INTO third_party_integrations

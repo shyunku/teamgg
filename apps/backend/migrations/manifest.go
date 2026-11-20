@@ -168,6 +168,16 @@ func migrationDefinitions() []Definition {
 			Apply:    applyMasteryLegacyRetirement,
 			Validate: validateMasteryLegacyRetirement,
 		},
+		{
+			Version:  "20261120_001",
+			FileName: "20261120_add_third_party_integrations.sql",
+			Apply: func(_ context.Context, database *sqlx.DB) error {
+				return models.EnsureThirdPartyIntegrationTable(database)
+			},
+			Validate: func(ctx context.Context, database *sqlx.DB) (bool, error) {
+				return tablesExist(ctx, database, "third_party_integrations")
+			},
+		},
 	}
 }
 
