@@ -22,6 +22,17 @@ const ClientStatus = {
   ERROR: 3,
 };
 
+// Per-event LCU logs are verbose; enable them with TEAMGG_LCU_DEBUG=true.
+const lcuDebug = process.env.TEAMGG_LCU_DEBUG === "true";
+
+class LcuRequestError extends Error {
+  constructor(method, url, status, body) {
+    super(`LCU ${method} ${url} failed with status ${status}`);
+    this.status = status;
+    this.body = body;
+  }
+}
+
 class PlatformService {
   constructor(ipcService) {
     /** @type {IpcService} */
@@ -46,9 +57,9 @@ class PlatformService {
       await this.connectClient();
       await this.onConnect();
     } catch (e) {
-      console.error(e);
-      console.log(e?.response);
-      // TODO :: handle error
+      console.error("[PlatformService] failed to initialize League Client connection", e);
+      this.onStatusChange(ClientStatus.ERROR);
+      this.onError(e);
     }
   }
 
@@ -84,9 +95,14 @@ class PlatformService {
    * @returns {LolChampSelectV1Session}
    */
   async getCurrentChampSelectSession() {
-    const raw = await this.lcuRequest("GET", "/lol-champ-select/v1/session");
-    let data = new LolChampSelectV1Session(raw);
-    return data;
+    try {
+      const raw = await this.lcuRequest("GET", "/lol-champ-select/v1/session");
+      return raw == null ? null : new LolChampSelectV1Session(raw);
+    } catch (err) {
+      // The LCU answers 404 outside champion select.
+      if (err instanceof LcuRequestError && err.status === 404) return null;
+      throw err;
+    }
   }
 
   async onConnect(credentials = null) {
@@ -105,12 +121,18 @@ class PlatformService {
   onDisconnect() {
     console.debug("[PlatformService] Disconnected from League Client");
     this.credentials = null;
-    this.session.close();
-    this.ws.close();
+    // The client can close before the session or socket was created.
+    this.session?.close();
+    this.ws?.close();
+    this.session = null;
+    this.ws = null;
     this.onStatusChange(ClientStatus.DISCONNECTED);
   }
 
   onStatusChange(status) {
+    // The reconnect loop reports DISCONNECTED every second while the client is
+    // closed; only notify the renderer when the status actually changes.
+    if (this.status === status) return;
     this.status = status;
     this.ipcService.sender("platform/riot_client_status", null, true, this.status);
   }
@@ -176,27 +198,21 @@ class PlatformService {
     this.ws.on("open", () => {
       console.debug("leauge client socket connected");
     });
-    this.ws.on("message", (raw) => {
-      try {
-        const buf = Buffer.from(raw);
-        const json = buf.toString();
-        let parsed = null;
+    if (lcuDebug) {
+      this.ws.on("message", (raw) => {
         try {
-          parsed = JSON.parse(json);
-          const [eventCode, eventName, event] = parsed;
-          const { uri, eventType, data } = event;
-
+          const [eventCode, eventName, event] = JSON.parse(Buffer.from(raw).toString());
+          const { uri, eventType, data } = event ?? {};
           console.debug(
             `[WS] ${eventCode} (${eventName}) --- ${uri} [${eventType}] ${JSON.stringify(data)?.substring(0, 60)}...`
           );
         } catch (e) {}
-      } catch (err) {
-        console.error(err);
-      }
-    });
+      });
+    }
     this.ws.on("error", (err) => {
-      console.error(err);
-      ws.close();
+      console.error("[PlatformService] League Client WebSocket error", err);
+      this.onError(err);
+      this.ws?.close();
     });
 
     // 소환사 감지 이벤트
@@ -219,46 +235,47 @@ class PlatformService {
         this.ipcService.sender("platform/current_game_flow_session", null, false, err.message);
       }
     });
-    // 챔피언 선택 이벤트
-    this.subscribeWS("/lol-champ-select/v1/session", ({ uri, raw }) => {
+    // 챔피언 선택 이벤트 (Delete는 챔피언 선택이 끝났다는 뜻이라 null을 보낸다)
+    this.subscribeWS("/lol-champ-select/v1/session", ({ uri, raw, event }) => {
       try {
-        const data = new LolChampSelectV1Session(raw);
+        const data = event?.eventType === "Delete" || raw == null ? null : new LolChampSelectV1Session(raw);
         this.ipcService.sender("platform/current_champ_select_session", null, true, data);
       } catch (err) {
         console.error(err);
+        this.ipcService.sender("platform/current_champ_select_session", null, false, err.message);
       }
     });
-    this.subscribeWS("/lol-lobby/v1/lobby/availability", (uri, raw) => {});
   }
 
   async subscribeWS(uri, callback) {
     this.ws.subscribe(uri, (data, event) => {
-      const pad = 60 - uri.length;
-      console.debug(
-        `${console.wrap(`[WS]`, console.MAGENTA)} ${uri}${" ".repeat(pad)} ${JSON.stringify(data)?.substring(
-          0,
-          120
-        )}...`
-      );
+      if (lcuDebug) {
+        const pad = Math.max(0, 60 - uri.length);
+        console.debug(
+          `${console.wrap(`[WS]`, console.MAGENTA)} ${uri}${" ".repeat(pad)} ${JSON.stringify(data)?.substring(
+            0,
+            120
+          )}...`
+        );
+      }
       callback({ uri, raw: data, event });
     });
   }
 
-  async lcuRequest(method, url, data) {
-    const resp = await createHttp2Request(
-      {
-        method,
-        url,
-        data,
-      },
-      this.session,
-      this.credentials
-    );
-    let { _raw: raw, ...rest } = resp;
-    const buf = Buffer.from(raw);
-    const json = buf.toString();
-    let parsed = JSON.parse(json);
-    return parsed;
+  /**
+   * @returns {Promise<any>} parsed JSON body, or null for an empty body
+   * @throws {LcuRequestError} when the LCU answers with a non-2xx status
+   */
+  async lcuRequest(method, url, body) {
+    if (!this.session || !this.credentials) {
+      throw new Error("League Client is not connected");
+    }
+    const resp = await createHttp2Request({ method, url, body }, this.session, this.credentials);
+    const text = resp.text();
+    if (!resp.ok) {
+      throw new LcuRequestError(method, url, resp.status, text);
+    }
+    return text ? JSON.parse(text) : null;
   }
 }
 
