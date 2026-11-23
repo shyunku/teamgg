@@ -6,6 +6,8 @@
 
 | Index | Tag | Updated | Status | Completed | Deps | 항목 | 완료 조건 |
 |---:|---|---|---|---|---|---|---|
+| [81](tasks/081.md) | backend | 2026-11-23 13:37 | 🟢 DONE | 2026-11-23 13:37 |  | 운영 루트 디스크 여유가 2026-10-03 32.7GB에서 11-20 17GB로 줄어든 원인을 찾고 회수한다. | 감소분이 항목별(DB 테이블·binlog·Docker 이미지·로그 등)로 설명되고, 사용자 승인한 정리 후 디스크 여유와 증가 추세가 기록된다. |
+| [79](tasks/079.md) | unclassified | 2026-11-23 11:43 | 🟢 DONE | 2026-11-23 11:43 |  | 로컬 터미널에서 운영 서버 로그·상태 조회와 서비스 재시작을 하는 `teamgg` CLI를 추가한다. | PowerShell·cmd·Git Bash에서 `teamgg logs -f`, `ps`, `health`가 동작하고, `restart`는 확인 입력 뒤에만 실행되며 사용자 PATH에 등록된다. |
 | [77](tasks/077.md) | unclassified | 2026-09-04 12:23 | 🟢 DONE | 2026-09-04 12:23 |  | 모노레포에 GPL-3.0 라이선스를 적용한다. | 루트 `LICENSE`가 GNU 공식 GPL v3 전문과 일치하고 README에 `GPL-3.0-only`와 파일 링크가 명시된다. |
 | [76](tasks/076.md) | backend | 2026-10-03 16:03 | 🟢 DONE | 2026-10-03 16:03 | #66 | 최신 8개 패치 보존 정책을 운영자 수동 실행 없이 주기적으로 적용한다. | 7일 주기 systemd timer가 백엔드 무중단 online 모드로 정리하고, 중복 실행 방지·디스크/DB 부하 가드·work limit이 동작하며, 운영 실제 삭제·미완료 재개와 Discord 실패 알림이 검증된다. |
 | [74](tasks/074.md) | backend | 2026-09-04 10:20 | 🟢 DONE | 2026-09-04 10:20 | #73 | legacy 문자열 키 `masteries` 테이블을 제거한다. | 런타임과 통계 trigger가 `masteries_numeric_v2` 전용으로 동작하고 legacy 테이블이 제거되며, 실제 갱신·주요 API 정상과 디스크 여유 증가(13GB → 40GB)가 확인된다. |
