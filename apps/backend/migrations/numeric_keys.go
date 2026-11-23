@@ -325,9 +325,17 @@ func BackfillNumericKeys(ctx context.Context, database *sqlx.DB, options Numeric
 		return result, err
 	}
 
-	parentsReady, err := validateNumericKeyBackfill(ctx, database)
-	if err != nil || !parentsReady {
+	// The full parent validation scans every participant (about 18 minutes in
+	// production), so it runs only before the child stage starts.
+	childStarted, err := numericKeyChildBackfillStarted(ctx, database)
+	if err != nil {
 		return result, err
+	}
+	if !childStarted {
+		parentsReady, err := validateNumericKeyBackfill(ctx, database)
+		if err != nil || !parentsReady {
+			return result, err
+		}
 	}
 	result.ChildrenCompleted, result.ChildrenProcessed, err = backfillNumericKeyChildren(
 		ctx, database, deadline, options.BatchSize,

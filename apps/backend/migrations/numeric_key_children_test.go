@@ -83,3 +83,32 @@ func TestNumericKeyChildBackfillSpecsAreBoundedAndOrdered(t *testing.T) {
 		}
 	}
 }
+
+// Production identity columns are ascii_bin and source columns utf8mb4. Every
+// identity join must cast the source key, or each batch scans the whole
+// identity index (#71.3).
+func TestNumericKeyChildBackfillJoinsCastSourceKeysToIdentityCollation(t *testing.T) {
+	identityColumns := []string{
+		"numeric_key.puuid", "summoner_key.puuid", "numeric_key.riot_match_id",
+		"match_key.riot_match_id", "participant_key.legacy_match_participant_id",
+	}
+	for _, spec := range numericKeyChildBackfillSpecs() {
+		join := strings.Join(strings.Fields(spec.updateJoin), " ")
+		conditions := 0
+		for _, column := range identityColumns {
+			for _, part := range strings.Split(join, " ON ")[1:] {
+				if !strings.HasPrefix(part, column+" = ") {
+					continue
+				}
+				conditions++
+				value := strings.TrimPrefix(part, column+" = ")
+				if !strings.HasPrefix(value, "CAST(source.") || !strings.Contains(value, " AS CHAR CHARACTER SET ascii) COLLATE ascii_bin") {
+					t.Fatalf("%s joins %s without the ascii_bin cast: %s", spec.entity, column, join)
+				}
+			}
+		}
+		if conditions != strings.Count(join, " ON ") {
+			t.Fatalf("%s has an identity join this test does not check: %s", spec.entity, join)
+		}
+	}
+}

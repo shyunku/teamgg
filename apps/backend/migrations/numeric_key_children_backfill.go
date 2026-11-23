@@ -25,6 +25,15 @@ type numericKeyChildBackfillSpec struct {
 	updateJoin    string
 }
 
+// asciiBinKey casts a utf8mb4 source key to the ascii_bin collation of the
+// numeric identity columns. Without it MySQL cannot look up the identity
+// unique index from the source row and instead scans the whole identity
+// index for every batch (millions of entries per 500 keys in production).
+// Riot identifiers are ASCII, so the cast does not change any value.
+func asciiBinKey(column string) string {
+	return "CAST(" + column + " AS CHAR CHARACTER SET ascii) COLLATE ascii_bin"
+}
+
 // numericKeyChildBackfillSpecs excludes the rune tables. Their existing rows move to the
 // flattened participant-keyed rune structure (#65) instead of an in-place UPDATE; new rows
 // still receive numeric keys from the dual-write triggers.
@@ -32,32 +41,41 @@ func numericKeyChildBackfillSpecs() []numericKeyChildBackfillSpec {
 	return []numericKeyChildBackfillSpec{
 		{
 			entity: "leagues", legacyColumn: "puuid", numericColumn: "summoner_fk", table: "leagues",
-			updateJoin: `INNER JOIN summoner_numeric_keys numeric_key ON numeric_key.puuid = source.puuid
+			updateJoin: `INNER JOIN summoner_numeric_keys numeric_key ON numeric_key.puuid = ` + asciiBinKey("source.puuid") + `
 				SET source.summoner_fk = numeric_key.summoner_id`,
 		},
 		{
 			entity: "summoner_matches", legacyColumn: "puuid", numericColumn: "summoner_fk", table: "summoner_matches",
-			updateJoin: `INNER JOIN summoner_numeric_keys summoner_key ON summoner_key.puuid = source.puuid
-				INNER JOIN match_numeric_keys match_key ON match_key.riot_match_id = source.match_id
+			updateJoin: `INNER JOIN summoner_numeric_keys summoner_key ON summoner_key.puuid = ` + asciiBinKey("source.puuid") + `
+				INNER JOIN match_numeric_keys match_key ON match_key.riot_match_id = ` + asciiBinKey("source.match_id") + `
 				SET source.summoner_fk = summoner_key.summoner_id, source.match_fk = match_key.match_id`,
 		},
 		{
 			entity: "match_teams", legacyColumn: "match_id", numericColumn: "match_fk", table: "match_teams",
-			updateJoin: `INNER JOIN match_numeric_keys numeric_key ON numeric_key.riot_match_id = source.match_id
+			updateJoin: `INNER JOIN match_numeric_keys numeric_key ON numeric_key.riot_match_id = ` + asciiBinKey("source.match_id") + `
 				SET source.match_fk = numeric_key.match_id`,
 		},
 		{
 			entity: "match_team_bans", legacyColumn: "match_id", numericColumn: "match_fk", table: "match_team_bans",
-			updateJoin: `INNER JOIN match_numeric_keys numeric_key ON numeric_key.riot_match_id = source.match_id
+			updateJoin: `INNER JOIN match_numeric_keys numeric_key ON numeric_key.riot_match_id = ` + asciiBinKey("source.match_id") + `
 				SET source.match_fk = numeric_key.match_id`,
 		},
 		{
 			entity: "match_participant_details", legacyColumn: "match_participant_id", numericColumn: "match_participant_fk", table: "match_participant_details",
-			updateJoin: `INNER JOIN match_participant_numeric_keys participant_key ON participant_key.legacy_match_participant_id = source.match_participant_id
-				INNER JOIN match_numeric_keys match_key ON match_key.riot_match_id = source.match_id
+			updateJoin: `INNER JOIN match_participant_numeric_keys participant_key ON participant_key.legacy_match_participant_id = ` + asciiBinKey("source.match_participant_id") + `
+				INNER JOIN match_numeric_keys match_key ON match_key.riot_match_id = ` + asciiBinKey("source.match_id") + `
 				SET source.match_participant_fk = participant_key.match_participant_id, source.match_fk = match_key.match_id`,
 		},
 	}
+}
+
+// numericKeyChildBackfillStarted reports whether any child relation has
+// progress. The parents were validated before the first child batch ran,
+// so later runs can skip that full participant scan.
+func numericKeyChildBackfillStarted(ctx context.Context, database *sqlx.DB) (bool, error) {
+	var started bool
+	err := database.GetContext(ctx, &started, `SELECT EXISTS(SELECT 1 FROM numeric_key_child_backfill_progress)`)
+	return started, err
 }
 
 func backfillNumericKeyChildren(

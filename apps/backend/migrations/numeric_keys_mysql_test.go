@@ -533,3 +533,75 @@ func pingNumericKeyTestDatabase(ctx context.Context, database *sqlx.DB, timeout 
 	}
 	return fmt.Errorf("isolated MySQL did not become reachable: %w", lastError)
 }
+
+// TestNumericKeyBackfillValidatesParentsOnlyBeforeChildStageMySQL checks that the full
+// parent validation guards the first child run and is skipped once child progress exists.
+func TestNumericKeyBackfillValidatesParentsOnlyBeforeChildStageMySQL(t *testing.T) {
+	ctx := context.Background()
+	database := openNumericKeyTestDatabase(t)
+	statements := append(append([]string{}, numericKeyFixtureSchema...),
+		`INSERT INTO summoners (puuid) VALUES ('puuid-a')`,
+		`INSERT INTO matches (match_id) VALUES ('KR_a')`,
+		`INSERT INTO match_participants (match_id, participant_id, match_participant_id, puuid)
+		 VALUES ('KR_a', 1, 'participant-a', 'puuid-a')`,
+		`INSERT INTO leagues VALUES ('puuid-a', 'league', 'RANKED_SOLO_5x5')`,
+		`INSERT INTO summoner_matches VALUES ('puuid-a', 'KR_a')`,
+		`INSERT INTO match_participant_details VALUES ('participant-a', 'KR_a')`,
+		`INSERT INTO match_teams VALUES ('KR_a', 100)`,
+		`INSERT INTO match_team_bans VALUES ('KR_a', 100, 1, 1)`,
+	)
+	for _, statement := range statements {
+		if _, err := database.ExecContext(ctx, statement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := applyNumericKeyFoundation(ctx, database); err != nil {
+		t.Fatal(err)
+	}
+	if err := applyNumericKeyChildren(ctx, database); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := BackfillNumericKeys(ctx, database, NumericKeyBackfillOptions{
+		BatchSize: 10, WorkLimit: 5 * time.Second, StopAfterParticipants: true,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	// Break the participant mapping so the parent validation fails.
+	if _, err := database.ExecContext(ctx, `UPDATE match_participant_numeric_keys SET summoner_id = summoner_id + 1000`); err != nil {
+		t.Fatal(err)
+	}
+
+	blocked, err := BackfillNumericKeys(ctx, database, NumericKeyBackfillOptions{BatchSize: 10, WorkLimit: 5 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if blocked.ChildrenCompleted || blocked.ChildrenProcessed != 0 {
+		t.Fatalf("child stage ran although parent validation failed: %+v", blocked)
+	}
+	var unkeyedLeagues int
+	if err := database.GetContext(ctx, &unkeyedLeagues, `SELECT COUNT(*) FROM leagues WHERE summoner_fk IS NULL`); err != nil {
+		t.Fatal(err)
+	}
+	if unkeyedLeagues != 1 {
+		t.Fatalf("child rows changed before parent validation passed: unkeyed leagues=%d", unkeyedLeagues)
+	}
+
+	// Child progress means an earlier run validated the parents; later runs skip the scan.
+	if _, err := database.ExecContext(ctx, `
+		INSERT INTO numeric_key_child_backfill_progress (entity_name, cursor_text, cursor_text_2, processed_rows, completed)
+		VALUES ('leagues', '', '', 0, 0)
+	`); err != nil {
+		t.Fatal(err)
+	}
+	resumed, err := BackfillNumericKeys(ctx, database, NumericKeyBackfillOptions{BatchSize: 10, WorkLimit: 5 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !resumed.ChildrenCompleted || resumed.ChildrenProcessed == 0 {
+		t.Fatalf("resumed child stage did not run after skipping parent validation: %+v", resumed)
+	}
+	childrenReady, err := validateNumericKeyChildrenBackfill(ctx, database)
+	if err != nil || !childrenReady {
+		t.Fatalf("child rows were not backfilled through the ascii_bin joins: ready=%t err=%v", childrenReady, err)
+	}
+}
