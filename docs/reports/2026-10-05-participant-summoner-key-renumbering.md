@@ -42,3 +42,17 @@ PUUID 행이 이미 있으면 `VALUES(summoner_id)`는 이 INSERT가 새로 발�
 
 - `summoner_numeric_keys.puuid`(ascii_bin)와 `match_participants.puuid`(utf8mb4)는 collation이 달라 조인 순서에 따라 실행 계획이 크게 달라진다. 첫 수정 시도에서 `CREATE ... SELECT`와 매핑 UPDATE가 각각 10분 넘게 걸려 중단했다(롤백 확인, 데이터 변경 없음). 이후 해시 조인이 되는 조회로 대상을 파일로 뽑고, ascii_bin 키를 가진 임시 테이블로 인덱스 조인해 수정했다.
 - `pkill -f`의 패턴이 같은 SSH 명령줄과 겹쳐 자기 셸을 종료한 일이 있었다. 원격에서 프로세스를 종료할 때는 `^bash /tmp/...`처럼 고정된 패턴을 쓴다.
+
+## 추가 영향 (2026-11-23 발견)
+
+#71 하위 관계 정합성 검증에서 같은 원인의 경기 identity 쪽 영향을 찾았다.
+
+| 항목 | 내용 |
+|---|---|
+| 영향 | `summoner_matches` 235행(PUUID 201개, 경기 204개, `KR_829`~`KR_836`대)의 `match_fk`가 `match_numeric_keys`에 없는 경기 ID를 가리킴. `summoner_fk`는 정상 |
+| 원인 | 부모 경기 백필의 `ON DUPLICATE KEY UPDATE match_id = VALUES(match_id)`가 trigger가 먼저 만든 경기 identity를 새 ID로 바꿈. 2026-08-31 그 사이 trigger로 저장된 `summoner_matches` 행만 옛 ID를 가짐. 같은 경기의 참가자·팀·밴·상세 행은 정상 |
+| 서비스 영향 | 없음. API는 아직 문자열 키로 JOIN한다 |
+| 조치 | 2026-11-23 15:17 KST 235행을 백업 후 한 트랜잭션에서 현재 경기 ID로 갱신, 재검증 불일치 0건. 백업은 서버 `/home/ec2-user/task71-fix-backup-20261123.tsv` |
+| 재발 | upsert는 `35b66d2`에서 고쳐져 재발하지 않는다 |
+
+10-04 #70 검증은 `summoner_matches`의 소환사 키만 확인해 경기 키 불일치를 놓쳤다. #71.5는 하위 테이블마다 모든 숫자 FK를 identity와 직접 비교했다.
