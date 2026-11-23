@@ -12,7 +12,7 @@ import (
 	log "github.com/shyunku-libraries/go-logger"
 	"io"
 	"os"
-	"regexp"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"team.gg-server/core"
@@ -307,6 +307,10 @@ func SanitizeAndLoadDataDragonFile() error {
 			if err != nil {
 				return err
 			}
+			// Close before extracting so the archive can be removed afterwards.
+			if err := out.Close(); err != nil {
+				return err
+			}
 		}
 
 		// extract data dragon
@@ -376,71 +380,31 @@ func SanitizeAndLoadDataDragonFile() error {
 		}
 	}
 
-	// remove old data dragon if exists (except latest)
-	// get all data dragon tar files
-	files, err = os.ReadDir(tmpDownloadDirPath)
+	// The extracted directory is the cache; downloaded archives (about 2.7GB
+	// each) are never read again, so remove them, including the latest one.
+	removeDataDragonArchives(tmpDownloadDirPath)
+	return nil
+}
+
+// removeDataDragonArchives deletes everything in the Data Dragon download
+// directory. A failure only logs a warning; startup must not fail over it.
+func removeDataDragonArchives(tmpDownloadDirPath string) {
+	files, err := os.ReadDir(tmpDownloadDirPath)
 	if err != nil {
-		return err
+		log.Warnf("failed to read data dragon download dir (%s): %v", tmpDownloadDirPath, err)
+		return
 	}
-
-	// remove old data dragon tar.gz files
-	var ddragonTarGzEntries []os.DirEntry
-	var latestDdragonTarGzEntry os.DirEntry
-	var latestDdragonTarGzVersion string
+	removed := 0
 	for _, file := range files {
-		ddragonTarGzEntries = append(ddragonTarGzEntries, file)
-		entryName := file.Name()
-
-		versionRegex := regexp.MustCompile(`\d+\.\d+\.\d+`)
-		entryVersion := versionRegex.FindString(entryName)
-		if entryVersion == "" {
-			log.Warnf("failed to parse version (%s)", entryName)
+		if err := os.RemoveAll(filepath.Join(tmpDownloadDirPath, file.Name())); err != nil {
+			log.Warnf("failed to remove data dragon archive (%s): %v", file.Name(), err)
 			continue
 		}
-
-		updateLatest := func() {
-			latestDdragonTarGzEntry = file
-			latestDdragonTarGzVersion = entryVersion
-		}
-
-		if latestDdragonTarGzEntry == nil || latestDdragonTarGzVersion == "" {
-			updateLatest()
-		} else {
-			latestVersion, err := version.NewVersion(latestDdragonTarGzVersion)
-			if err != nil {
-				log.Warnf("failed to parse version (%s)", latestDdragonTarGzVersion)
-				continue
-			}
-			currentVersion, err := version.NewVersion(entryVersion)
-			if err != nil {
-				log.Warnf("failed to parse version (%s)", entryName)
-				continue
-			}
-
-			if currentVersion.GreaterThan(latestVersion) {
-				updateLatest()
-			}
-		}
+		removed++
 	}
-	if latestDdragonTarGzEntry != nil {
-		removed := 1
-		log.Infof("latest data dragon tar.gz version: %s, keep alive", latestDdragonTarGzEntry.Name())
-		for _, file := range ddragonTarGzEntries {
-			if file == latestDdragonTarGzEntry {
-				continue
-			}
-			if err := os.RemoveAll(fmt.Sprintf("%s/%s", tmpDownloadDirPath, file.Name())); err != nil {
-				log.Warnf("failed to remove old data dragon tar.gz (%s)", file.Name())
-			} else {
-				removed++
-			}
-		}
-		if removed > 0 {
-			log.Debugf("%d old data dragon tar.gz removed", removed)
-		}
+	if removed > 0 {
+		log.Infof("%d data dragon archive(s) removed", removed)
 	}
-
-	return nil
 }
 
 func LoadSummonerSpellsData() error {
