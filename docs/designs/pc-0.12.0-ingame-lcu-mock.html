@@ -1,0 +1,498 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>team.gg 인게임 시안</title>
+<style>
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOM.TTF") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOB.TTF") format("truetype"); font-weight: 700; }
+  :root {
+    --bg-base: #050816; --bg-deep: #030713; --bg-elevated: #080d20; --surface: #0c1428; --surface-raised: #111b33;
+    --surface-hover: #182440; --border: #202d49; --border-strong: #334260; --text: #f0f3ff; --text-2: #adb6d1;
+    --text-3: #707b99; --accent: #8b5cf6; --accent-light: #c4b5fd; --accent-soft: rgba(139,92,246,.18);
+    --highlight: #4f8cff; --success: #43d17a; --success-soft: rgba(67,209,122,.16); --warning: #ffbe33;
+    --danger: #ff5d6c; --danger-soft: rgba(255,93,108,.16); --info: #3cc8e8; --own: #55ffc1;
+    --nav-dash: #3cc8e8; --cand-dash: #ffbe33; --new-mark: #43d17a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #01020a; color: var(--text); font-family: "rix", "Malgun Gothic", sans-serif; display: flex; gap: 20px; padding: 16px; align-items: flex-start; }
+  button { font-family: inherit; }
+
+  /* ---------- app frame (real window size) ---------- */
+  .app { width: 1440px; height: 960px; flex: none; background: var(--bg-base); border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .topbar { height: 30px; flex: none; background: var(--bg-deep); display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 12px; font-size: 12px; color: var(--text-2); }
+  .topbar .win { display: flex; height: 100%; }
+  .topbar .win span { width: 44px; display: grid; place-items: center; color: var(--text-3); }
+  .header { height: 60px; flex: none; background: var(--bg-elevated); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 120px; gap: 36px; }
+  .logo { font-weight: 700; font-size: 20px; color: var(--accent-light); letter-spacing: .5px; }
+  .menus { display: flex; gap: 26px; font-size: 14px; color: var(--text-2); }
+  .menus .on { color: var(--text); border-bottom: 2px solid var(--accent); padding-bottom: 18px; margin-bottom: -20px; }
+  .header .me { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+  .icon { border-radius: 50%; background: var(--surface-raised) center/cover; flex: none; }
+  .sq { border-radius: 6px; background: var(--surface-raised) center/cover; flex: none; }
+  .wrap { width: 1200px; margin: 0 auto; }
+  .ig-head { background: var(--surface); border-bottom: 1px solid var(--border); padding: 20px 0; color: var(--text-2); }
+  .ig-head .t { font-size: 24px; font-weight: 700; }
+  .ig-head .d { margin-top: 10px; font-size: 13px; color: var(--text-3); }
+  .ig-status { background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 0; }
+  .ig-status .wrap { display: flex; align-items: center; justify-content: space-between; }
+  .status { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .status b { background: rgba(67,209,122,.2); color: var(--success); padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+  .status span { color: #9fe7bb; }
+  .profile { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .profile em { font-style: normal; color: var(--text-3); }
+  .stages { display: flex; gap: 6px; margin: 18px 0 12px; }
+  .stage { padding: 8px 14px; border-radius: 6px; background: var(--surface); color: var(--text-3); font-size: 13px; border: 1px solid var(--border); }
+  .stage.cur { background: var(--accent-soft); color: var(--accent-light); border-color: var(--accent); }
+  .mode { display: flex; align-items: baseline; gap: 8px; margin-bottom: 14px; }
+  .mode .g { font-size: 18px; font-weight: 700; }
+  .mode .s { color: var(--text-2); font-size: 13px; }
+  .phase { display: none; }
+  .phase.on { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card h3 { margin: 0 0 12px; font-size: 15px; display: flex; align-items: center; justify-content: space-between; }
+  .card h3 small { font-size: 12px; color: var(--text-3); font-weight: 400; }
+  .muted { color: var(--text-3); font-size: 13px; }
+  .btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px 14px; font-size: 13px; cursor: default; }
+  .btn.ghost { background: transparent; border: 1px solid var(--border-strong); color: var(--text-2); }
+  .tier { font-size: 11px; padding: 2px 6px; border-radius: 4px; background: var(--surface-raised); color: var(--text-2); }
+  .tier.d { color: #8fd0ff; } .tier.e { color: #4ee6b0; } .tier.p { color: #7fe3e0; } .tier.g { color: #f0c86a; } .tier.m { color: #d09cff; }
+  .pos { font-size: 11px; color: var(--text-3); width: 30px; }
+  .empty { border: 1px dashed var(--border-strong); border-radius: 10px; height: 240px; display: grid; place-items: center; color: var(--text-3); font-size: 13px; }
+
+  /* lobby */
+  .lobby { display: grid; grid-template-columns: 560px 1fr; gap: 16px; }
+  .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .team-h { font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+  .member { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 6px; background: var(--bg-elevated); margin-bottom: 6px; font-size: 13px; }
+  .member .n { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .member.me { outline: 1px solid rgba(85,255,193,.45); }
+  .import-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
+  .select { background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 6px; padding: 8px 10px; font-size: 13px; color: var(--text-2); min-width: 200px; display: flex; justify-content: space-between; }
+  .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+  .seg span { padding: 8px 12px; font-size: 13px; color: var(--text-2); }
+  .seg span.on { background: var(--accent-soft); color: var(--accent-light); }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); margin-top: 12px; }
+  .check i { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border-strong); display: inline-block; }
+  .check i.on { background: var(--accent); border-color: var(--accent); }
+  .meta-list { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .meta-c { background: var(--bg-elevated); border-radius: 8px; padding: 8px; text-align: center; font-size: 12px; }
+  .meta-c .sq { width: 44px; height: 44px; margin: 0 auto 6px; }
+  .wr { color: var(--success); }
+
+  /* champ select */
+  .cs { display: grid; grid-template-columns: 250px 1fr 380px; gap: 16px; }
+  .slot { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; background: var(--bg-elevated); margin-bottom: 8px; font-size: 13px; }
+  .slot.me { outline: 1px solid rgba(85,255,193,.45); }
+  .slot .who { color: var(--text-3); font-size: 12px; }
+  .slot .sq { width: 40px; height: 40px; }
+  .slot .sq.none { background: repeating-linear-gradient(45deg, var(--surface-raised), var(--surface-raised) 6px, var(--surface) 6px, var(--surface) 12px); }
+  .rec { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 8px; background: var(--bg-elevated); margin-bottom: 8px; }
+  .rec .sq { width: 46px; height: 46px; }
+  .rec .n { font-size: 14px; font-weight: 700; }
+  .rec .sub { font-size: 12px; color: var(--text-3); margin-top: 3px; }
+  .rec .num { margin-left: auto; text-align: right; font-size: 13px; }
+  .rec .num small { display: block; color: var(--text-3); font-size: 11px; margin-top: 2px; }
+  .tag { display: inline-block; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-right: 4px; }
+  .tag.c { background: var(--danger-soft); color: #ff9aa4; } .tag.m { background: var(--accent-soft); color: var(--accent-light); } .tag.t { background: var(--success-soft); color: #8ce8b0; }
+  .rune-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .rune-row .icon { width: 34px; height: 34px; background-color: #000; }
+  .rune-row .key { width: 48px; height: 48px; }
+  .rune-row .lab { font-size: 12px; color: var(--text-3); width: 52px; }
+  .shards { display: flex; gap: 6px; }
+  .shards .icon { width: 22px; height: 22px; }
+  .items { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+  .items .sq { width: 34px; height: 34px; }
+  .items .arrow { color: var(--text-3); font-size: 12px; }
+  .stack > * + * { margin-top: 14px; }
+
+  /* in progress */
+  .live { display: grid; grid-template-columns: 1fr 300px; gap: 16px; }
+  .live-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .lp { display: flex; align-items: center; gap: 10px; padding: 9px; border-radius: 8px; background: var(--bg-elevated); margin-bottom: 7px; font-size: 13px; }
+  .lp.me { outline: 1px solid rgba(85,255,193,.45); }
+  .lp .sq { width: 38px; height: 38px; }
+  .lp .n { width: 120px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lp .wr2 { width: 74px; font-size: 12px; }
+  .bar { height: 4px; background: var(--surface-raised); border-radius: 2px; margin-top: 4px; }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: var(--highlight); }
+  .lp .extra { margin-left: auto; text-align: right; font-size: 11px; color: var(--text-3); }
+  .form { display: flex; gap: 2px; justify-content: flex-end; margin-top: 3px; }
+  .form i { width: 8px; height: 8px; border-radius: 2px; background: var(--danger); }
+  .form i.w { background: var(--success); }
+  .overlay-prev { background: #0b1a12 url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg") center/cover; height: 190px; border-radius: 8px; position: relative; }
+  .overlay-prev .ov { position: absolute; right: 8px; top: 8px; background: rgba(3,7,19,.85); border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 8px; font-size: 10px; width: 150px; }
+  .overlay-prev .ov div { display: flex; justify-content: space-between; padding: 2px 0; }
+
+  /* ---------- mock helpers ---------- */
+  body.shift [data-nav] { outline: 2px dashed var(--nav-dash); outline-offset: 2px; cursor: pointer; }
+  body.shift [data-dec] { outline: 2px dashed var(--cand-dash); outline-offset: 3px; cursor: help; }
+  body.show-new .is-new { box-shadow: 0 0 0 2px var(--new-mark) !important; position: relative; }
+  body.show-new .is-new::after { content: "NEW"; position: absolute; top: -9px; right: 10px; background: var(--new-mark); color: #04140b; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; }
+  .hidden { display: none !important; }
+  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 300px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
+  .tip .tt { color: var(--cand-dash); font-weight: 700; margin: 2px 4px 6px; }
+  .tip .op { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+  .tip .op:hover { background: var(--surface-hover); }
+  .tip .op.sel { background: var(--accent-soft); }
+  .tip .op small { display: block; color: var(--text-3); margin-top: 2px; }
+
+  /* ---------- side note ---------- */
+  .note { width: 380px; flex: none; position: sticky; top: 16px; height: calc(100vh - 32px); background: #0a1020; border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; }
+  .note-top { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .copy { width: 100%; background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px; font-size: 13px; cursor: pointer; }
+  .copy.done { background: var(--success); color: #04140b; }
+  .guide { font-size: 11px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
+  .guide b { font-weight: 400; color: var(--nav-dash); } .guide u { text-decoration: none; color: var(--cand-dash); }
+  .note-body { flex: 1; overflow: auto; padding: 12px 14px; }
+  .group { font-size: 11px; color: var(--text-3); margin: 14px 2px 6px; letter-spacing: .5px; }
+  .group:first-child { margin-top: 0; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: var(--surface); }
+  .item .h { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .opt { padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .opt:hover { background: var(--surface-hover); }
+  .opt.sel { background: var(--accent-soft); }
+  .opt .row { display: flex; align-items: center; gap: 6px; }
+  .opt .d { color: var(--text-3); margin-top: 3px; line-height: 1.4; }
+  .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+  .badge.cur { background: var(--surface-raised); color: var(--text-2); border: 1px solid var(--border-strong); }
+  .badge.rec { background: rgba(67,209,122,.18); color: #8ce8b0; }
+  .opt textarea { display: none; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "rix", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
+  .opt.sel textarea { display: block; }
+  .note-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+  .toggle { width: 34px; height: 18px; border-radius: 9px; background: var(--surface-raised); border: 1px solid var(--border-strong); position: relative; cursor: pointer; }
+  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-3); transition: left .15s; }
+  .toggle.on { background: var(--new-mark); border-color: var(--new-mark); }
+  .toggle.on::after { left: 18px; background: #04140b; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app">
+  <div class="topbar"><div>team.gg - 0.12.0v</div><div class="win"><span>–</span><span>□</span><span>✕</span></div></div>
+  <div class="header">
+    <div class="logo">team.gg</div>
+    <div class="menus"><span>전적</span><span>통계</span><span>커뮤니티</span><span>내전 팀 구성</span><span class="on">인게임</span></div>
+    <div class="me"><div class="icon" style="width:28px;height:28px;background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/profileicon/29.png)"></div>푸른새벽</div>
+  </div>
+  <div class="ig-head"><div class="wrap"><div class="t">인게임 (Beta)</div><div class="d">현재 실행되는 리그오브레전드 클라이언트와 연동하여 인게임 정보를 확인할 수 있습니다.</div></div></div>
+  <div class="ig-status"><div class="wrap">
+    <div class="status"><b>ONLINE</b><span>현재 클라이언트와 연결된 상태입니다.</span></div>
+    <div class="profile"><div class="icon" style="width:40px;height:40px;background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/profileicon/29.png)"></div><div>푸른새벽 <em>#KR1</em></div></div>
+  </div></div>
+
+  <div class="wrap">
+    <div class="stages" id="stages">
+      <div class="stage" data-nav="none">대기 상태</div>
+      <div class="stage" data-nav="lobby">게임 로비</div>
+      <div class="stage" data-nav="champ">챔피언 선택 단계</div>
+      <div class="stage" data-nav="live">게임 중</div>
+      <div class="stage" data-nav="stats">통계 처리 중</div>
+      <div class="stage" data-nav="end">게임 종료 단계</div>
+    </div>
+    <div class="mode"><span class="g" id="modeName">소환사의 협곡</span><span class="s" id="modeDesc">- 사용자 설정</span></div>
+
+    <!-- 대기 / 통계 / 종료: 기존 그대로 -->
+    <div class="phase" data-phase="none"><div class="empty">대기 중입니다. 로비에 들어가면 정보가 표시됩니다.</div></div>
+    <div class="phase" data-phase="stats"><div class="empty">통계 처리 중입니다.</div></div>
+    <div class="phase" data-phase="end"><div class="empty">게임이 끝났습니다.</div></div>
+
+    <!-- 로비 (사설 로비) -->
+    <div class="phase" data-phase="lobby">
+      <div class="lobby">
+        <div class="card">
+          <h3>사설 로비 <small>10 / 10명</small></h3>
+          <div class="teams" id="lobbyTeams"></div>
+        </div>
+        <div class="stack">
+          <div class="card is-new" data-dec="lobbyImport" id="importCard">
+            <h3>team.gg 내전 팀 구성으로 가져오기 <small>로비 인원 10명</small></h3>
+            <div class="muted">로비에 있는 인원을 그대로 내전 구성 후보로 넣습니다. 티어·포지션 선호도·숙련도는 각자의 기본값을 씁니다.</div>
+            <div class="import-row" id="importNew"><button class="btn">새 내전 구성 만들기</button></div>
+            <div id="importBoth">
+              <div class="import-row"><div class="seg"><span class="on">새로 만들기</span><span>기존 내전에 추가</span></div></div>
+              <div class="import-row"><div class="select"><span>새 구성 이름: 11월 23일 사설</span><span>✎</span></div><button class="btn">가져오기</button></div>
+            </div>
+            <div class="check" data-dec="lobbyAfter" id="afterBox"><i id="afterChk"></i><span id="afterText">가져온 뒤 바로 최적 팀 계산</span></div>
+          </div>
+          <div class="card">
+            <h3>포지션별 메타 추천 <small>미드 · 최근 3패치</small></h3>
+            <div class="meta-list" id="metaList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 챔피언 선택 -->
+    <div class="phase" data-phase="champ">
+      <div class="cs">
+        <div class="card">
+          <h3>우리 팀</h3>
+          <div id="allySlots"></div>
+          <div class="muted" style="margin-top:6px">상대 미드: <b style="color:var(--text)">아리</b> (공개됨)</div>
+        </div>
+        <div class="card is-new" data-dec="pickBasis" id="pickCard">
+          <h3><span>추천 챔피언 · 미드</span><small id="pickSub">상대 라이너 반영</small></h3>
+          <div id="pickList"></div>
+          <div class="empty hidden" id="pickNone" style="height:420px">챔피언 선택 단계입니다.</div>
+        </div>
+        <div class="stack" id="buildCol">
+          <div class="card is-new" data-dec="runeApply" id="runeCard">
+            <h3><span>추천 룬 · 사일러스</span><small>승률 52.8%</small></h3>
+            <div class="rune-row"><span class="lab">핵심</span><div class="icon key" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/Conqueror/Conqueror.png)"></div><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/Triumph.png)"></div><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Precision/LegendAlacrity/LegendAlacrity.png)"></div><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Sorcery/LastStand/LastStand.png)"></div></div>
+            <div class="rune-row"><span class="lab">보조</span><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Resolve/SecondWind/SecondWind.png)"></div><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/Styles/Resolve/BonePlating/BonePlating.png)"></div><div class="shards" style="margin-left:12px"><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/StatModsAdaptiveForceIcon.png)"></div><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/StatModsAdaptiveForceIcon.png)"></div><div class="icon" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/StatModsHealthPlusIcon.png)"></div></div></div>
+            <div class="import-row" id="runeApplyRow"><button class="btn">클라이언트 룬 페이지에 적용</button><span class="muted">'team.gg 사일러스' 페이지로 저장</span></div>
+          </div>
+          <div class="card is-new" data-dec="itemRec" id="itemCard">
+            <h3><span>추천 아이템</span><small>최근 3패치 · 미드</small></h3>
+            <div class="items"><span class="lab muted" style="width:40px">시작</span><div class="sq" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/1056.png)"></div><div class="sq" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/2003.png)"></div></div>
+            <div class="items"><span class="lab muted" style="width:40px">코어</span><div class="sq" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/3152.png)"></div><span class="arrow">›</span><div class="sq" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/3157.png)"></div><span class="arrow">›</span><div class="sq" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/4645.png)"></div></div>
+            <div class="items"><span class="lab muted" style="width:40px">신발</span><div class="sq" style="background-image:url(https://ddragon.leagueoflegends.com/cdn/16.23.1/img/item/3020.png)"></div><span class="muted">마법사의 신발 · 61%</span></div>
+            <div class="import-row" id="itemExportRow"><button class="btn ghost">클라이언트 아이템 세트로 내보내기</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 게임 중 -->
+    <div class="phase" data-phase="live">
+      <div class="live" id="liveGrid">
+        <div class="card is-new" data-dec="liveInfo" id="liveCard">
+          <h3><span>이번 판 소환사</span><small id="liveSub">티어 · 시즌 승률</small></h3>
+          <div class="live-teams" id="liveTeams"></div>
+        </div>
+        <div class="card is-new" data-dec="liveWhere" id="overlayCard">
+          <h3>게임 화면 오버레이 <small>Tab 누를 때</small></h3>
+          <div class="overlay-prev"><div class="ov" id="ovList"></div></div>
+          <div class="muted" style="margin-top:10px">게임 창 위에 작은 창으로 상대 5명의 티어와 승률을 띄웁니다.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<aside class="note">
+  <div class="note-top">
+    <button class="copy" id="copyBtn">결과 복사</button>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>(단계)은 Shift+클릭으로 화면을 바꿉니다.</div>
+  </div>
+  <div class="note-body" id="noteBody"></div>
+  <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
+</aside>
+
+<div class="tip hidden" id="tip"></div>
+
+<script>
+const DD = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img";
+const champ = (n) => `${DD}/champion/${n}.png`;
+
+// Decisions: only what the user still decides. "cur" = 지금 모습(새 기능은 '기능 없음'), "rec" = 추천.
+const DECISIONS = [
+  { group: "게임 로비 (사설)", key: "lobbyImport", phase: "lobby", title: "로비 인원을 내전 구성으로 가져오기", options: [
+    { v: "none", name: "기능 없음", desc: "지금처럼 로비 화면에는 메타 추천만 보임", cur: true },
+    { v: "new", name: "새 내전 구성 만들기", desc: "버튼 하나로 로비 10명을 새 구성으로 만듦" },
+    { v: "both", name: "새로 만들기 + 기존 내전에 추가", desc: "새 구성을 만들거나 내가 만든 구성에 인원을 넣음", rec: true },
+  ]},
+  { group: "게임 로비 (사설)", key: "lobbyAfter", phase: "lobby", title: "가져온 뒤 동작", options: [
+    { v: "none", name: "기능 없음", desc: "가져오기 기능이 없으면 해당 없음", cur: true },
+    { v: "open", name: "내전 화면만 열기", desc: "구성 화면으로 이동하고 팀 나누기는 직접 함", rec: true },
+    { v: "optimize", name: "바로 최적 팀 계산", desc: "가져오자마자 밸런스 최적화를 돌린 결과를 보여 줌" },
+  ]},
+  { group: "챔피언 선택", key: "pickBasis", phase: "champ", title: "픽 추천 기준", options: [
+    { v: "none", name: "기능 없음", desc: "지금처럼 단계 이름만 보임", cur: true },
+    { v: "meta", name: "포지션 메타 상위", desc: "내 포지션의 최근 승률·픽률 상위 챔피언" },
+    { v: "counter", name: "상대 라이너 반영", desc: "상대 라이너가 공개되면 그 챔피언 상대 승률로 다시 정렬", rec: true },
+    { v: "mastery", name: "상대 라이너 + 내 숙련도", desc: "카운터 승률에 내가 많이 한 챔피언 가중치를 더함" },
+  ]},
+  { group: "챔피언 선택", key: "runeApply", phase: "champ", title: "룬 추천", options: [
+    { v: "none", name: "기능 없음", desc: "룬 정보를 보여 주지 않음", cur: true },
+    { v: "show", name: "추천 룬 표시", desc: "고른 챔피언·포지션의 승률 높은 룬 구성을 보여 줌" },
+    { v: "apply", name: "표시 + 클라이언트에 적용", desc: "버튼으로 클라이언트 룬 페이지를 만들어 바로 씀", rec: true },
+  ]},
+  { group: "챔피언 선택", key: "itemRec", phase: "champ", title: "아이템 추천", options: [
+    { v: "none", name: "기능 없음", desc: "아이템 정보를 보여 주지 않음", cur: true },
+    { v: "show", name: "시작·코어·신발 표시", desc: "새 통계 집계가 필요함(지금은 아이템 개수만 있음)", rec: true },
+    { v: "export", name: "표시 + 아이템 세트 내보내기", desc: "클라이언트 상점의 추천 아이템 세트로 넣어 줌" },
+  ]},
+  { group: "게임 중", key: "liveInfo", phase: "live", title: "이번 판 10명 정보", options: [
+    { v: "none", name: "기능 없음", desc: "지금처럼 단계 이름만 보임", cur: true },
+    { v: "basic", name: "티어 · 시즌 승률", desc: "Riot ID, 티어, 이번 시즌 솔로랭크 승률" },
+    { v: "full", name: "티어 · 승률 · 챔피언 숙련도 · 최근 폼", desc: "그 챔피언 판수와 최근 10판 승패까지", rec: true },
+  ]},
+  { group: "게임 중", key: "liveWhere", phase: "live", title: "표시 위치", options: [
+    { v: "app", name: "앱 화면에만", desc: "게임 중에는 앱을 알트탭으로 봄", cur: true, rec: true },
+    { v: "overlay", name: "앱 + 게임 위 오버레이", desc: "Tab을 누르면 게임 창 위에 작은 창을 띄움. 구현·정책 검토가 큼" },
+  ]},
+];
+
+const state = {}; const comments = {};
+DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
+let phase = "lobby";
+
+// ---------- sample data (synthetic) ----------
+const lobby = [
+  [["푸른새벽", "KR1", "e", "에메랄드 2", "MID", 29, true], ["강철나비", "KR1", "d", "다이아 4", "TOP", 4022], ["밤하늘별", "0101", "p", "플래티넘 1", "JGL", 588], ["소금빵", "KR2", "g", "골드 2", "ADC", 3150], ["초록바람", "KR1", "e", "에메랄드 4", "SUP", 4568]],
+  [["하얀고래", "KR1", "d", "다이아 2", "TOP", 5212], ["새벽세시", "KR3", "e", "에메랄드 1", "JGL", 6], ["달빛여우", "KR1", "m", "마스터", "MID", 4983], ["노을빛", "777", "p", "플래티넘 3", "ADC", 3478], ["둥근돌", "KR1", "g", "골드 1", "SUP", 1630]],
+];
+const metas = [["Sylas", "사일러스", 52.8], ["Ahri", "아리", 51.9], ["Taliyah", "탈리야", 51.6], ["Hwei", "흐웨이", 51.2], ["Orianna", "오리아나", 50.8]];
+const picks = {
+  meta: [["Sylas", "사일러스", 52.8, 14.1, [["m", "메타 1위"]]], ["Ahri", "아리", 51.9, 18.3, [["m", "메타 2위"]]], ["Taliyah", "탈리야", 51.6, 6.2, [["m", "메타 3위"]]], ["Hwei", "흐웨이", 51.2, 9.8, [["m", "메타 4위"]]], ["Orianna", "오리아나", 50.8, 11.0, [["m", "메타 5위"]]]],
+  counter: [["Sylas", "사일러스", 54.6, 14.1, [["c", "아리 상대 54.6%"]]], ["Kassadin", "카사딘", 54.1, 4.7, [["c", "아리 상대 54.1%"]]], ["Taliyah", "탈리야", 53.3, 6.2, [["c", "아리 상대 53.3%"]]], ["Galio", "갈리오", 52.9, 3.9, [["c", "아리 상대 52.9%"]]], ["Orianna", "오리아나", 52.0, 11.0, [["c", "아리 상대 52.0%"]]]],
+  mastery: [["Sylas", "사일러스", 54.6, 14.1, [["c", "아리 상대 54.6%"], ["t", "내가 132판"]]], ["Orianna", "오리아나", 52.0, 11.0, [["c", "아리 상대 52.0%"], ["t", "내가 88판"]]], ["Taliyah", "탈리야", 53.3, 6.2, [["c", "아리 상대 53.3%"], ["t", "내가 21판"]]], ["Kassadin", "카사딘", 54.1, 4.7, [["c", "아리 상대 54.1%"]]], ["Galio", "갈리오", 52.9, 3.9, [["c", "아리 상대 52.9%"]]]],
+};
+const allies = [["TOP", "Aatrox", "아트록스"], ["JGL", "Viego", "비에고"], ["MID", null, "선택 중", true], ["ADC", "Jinx", "징크스"], ["SUP", null, "선택 전"]];
+const live = [
+  [["Aatrox", "강철나비#KR1", "d", "다이아 4", 54, 87, "WWLWLWWLWW"], ["Viego", "밤하늘별#0101", "p", "플래티넘 1", 51, 40, "LWLWWLWLLW"], ["Sylas", "푸른새벽#KR1", "e", "에메랄드 2", 56, 132, "WWWLWWLWWL", true], ["Jinx", "소금빵#KR2", "g", "골드 2", 49, 64, "LLWLWLWWLL"], ["Thresh", "초록바람#KR1", "e", "에메랄드 4", 52, 210, "WLWWLWLWWW"]],
+  [["Renekton", "하얀고래#KR1", "d", "다이아 2", 55, 301, "WWLWWWLWWL"], ["LeeSin", "새벽세시#KR3", "e", "에메랄드 1", 50, 12, "LWLLWWLWLW"], ["Ahri", "달빛여우#KR1", "m", "마스터", 58, 455, "WWWWLWWWLW"], ["Caitlyn", "노을빛#777", "p", "플래티넘 3", 48, 33, "LLWLWLLWWL"], ["Nautilus", "둥근돌#KR1", "g", "골드 1", 51, 98, "WLWLWLWWLW"]],
+];
+
+function render() {
+  // phase + stage tabs
+  document.querySelectorAll(".phase").forEach(p => p.classList.toggle("on", p.dataset.phase === phase));
+  document.querySelectorAll(".stage").forEach(s => s.classList.toggle("cur", s.dataset.nav === phase));
+  document.getElementById("modeDesc").textContent = phase === "none" ? "" : (phase === "live" || phase === "champ" || phase === "lobby" ? "- 사용자 설정" : "");
+
+  // lobby
+  document.getElementById("lobbyTeams").innerHTML = lobby.map((t, i) => `<div><div class="team-h">${i ? "레드" : "블루"} 팀</div>${t.map(m => `<div class="member${m[6] ? " me" : ""}"><div class="icon" style="width:26px;height:26px;background-image:url(${DD}/profileicon/${m[5]}.png)"></div><span class="n">${m[0]}<span class="muted">#${m[1]}</span></span><span class="pos">${m[4]}</span><span class="tier ${m[2]}">${m[3]}</span></div>`).join("")}</div>`).join("");
+  document.getElementById("metaList").innerHTML = metas.map(m => `<div class="meta-c"><div class="sq" style="background-image:url(${champ(m[0])})"></div>${m[1]}<div class="wr">${m[2]}%</div></div>`).join("");
+  const imp = state.lobbyImport;
+  document.getElementById("importCard").classList.toggle("hidden", imp === "none");
+  document.getElementById("importNew").classList.toggle("hidden", imp !== "new");
+  document.getElementById("importBoth").classList.toggle("hidden", imp !== "both");
+  document.getElementById("afterBox").classList.toggle("hidden", imp === "none" || state.lobbyAfter === "none");
+  document.getElementById("afterChk").classList.toggle("on", state.lobbyAfter === "optimize");
+  document.getElementById("afterText").textContent = state.lobbyAfter === "optimize" ? "가져온 뒤 바로 최적 팀 계산 (켜짐)" : "가져온 뒤 내전 화면 열기";
+
+  // champ select
+  document.getElementById("allySlots").innerHTML = allies.map(a => `<div class="slot${a[3] ? " me" : ""}"><div class="sq${a[1] ? "" : " none"}" ${a[1] ? `style="background-image:url(${champ(a[1])})"` : ""}></div><div><div>${a[2]}</div><div class="who">${a[0]}${a[3] ? " · 나" : ""}</div></div></div>`).join("");
+  const pb = state.pickBasis;
+  document.getElementById("pickNone").classList.toggle("hidden", pb !== "none");
+  document.getElementById("pickList").classList.toggle("hidden", pb === "none");
+  document.getElementById("pickSub").textContent = { none: "", meta: "최근 3패치 메타", counter: "상대 라이너 반영", mastery: "상대 라이너 + 내 숙련도" }[pb];
+  if (pb !== "none") document.getElementById("pickList").innerHTML = picks[pb].map(p => `<div class="rec"><div class="sq" style="background-image:url(${champ(p[0])})"></div><div><div class="n">${p[1]}</div><div class="sub">${p[4].map(t => `<span class="tag ${t[0]}">${t[1]}</span>`).join("")}</div></div><div class="num"><span class="wr">${p[2]}%</span><small>픽률 ${p[3]}%</small></div></div>`).join("");
+  document.getElementById("pickCard").classList.toggle("is-new", true);
+  document.getElementById("runeCard").classList.toggle("hidden", state.runeApply === "none");
+  document.getElementById("runeApplyRow").classList.toggle("hidden", state.runeApply !== "apply");
+  document.getElementById("itemCard").classList.toggle("hidden", state.itemRec === "none");
+  document.getElementById("itemExportRow").classList.toggle("hidden", state.itemRec !== "export");
+  document.getElementById("buildCol").classList.toggle("hidden", state.runeApply === "none" && state.itemRec === "none");
+
+  // live
+  const li = state.liveInfo;
+  document.getElementById("liveSub").textContent = li === "full" ? "티어 · 시즌 승률 · 챔피언 판수 · 최근 10판" : "티어 · 시즌 승률";
+  document.getElementById("liveCard").classList.toggle("hidden", li === "none");
+  document.getElementById("liveTeams").innerHTML = live.map((t, i) => `<div><div class="team-h">${i ? "레드" : "블루"} 팀</div>${t.map(p => `<div class="lp${p[7] ? " me" : ""}"><div class="sq" style="background-image:url(${champ(p[0])})"></div><span class="n">${p[1]}</span><span class="tier ${p[2]}">${p[3]}</span><span class="wr2">${p[4]}%<div class="bar"><i style="width:${p[4]}%"></i></div></span>${li === "full" ? `<span class="extra">이 챔피언 ${p[5]}판<div class="form">${[...p[6]].map(c => `<i class="${c === "W" ? "w" : ""}"></i>`).join("")}</div></span>` : ""}</div>`).join("")}</div>`).join("");
+  const overlay = state.liveWhere === "overlay" && li !== "none";
+  document.getElementById("overlayCard").classList.toggle("hidden", !overlay);
+  document.getElementById("liveGrid").style.gridTemplateColumns = overlay ? "1fr 300px" : "1fr";
+  document.getElementById("ovList").innerHTML = live[1].map(p => `<div><span>${p[1].split("#")[0]}</span><span>${p[3]} · ${p[4]}%</span></div>`).join("");
+  if (li === "none") document.getElementById("liveGrid").insertAdjacentHTML("afterbegin", "");
+  renderLiveNone(li === "none");
+
+  renderNote();
+}
+function renderLiveNone(show) {
+  let el = document.getElementById("liveNone");
+  if (!el) { el = document.createElement("div"); el.id = "liveNone"; el.className = "empty"; el.textContent = "게임이 진행 중입니다."; document.querySelector('[data-phase="live"]').appendChild(el); }
+  el.classList.toggle("hidden", !show);
+}
+
+// ---------- side note ----------
+function renderNote() {
+  const body = document.getElementById("noteBody");
+  const focused = document.activeElement?.dataset?.ck;
+  let html = ""; let lastGroup = null;
+  DECISIONS.forEach(d => {
+    if (d.group !== lastGroup) { html += `<div class="group">${d.group}</div>`; lastGroup = d.group; }
+    html += `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
+      const ck = `${d.key}:${o.v}`; const sel = state[d.key] === o.v;
+      return `<div class="opt${sel ? " sel" : ""}" data-k="${d.key}" data-v="${o.v}"><div class="row">${o.name}${o.cur ? '<span class="badge cur">기존</span>' : ""}${o.rec ? '<span class="badge rec">추천</span>' : ""}</div><div class="d">${o.desc}</div><textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea></div>`;
+    }).join("")}</div>`;
+  });
+  body.innerHTML = html;
+  body.querySelectorAll("textarea").forEach(autoGrow);
+  if (focused) { const t = body.querySelector(`textarea[data-ck="${focused}"]`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+}
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+function choose(key, v, focus) {
+  state[key] = v;
+  const d = DECISIONS.find(x => x.key === key);
+  if (d.phase !== phase) phase = d.phase;
+  render();
+  if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
+}
+document.getElementById("noteBody").addEventListener("click", (e) => {
+  if (e.target.tagName === "TEXTAREA") return;
+  const opt = e.target.closest(".opt"); if (!opt) return;
+  choose(opt.dataset.k, opt.dataset.v, true);
+});
+document.getElementById("noteBody").addEventListener("input", (e) => {
+  if (e.target.tagName !== "TEXTAREA") return;
+  comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
+});
+
+// copy result
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const lines = ["[pc 0.12.0 인게임 LCU 시안 선택 결과]"];
+  DECISIONS.forEach(d => {
+    const o = d.options.find(x => x.v === state[d.key]);
+    lines.push(`- ${d.group} / ${d.title}: ${o.name}`);
+    const c = (comments[`${d.key}:${o.v}`] || "").trim();
+    if (c) lines.push(`  의견: ${c.replace(/\n/g, "\n  ")}`);
+  });
+  const text = lines.join("\n");
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  const b = document.getElementById("copyBtn"); b.textContent = "복사됨"; b.classList.add("done");
+  setTimeout(() => { b.textContent = "결과 복사"; b.classList.remove("done"); }, 1400);
+});
+
+// new-area toggle
+document.getElementById("newToggle").addEventListener("click", (e) => {
+  e.currentTarget.classList.toggle("on");
+  document.body.classList.toggle("show-new", e.currentTarget.classList.contains("on"));
+});
+
+// ---------- Shift interactions ----------
+const tip = document.getElementById("tip");
+let tipKey = null;
+addEventListener("keydown", (e) => { if (e.key === "Shift") document.body.classList.add("shift"); if (e.key === "Escape") hideTip(); });
+addEventListener("keyup", (e) => { if (e.key === "Shift") document.body.classList.remove("shift"); });
+addEventListener("blur", () => document.body.classList.remove("shift"));
+
+document.getElementById("stages").addEventListener("click", (e) => {
+  const s = e.target.closest("[data-nav]"); if (!s || !e.shiftKey) return;
+  phase = s.dataset.nav; hideTip(); render();
+});
+
+document.getElementById("app").addEventListener("mousemove", (e) => {
+  if (!e.shiftKey) return; // no candidate tooltip without Shift
+  const area = e.target.closest("[data-dec]"); if (!area) return;
+  const key = area.dataset.dec;
+  if (tipKey === key && !tip.classList.contains("hidden")) return; // keep it where it opened
+  showTip(key, e.clientX, e.clientY);
+});
+function showTip(key, x, y) {
+  const d = DECISIONS.find(v => v.key === key); tipKey = key;
+  tip.innerHTML = `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
+  tip.classList.remove("hidden");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 6, innerWidth - w - 8) + "px";
+  tip.style.top = Math.min(y + 6, innerHeight - h - 8) + "px";
+}
+function hideTip() { tip.classList.add("hidden"); tipKey = null; }
+tip.addEventListener("click", (e) => {
+  const op = e.target.closest(".op"); if (!op) return;
+  choose(tipKey, op.dataset.v, false);
+  showTip(tipKey, parseFloat(tip.style.left) - 6, parseFloat(tip.style.top) - 6);
+});
+// Tooltip stays while the mouse moves into it or Shift is released; a click elsewhere closes it.
+addEventListener("mousedown", (e) => { if (!tip.contains(e.target) && !(e.shiftKey && e.target.closest("[data-dec]"))) hideTip(); });
+
+render();
+</script>
+</body>
+</html>
