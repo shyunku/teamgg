@@ -22,15 +22,28 @@
 
   /* ---------- app window (real size 1440x960) ---------- */
   .app { width: 1440px; height: 960px; flex: none; border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; position: relative;
-    background: radial-gradient(900px 420px at 18% -8%, rgba(139,92,246,.20), transparent 70%), radial-gradient(700px 360px at 92% -12%, rgba(79,140,255,.10), transparent 70%), var(--bg-base); }
-  .muted { color: var(--text-3); font-size: 12px; }
+    background: radial-gradient(900px 420px at 18% -8%, rgba(139,92,246,.20), transparent 70%), radial-gradient(700px 360px at 92% -12%, rgba(79,140,255,.10), transparent 70%), var(--bg-base);
+    /* density d1 = round 3 */
+    --wrap: 1200px; --colL: 330px; --gap: 16px; --f0: 10px; --f1: 11px; --f2: 12px; --f3: 13px; --f3b: 14px; --f4: 15px; --f5: 16px;
+    --card-pad: 14px 16px 6px; --row-pad: 8px 16px; --rank-img: 64px; --rank-pad: 10px 16px 14px; --sum-pad: 14px 16px;
+    --m-pad: 12px 14px; --m-h: 108px; --m-gap: 12px; --m-mt: 10px; --spell: 22px; --item: 26px; --pl-w: 176px; --pl-icon: 15px; --grow: 0;
+    --prof-av: 84px; --sub-mt: 18px; --sub-mb: 16px; --wrap-pt: 22px; }
+  .app.d2 { --wrap: 1280px; --colL: 320px; --gap: 14px; --f0: 11px; --f1: 12px; --f2: 13px; --f3: 14px; --f3b: 15px; --f4: 16px; --f5: 18px;
+    --card-pad: 11px 14px 4px; --row-pad: 6px 14px; --rank-img: 56px; --rank-pad: 8px 14px 10px; --sum-pad: 10px 14px;
+    --m-pad: 9px 12px; --m-h: 96px; --m-gap: 12px; --m-mt: 8px; --spell: 24px; --item: 28px; --pl-w: 206px; --pl-icon: 16px; --grow: 1;
+    --prof-av: 76px; --sub-mt: 14px; --sub-mb: 12px; --wrap-pt: 18px; }
+  .app.d3 { --wrap: 1376px; --colL: 320px; --gap: 12px; --f0: 11px; --f1: 12px; --f2: 13px; --f3: 14px; --f3b: 15px; --f4: 17px; --f5: 19px;
+    --card-pad: 10px 14px 4px; --row-pad: 5px 14px; --rank-img: 52px; --rank-pad: 6px 14px 8px; --sum-pad: 9px 14px;
+    --m-pad: 8px 12px; --m-h: 92px; --m-gap: 14px; --m-mt: 8px; --spell: 24px; --item: 28px; --pl-w: 226px; --pl-icon: 16px; --grow: 1;
+    --prof-av: 72px; --sub-mt: 12px; --sub-mb: 12px; --wrap-pt: 16px; }
+  .muted { color: var(--text-3); font-size: var(--f2); }
   .round { border-radius: 50%; background: var(--surface-raised) center/cover; flex: none; }
   .sq { border-radius: 6px; background: var(--surface-raised) center/cover; flex: none; }
   .tiny { border-radius: 4px; background: var(--surface-raised) center/cover; flex: none; }
 
   /* row 1: title bar */
   .titlebar { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding-left: 14px; position: relative; z-index: 9; }
-  .brand { display: flex; align-items: center; gap: 8px; }
+  .brand { display: flex; align-items: center; gap: 8px; padding: 4px 2px; }
   .brand img { height: 15px; width: auto; }
   .brand small { font-size: 11px; color: var(--text-3); }
   .status-pill { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); padding: 4px 10px; border-radius: 20px; background: rgba(12,20,40,.7); border: 1px solid var(--border); }
@@ -57,7 +70,7 @@
   .caption span.close:hover { background: #c42b1c; color: #fff; }
 
   /* row 2: menu */
-  .menubar { height: 46px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 120px; border-bottom: 1px solid rgba(32,45,73,.7); }
+  .menubar { height: 46px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 calc((1440px - var(--wrap)) / 2); border-bottom: 1px solid rgba(32,45,73,.7); }
   .tab { height: 46px; display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 14px; color: var(--text-2); position: relative; }
   .tab:hover { color: var(--text); }
   .tab.on { color: var(--text); }
@@ -66,88 +79,86 @@
   .tab .live { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
 
   .page { flex: 1; overflow: auto; }
-  .wrap { width: 1200px; margin: 0 auto; padding: 22px 0 32px; }
+  .wrap { width: var(--wrap); margin: 0 auto; padding: var(--wrap-pt) 0 32px; }
   .card { background: rgba(12,20,40,.82); border: 1px solid var(--border); border-radius: 12px; }
-  .card-h { padding: 14px 16px 6px; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
-  .card-h small { font-weight: 400; color: var(--text-3); font-size: 11px; }
+  .card-h { padding: var(--card-pad); font-size: var(--f3); font-weight: 700; display: flex; justify-content: space-between; align-items: baseline; }
+  .card-h small { font-weight: 400; color: var(--text-3); font-size: var(--f1); }
 
   /* profile */
   .prof { display: flex; align-items: center; gap: 18px; }
   .prof .face { position: relative; }
-  .prof .face .round { width: 84px; height: 84px; border: 2px solid var(--accent); box-shadow: 0 0 24px rgba(139,92,246,.35); }
-  .prof .lv { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: 11px; background: var(--bg-deep); border: 1px solid var(--border-strong); border-radius: 10px; padding: 1px 8px; }
+  .prof .face .round { width: var(--prof-av); height: var(--prof-av); border: 2px solid var(--accent); box-shadow: 0 0 24px rgba(139,92,246,.35); }
+  .prof .lv { position: absolute; bottom: -6px; left: 50%; transform: translateX(-50%); font-size: var(--f1); background: var(--bg-deep); border: 1px solid var(--border-strong); border-radius: 10px; padding: 1px 8px; }
   .prof h1 { margin: 0; font-size: 26px; }
   .prof h1 em { font-style: normal; color: var(--text-3); font-weight: 400; font-size: 20px; }
   .prof .sub { margin-top: 6px; display: flex; gap: 8px; align-items: center; }
-  .pill { font-size: 11px; padding: 3px 8px; border-radius: 12px; background: var(--surface-raised); color: var(--text-2); border: 1px solid var(--border); }
+  .pill { font-size: var(--f1); padding: 3px 8px; border-radius: 12px; background: var(--surface-raised); color: var(--text-2); border: 1px solid var(--border); }
   .pill.acc { background: var(--accent-soft); color: var(--accent-light); border-color: rgba(139,92,246,.4); }
   .prof .act { margin-left: auto; display: flex; gap: 8px; }
   .btn { height: 34px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 13px; }
   .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .subtabs { display: flex; gap: 22px; margin: 18px 0 16px; font-size: 13px; color: var(--text-3); border-bottom: 1px solid var(--border); }
+  .subtabs { display: flex; gap: 22px; margin: var(--sub-mt) 0 var(--sub-mb); font-size: var(--f3); color: var(--text-3); border-bottom: 1px solid var(--border); }
   .subtabs span { padding-bottom: 10px; }
   .subtabs span.on { color: var(--text); border-bottom: 2px solid var(--accent); }
-  .cols { display: grid; grid-template-columns: 330px minmax(0, 1fr); gap: 16px; }
-  .stack > * + * { margin-top: 14px; }
-  .rank { display: flex; align-items: center; gap: 12px; padding: 10px 16px 14px; }
-  .rank img { width: 64px; height: 64px; object-fit: contain; }
-  .rank .q { font-size: 11px; color: var(--text-3); }
-  .rank .t { font-size: 16px; font-weight: 700; margin-top: 2px; }
-  .rank .lp { font-size: 12px; color: var(--text-2); }
-  .rank .wr { margin-left: auto; text-align: right; font-size: 12px; color: var(--text-2); }
-  .rank .wr b { display: block; font-size: 14px; color: var(--text); }
-  .rank + .rank { border-top: 1px solid var(--border); padding-top: 14px; }
-  .row { display: flex; align-items: center; gap: 10px; padding: 8px 16px; font-size: 12px; }
+  .cols { display: grid; grid-template-columns: var(--colL) minmax(0, 1fr); gap: var(--gap); }
+  .stack > * + * { margin-top: var(--gap); }
+  .rank { display: flex; align-items: center; gap: 12px; padding: var(--rank-pad); }
+  .rank img { width: var(--rank-img); height: var(--rank-img); object-fit: contain; }
+  .rank .q { font-size: var(--f1); color: var(--text-3); }
+  .rank .t { font-size: var(--f5); font-weight: 700; margin-top: 2px; }
+  .rank .lp { font-size: var(--f2); color: var(--text-2); }
+  .rank .wr { margin-left: auto; text-align: right; font-size: var(--f2); color: var(--text-2); }
+  .rank .wr b { display: block; font-size: var(--f3b); color: var(--text); }
+  .rank + .rank { border-top: 1px solid var(--border); }
+  .row { display: flex; align-items: center; gap: 10px; padding: var(--row-pad); font-size: var(--f2); }
   .row .n { flex: 1; min-width: 0; }
-  .row .n b { display: block; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .n b { display: block; font-size: var(--f3); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .r { text-align: right; color: var(--text-3); }
-  .row .r b { display: block; font-size: 12px; }
+  .row .r b { display: block; font-size: var(--f2); }
   .hi { color: var(--win); } .lo { color: var(--loss); }
 
-  .summary { display: flex; align-items: center; gap: 22px; padding: 14px 16px; }
-  .ring { width: 58px; height: 58px; border-radius: 50%; background: conic-gradient(var(--win) 0 60%, var(--loss) 60% 100%); display: grid; place-items: center; }
-  .ring span { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 12px; font-weight: 700; }
-  .summary .k b { font-size: 16px; } .summary .k { font-size: 12px; color: var(--text-3); }
+  .summary { display: flex; align-items: center; gap: 22px; padding: var(--sum-pad); }
+  .ring { width: 58px; height: 58px; border-radius: 50%; background: conic-gradient(var(--win) 0 60%, var(--loss) 60% 100%); display: grid; place-items: center; flex: none; }
+  .ring span { width: 44px; height: 44px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: var(--f2); font-weight: 700; }
+  .summary .k b { font-size: var(--f5); } .summary .k { font-size: var(--f2); color: var(--text-3); }
   .summary .pos { margin-left: auto; display: flex; gap: 8px; align-items: flex-end; }
   .summary .pos div { text-align: center; font-size: 10px; color: var(--text-3); }
   .summary .pos i { display: block; width: 16px; margin: 0 auto 3px; background: var(--accent); border-radius: 3px; }
   .summary .pos img { width: 18px; height: 18px; margin: 3px auto 0; opacity: .85; }
 
-  /* match cards (win/loss tint) */
-  .m { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); margin-top: 10px; position: relative; overflow: hidden; min-height: 108px; }
+  /* match cards (win/loss tint + champion art on the left) */
+  .m { display: flex; align-items: center; gap: var(--m-gap); padding: var(--m-pad); padding-left: var(--art-push); border-radius: 12px; border: 1px solid var(--border); margin-top: var(--m-mt); position: relative; overflow: hidden; min-height: var(--m-h); }
   .m.win { background: linear-gradient(100deg, rgba(79,140,255,.20), rgba(12,20,40,.82) 55%); border-color: rgba(79,140,255,.32); }
   .m.loss { background: linear-gradient(100deg, rgba(255,93,108,.17), rgba(12,20,40,.82) 55%); border-color: rgba(255,93,108,.28); }
   .m > * { position: relative; z-index: 1; }
-  .m .champ { width: 54px; height: 54px; border-radius: 12px; }
-  .m.win .champ { box-shadow: 0 0 0 2px rgba(79,140,255,.7); } .m.loss .champ { box-shadow: 0 0 0 2px rgba(255,93,108,.6); }
-  .m .res { width: 108px; flex: none; }
-  .m .res b { font-size: 15px; } .m.win .res b { color: var(--win); } .m.loss .res b { color: var(--loss); }
-  .m .res div { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-  .m .kda { width: 112px; flex: none; }
-  .m .kda b { font-size: 15px; } .m .kda div { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-  .m .st { width: 92px; flex: none; font-size: 12px; color: var(--text-2); } .m .st div + div { margin-top: 3px; color: var(--text-3); font-size: 11px; }
-  .m .build { display: grid; grid-template-columns: 22px 22px 8px repeat(3, 26px) 26px; grid-template-rows: 26px 26px; gap: 3px; align-items: center; }
-  .m .build .tiny { width: 22px; height: 22px; } .m .build .sq { width: 26px; height: 26px; border-radius: 6px; }
-  .m .build .empty { background: rgba(255,255,255,.05); }
-  .m .build .ward { grid-column: 7; grid-row: 1 / span 2; align-self: center; border-radius: 50%; }
-  .m .tags { display: flex; gap: 5px; margin-top: 6px; }
-  .tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: rgba(255,255,255,.07); color: var(--text-2); border: 1px solid rgba(255,255,255,.08); }
-  .tag.mvp { background: rgba(255,190,51,.16); color: #ffd27a; border-color: rgba(255,190,51,.35); }
-  .tag.ace { background: var(--accent-soft); color: var(--accent-light); border-color: rgba(139,92,246,.35); }
-  .m .players { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 11px; color: var(--text-3); width: 176px; flex: none; }
-  .m .players div { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
-  .m .players .tiny { width: 15px; height: 15px; border-radius: 3px; }
-  .m .players .me { color: var(--text); }
-  /* champion art behind the left of the card */
-  .m.art { padding-left: 128px; }
-  .m.art .champ { display: none; }
-  .m .art-bg { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; width: 210px; background-repeat: no-repeat; background-size: 210px auto; background-position: 0 28%;
+  .m .art-bg { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; width: var(--art-w); background-repeat: no-repeat; background-size: var(--art-w) auto; background-position: 0 28%;
     -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 100%); mask-image: linear-gradient(90deg, #000 30%, transparent 100%); }
   .m .art-bg::after { content: ""; position: absolute; inset: 0; }
   .m.win .art-bg::after { background: linear-gradient(90deg, rgba(79,140,255,.10), rgba(79,140,255,.28)); }
   .m.loss .art-bg::after { background: linear-gradient(90deg, rgba(255,93,108,.08), rgba(255,93,108,.24)); }
-  .m.art .res b, .m.art .res div { text-shadow: 0 1px 4px rgba(0,0,0,.9); }
-  .m.art .res div { color: var(--text-2); }
+  .m .res { flex: var(--grow) 1 108px; min-width: 100px; }
+  .m .res b { font-size: var(--f4); text-shadow: 0 1px 4px rgba(0,0,0,.9); } .m.win .res b { color: var(--win); } .m.loss .res b { color: var(--loss); }
+  .m .res div { font-size: var(--f1); color: var(--text-2); margin-top: 3px; text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+  .m .kda { flex: var(--grow) 1 112px; min-width: 104px; }
+  .m .kda b { font-size: var(--f4); } .m .kda div { font-size: var(--f1); color: var(--text-3); margin-top: 3px; }
+  .m .kda .muted { font-size: var(--f1); }
+  .m .st { flex: var(--grow) 1 92px; min-width: 88px; font-size: var(--f2); color: var(--text-2); } .m .st div + div { margin-top: 3px; color: var(--text-3); font-size: var(--f1); }
+  .m .dmg { flex: var(--grow) 1 110px; min-width: 100px; font-size: var(--f1); color: var(--text-3); }
+  .m .dmg b { color: var(--text); font-weight: 400; font-size: var(--f2); }
+  .m .dmg i { display: block; height: 5px; border-radius: 3px; background: rgba(255,255,255,.08); margin: 5px 0; overflow: hidden; }
+  .m .dmg s { display: block; height: 100%; background: linear-gradient(90deg, #ff9f43, #ff5d6c); border-radius: 3px; }
+  .m .build { flex: none; display: grid; grid-template-columns: var(--spell) var(--spell) 6px repeat(3, var(--item)) var(--item); grid-template-rows: var(--item) var(--item); gap: 3px; align-items: center; }
+  .m .build .tiny { width: var(--spell); height: var(--spell); } .m .build .sq { width: var(--item); height: var(--item); border-radius: 6px; }
+  .m .build .empty { background: rgba(255,255,255,.05); }
+  .m .build .ward { grid-column: 7; grid-row: 1 / span 2; align-self: center; border-radius: 50%; }
+  .m .tags { display: flex; gap: 5px; margin-top: 6px; }
+  .tag { font-size: var(--f0); padding: 2px 7px; border-radius: 10px; background: rgba(255,255,255,.07); color: var(--text-2); border: 1px solid rgba(255,255,255,.08); }
+  .tag.mvp { background: rgba(255,190,51,.16); color: #ffd27a; border-color: rgba(255,190,51,.35); }
+  .tag.ace { background: var(--accent-soft); color: var(--accent-light); border-color: rgba(139,92,246,.35); }
+  .m .players { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: var(--f1); color: var(--text-3); width: var(--pl-w); flex: none; }
+  .m .players div { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
+  .m .players .tiny { width: var(--pl-icon); height: var(--pl-icon); border-radius: 3px; }
+  .m .players .me { color: var(--text); }
 
   /* other pages */
   .phases { display: flex; gap: 6px; margin: 14px 0; }
@@ -171,19 +182,11 @@
   .sw { width: 36px; height: 20px; border-radius: 10px; background: var(--accent); position: relative; flex: none; }
   .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
 
-  /* login: full-window art fading out to the right */
-  .login { position: absolute; inset: 0; z-index: 8;
-    background:
-      linear-gradient(180deg, rgba(5,8,22,.75) 0, rgba(5,8,22,0) 110px),
-      linear-gradient(0deg, rgba(5,8,22,.92) 0, rgba(5,8,22,0) 42%),
-      linear-gradient(90deg, rgba(5,8,22,0) 0%, rgba(5,8,22,.2) 30%, rgba(5,8,22,.78) 56%, #050816 72%),
-      url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Sylas_0.jpg") -380px 0 / auto 100% no-repeat,
-      #050816; }
-  .lform { position: absolute; right: 120px; top: 50%; transform: translateY(-50%); width: 400px; }
+  /* login form (shared) */
   .lt { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
   .lt img { height: 22px; width: auto; }
-  .ls { font-size: 12px; color: var(--text-3); margin: 8px 0 22px; line-height: 1.6; }
-  .riot { width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #e84057, #d13639); color: #fff; font-size: 14px; font-weight: 700; }
+  .ls { font-size: 12px; color: var(--text-3); margin: 8px 0 0; line-height: 1.6; }
+  .riot { width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #e84057, #d13639); color: #fff; font-size: 14px; font-weight: 700; margin-top: 22px; }
   .sep { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 11px; margin: 18px 0 14px; }
   .sep::before, .sep::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
   .inp { height: 42px; border-radius: 10px; background: rgba(3,7,19,.8); border: 1px solid var(--border-strong); display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--text-3); margin-top: 8px; }
@@ -193,12 +196,37 @@
   .lfoot b { color: var(--accent-light); font-weight: 400; }
   .skip { color: var(--text); padding: 4px 2px; }
   .skip:hover { color: var(--accent-light); }
-  .lcopy { position: absolute; left: 64px; bottom: 56px; width: 520px; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; }
-  .lcopy h2 { margin: 0; font-size: 30px; line-height: 1.35; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
-  .lcopy p { margin: 10px 0 0; font-size: 14px; color: var(--text-2); text-shadow: 0 2px 10px rgba(0,0,0,.7); }
-  .lcopy ul { list-style: none; margin: 0; padding: 0; }
-  .lcopy li { display: flex; align-items: center; gap: 12px; font-size: 15px; padding: 7px 0; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
-  .lcopy li i { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(139,92,246,.22); border: 1px solid rgba(139,92,246,.45); color: var(--accent-light); flex: none; }
+  .xbtn { position: absolute; right: 14px; top: 12px; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); z-index: 2; }
+  .xbtn:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  /* benefits list */
+  .perks h3 { margin: 0 0 12px; font-size: 13px; font-weight: 400; color: var(--accent-light); letter-spacing: .3px; }
+  .perks ul { list-style: none; margin: 0; padding: 0; }
+  .perks li { display: flex; align-items: flex-start; gap: 12px; padding: 7px 0; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .perks li i { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; background: rgba(139,92,246,.22); border: 1px solid rgba(139,92,246,.45); color: var(--accent-light); flex: none; margin-top: 1px; }
+  .perks li b { display: block; font-size: 15px; }
+  .perks li span { display: block; font-size: 12px; color: var(--text-2); margin-top: 3px; }
+
+  /* first run: full-window art fading out to the right */
+  .login { position: absolute; inset: 0; z-index: 8;
+    background:
+      linear-gradient(180deg, rgba(5,8,22,.75) 0, rgba(5,8,22,0) 110px),
+      linear-gradient(0deg, rgba(5,8,22,.92) 0, rgba(5,8,22,0) 46%),
+      linear-gradient(90deg, rgba(5,8,22,0) 0%, rgba(5,8,22,.2) 30%, rgba(5,8,22,.78) 56%, #050816 72%),
+      url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Sylas_0.jpg") -380px 0 / auto 100% no-repeat,
+      #050816; }
+  .login .lform { position: absolute; right: 120px; top: 50%; transform: translateY(-50%); width: 400px; }
+  .login .perks { position: absolute; left: 64px; bottom: 56px; width: 460px; }
+  /* popup after first run */
+  .dim { position: absolute; inset: 44px 0 0 0; z-index: 8; background: rgba(3,7,19,.62); backdrop-filter: blur(6px); display: grid; place-items: center; }
+  .pop { position: relative; background: linear-gradient(180deg, rgba(17,27,51,.98), rgba(12,20,40,.98)); border: 1px solid var(--border-strong); border-radius: 16px; box-shadow: 0 30px 80px rgba(0,0,0,.55); overflow: hidden; }
+  .pop.small { width: 420px; padding: 28px; }
+  .pop.wide { width: 860px; display: grid; grid-template-columns: 400px 1fr; }
+  .pop.wide .art { position: relative; min-height: 540px; padding: 28px; display: flex; align-items: flex-end;
+    background: linear-gradient(0deg, rgba(5,8,22,.95) 0, rgba(5,8,22,.35) 55%, rgba(5,8,22,.1) 100%), linear-gradient(90deg, transparent 70%, rgba(12,20,40,.9)),
+      url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Sylas_0.jpg") 38% 0 / auto 100% no-repeat; }
+  .pop.wide .art .perks li { padding: 6px 0; }
+  .pop.wide .art .perks li b { font-size: 14px; }
+  .pop.wide .side { padding: 40px 34px 30px; display: flex; flex-direction: column; justify-content: center; }
 
   /* ---------- mock helpers ---------- */
   .hidden { display: none !important; }
@@ -207,8 +235,9 @@
   body.shift [data-nav][data-dec] { outline-color: var(--cand-dash); box-shadow: 0 0 0 4px rgba(60,200,232,.55); }
   body.show-new .is-new { box-shadow: 0 0 0 2px var(--new-mark) !important; position: relative; }
   body.show-new .is-new::after { content: "NEW"; position: absolute; top: -8px; right: 6px; background: var(--new-mark); color: #04140b; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; z-index: 3; }
-  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 320px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
+  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 330px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
   .tip .tt { color: var(--cand-dash); font-weight: 700; margin: 2px 4px 6px; }
+  .tip .tsep { border-top: 1px solid var(--border-strong); margin: 8px 0; }
   .tip .op { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
   .tip .op:hover { background: var(--surface-hover); }
   .tip .op.sel { background: var(--accent-soft); }
@@ -248,7 +277,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>(메뉴·상태·로그인·톱니·로그인 없이 사용)은 Shift+클릭으로 화면을 바꿉니다.</div>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 로고는 처음 실행할 때의 로그인 화면, 오른쪽 위 로그인은 그다음부터의 로그인 팝업입니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -265,21 +294,28 @@ const champ = (k) => `${DD}/champion/${k}.png`;
 const item = (i) => `${DD}/item/${i}.png`;
 const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 
-// Round 3: menu, first screen, top search, login layout and tinted cards are settled.
+// Round 4. Settled: full login screen on the first run only, benefits on its left, art cards.
 const DECISIONS = [
-  { key: "loginWhen", title: "로그인 화면이 뜨는 때", options: [
-    { v: "button", name: "로그인 버튼을 누를 때만", desc: "앱은 바로 내 프로필로 시작. '로그인 없이 사용'은 로그인 화면을 닫는 역할 (1차에서 고른 '로그인 없이 시작')", cur: true },
-    { v: "firstRun", name: "처음 실행할 때 한 번", desc: "설치 후 첫 실행에만 로그인 화면부터 뜸. '로그인 없이 사용'을 누르면 다음부터는 바로 내 프로필로 시작", rec: true },
-    { v: "always", name: "로그인 전엔 켤 때마다", desc: "로그인하지 않은 동안은 앱을 켤 때마다 로그인 화면부터 뜸" },
+  { key: "popup", title: "로그인 팝업 모양", options: [
+    { v: "full", name: "전체 화면 로그인", desc: "3차처럼 로그인을 눌러도 처음 실행 때와 같은 전체 화면", cur: true },
+    { v: "small", name: "폼만 있는 작은 창", desc: "보던 화면을 흐리게 덮고 가운데에 로그인 폼만. 혜택은 한 줄 설명으로" },
+    { v: "wide", name: "일러스트 + 혜택이 있는 넓은 창", desc: "왼쪽에 일러스트와 로그인 혜택 세 줄, 오른쪽에 폼. 처음 실행 화면을 줄인 모양", rec: true },
   ]},
-  { key: "copy", title: "로그인 화면 왼쪽 아래 문구", options: [
-    { v: "none", name: "문구 없음", desc: "일러스트만 보임", cur: true },
-    { v: "line", name: "제목 한 줄 + 설명", desc: "'내전 구성부터 챔피언 선택까지' + 클라이언트를 켜 두면 알아서 연결된다는 한 줄", rec: true },
-    { v: "features", name: "기능 세 줄", desc: "사설 로비 → 내전 팀, 챔피언 선택 추천, 게임 중 상대 정보를 아이콘과 함께" },
+  { key: "artW", title: "게임 카드 일러스트 폭", options: [
+    { v: "210", name: "넓게 (210px)", desc: "3차 시안", cur: true },
+    { v: "150", name: "중간 (150px)", desc: "얼굴과 어깨 정도까지", rec: true },
+    { v: "110", name: "좁게 (110px)", desc: "얼굴만 보임" },
   ]},
-  { key: "cardArt", title: "게임 카드 챔피언 표시", options: [
-    { v: "box", name: "네모 챔피언 아이콘", desc: "2차 시안처럼 카드 왼쪽에 테두리 있는 챔피언 아이콘", cur: true },
-    { v: "art", name: "왼쪽 배경 일러스트", desc: "챔피언 일러스트를 카드 왼쪽 배경에 깔고 오른쪽으로 옅어지게. 아이콘 칸은 없앰", rec: true },
+  { key: "push", title: "게임 카드 내용이 밀리는 정도", options: [
+    { v: "128", name: "많이 (128px부터)", desc: "3차 시안. 일러스트 대부분이 글자 왼쪽에 드러남", cur: true },
+    { v: "96", name: "조금 (96px부터)", desc: "일러스트 오른쪽 끝에 글자가 살짝 겹침" },
+    { v: "80", name: "네모 아이콘 때와 같게 (80px부터)", desc: "2차 시안의 아이콘 카드와 같은 위치에서 시작. 옅어지는 부분 위에 글자", rec: true },
+    { v: "48", name: "거의 안 밀림 (48px부터)", desc: "글자가 일러스트 위에 올라감. 그림자로 읽히게 함" },
+  ]},
+  { key: "density", title: "화면 밀도 (여백·글자 크기)", options: [
+    { v: "d1", name: "3차 그대로", desc: "내용 폭 1200px, 글자 11~16px", cur: true },
+    { v: "d2", name: "조금 촘촘하게", desc: "내용 폭 1280px, 여백을 줄이고 글자 1~2px 키움, 카드 높이 96px" },
+    { v: "d3", name: "촘촘하게 + 창 폭 활용", desc: "내용 폭 1376px, 여백을 더 줄이고 글자 키움. 늘어난 자리에 피해량·골드 칸 추가", rec: true },
   ]},
 ];
 
@@ -288,7 +324,8 @@ DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options
 let page = "home";
 let connected = true;
 let loggedIn = false;
-let loginOpen = false;
+let firstRunOpen = false;
+let popupOpen = false;
 
 const me = { name: "푸른새벽", tag: "KR1", icon: 29, level: 312 };
 const MENU = [["home", "홈"], ["live", "LIVE"], ["custom", "내전"], ["stats", "챔피언 통계"]];
@@ -298,8 +335,9 @@ const svgSearch = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" s
 const svgGear = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
 const svgUser = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5.5" r="3"/><path d="M2.5 14.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/></svg>`;
 const svgTeam = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="5" r="2.3"/><circle cx="11" cy="5.5" r="2"/><path d="M1.5 13.5c.6-2.4 2-3.6 4-3.6s3.4 1.2 4 3.6M10 9.8c1.9 0 3.3 1 3.9 3.2"/></svg>`;
-const svgStar = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>`;
-const svgEye = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.2 8s2.5-4.6 6.8-4.6S14.8 8 14.8 8s-2.5 4.6-6.8 4.6S1.2 8 1.2 8z"/><circle cx="8" cy="8" r="2.1"/></svg>`;
+const svgSlider = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.6" fill="currentColor"/><circle cx="11" cy="8" r="1.6" fill="currentColor"/><circle cx="7" cy="12" r="1.6" fill="currentColor"/></svg>`;
+const svgSync = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.5 6.5A5.6 5.6 0 0 0 3 5.2M2.5 9.5A5.6 5.6 0 0 0 13 10.8"/><path d="M3 2.2v3h3M13 13.8v-3h-3"/></svg>`;
+const svgX = `<svg width="12" height="12" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.2"/></svg>`;
 // Windows 11 caption glyphs (1px strokes on a 10px grid)
 const capMin = `<svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" stroke-width="1"/></svg>`;
 const capMax = `<svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1"/></svg>`;
@@ -307,24 +345,24 @@ const capClose = `<svg width="10" height="10" viewBox="0 0 10 10"><path d="M.5.5
 
 // ---------- sample data (synthetic) ----------
 const matches = [
-  { win: true, champ: "Sylas", queue: "솔로 랭크", ago: "2시간 전", dur: "28:14", k: 11, d: 3, a: 9, cs: 214, csm: 7.6, kp: 64, spells: ["Flash", "Dot"], rune: "Styles/Precision/Conqueror/Conqueror.png", items: [3152, 3157, 4645, 3020, 3135, 0], ward: 3364, tags: [["mvp", "MVP"], ["", "멀티킬 3"]] },
-  { win: false, champ: "Ahri", queue: "솔로 랭크", ago: "3시간 전", dur: "31:02", k: 4, d: 6, a: 7, cs: 241, csm: 7.8, kp: 48, spells: ["Flash", "Dot"], rune: "Styles/Domination/Electrocute/Electrocute.png", items: [6655, 3020, 4645, 3089, 0, 0], ward: 3340, tags: [["", "시야 1위"]] },
-  { win: true, champ: "Orianna", queue: "자유 랭크", ago: "어제", dur: "24:40", k: 6, d: 1, a: 14, cs: 198, csm: 8.0, kp: 71, spells: ["Flash", "Teleport"], rune: "Styles/Sorcery/SummonAery/SummonAery.png", items: [6655, 3020, 3089, 3157, 3165, 3102], ward: 3363, tags: [["ace", "ACE"]] },
-  { win: true, champ: "Yasuo", queue: "솔로 랭크", ago: "어제", dur: "33:51", k: 9, d: 5, a: 6, cs: 276, csm: 8.2, kp: 52, spells: ["Flash", "Dot"], rune: "Styles/Precision/LethalTempo/LethalTempoTemp.png", items: [6672, 3031, 3006, 3046, 3036, 3072], ward: 3363, tags: [] },
-  { win: false, champ: "Zed", queue: "칼바람 나락", ago: "2일 전", dur: "19:22", k: 13, d: 9, a: 8, cs: 61, csm: 3.1, kp: 47, spells: ["Flash", "Snowball"], rune: "Styles/Domination/Electrocute/Electrocute.png", items: [6692, 3142, 3158, 6694, 3814, 0], ward: 3340, tags: [] },
+  { win: true, champ: "Sylas", queue: "솔로 랭크", ago: "2시간 전", dur: "28:14", k: 11, d: 3, a: 9, cs: 214, csm: 7.6, kp: 64, dmg: 31.2, dmgPct: 100, gold: 13.4, spells: ["Flash", "Dot"], rune: "Styles/Precision/Conqueror/Conqueror.png", items: [3152, 3157, 4645, 3020, 3135, 0], ward: 3364, tags: [["mvp", "MVP"], ["", "멀티킬 3"]] },
+  { win: false, champ: "Ahri", queue: "솔로 랭크", ago: "3시간 전", dur: "31:02", k: 4, d: 6, a: 7, cs: 241, csm: 7.8, kp: 48, dmg: 19.8, dmgPct: 64, gold: 11.2, spells: ["Flash", "Dot"], rune: "Styles/Domination/Electrocute/Electrocute.png", items: [6655, 3020, 4645, 3089, 0, 0], ward: 3340, tags: [["", "시야 1위"]] },
+  { win: true, champ: "Orianna", queue: "자유 랭크", ago: "어제", dur: "24:40", k: 6, d: 1, a: 14, cs: 198, csm: 8.0, kp: 71, dmg: 24.5, dmgPct: 88, gold: 10.9, spells: ["Flash", "Teleport"], rune: "Styles/Sorcery/SummonAery/SummonAery.png", items: [6655, 3020, 3089, 3157, 3165, 3102], ward: 3363, tags: [["ace", "ACE"]] },
+  { win: true, champ: "Yasuo", queue: "솔로 랭크", ago: "어제", dur: "33:51", k: 9, d: 5, a: 6, cs: 276, csm: 8.2, kp: 52, dmg: 27.9, dmgPct: 92, gold: 14.8, spells: ["Flash", "Dot"], rune: "Styles/Precision/LethalTempo/LethalTempoTemp.png", items: [6672, 3031, 3006, 3046, 3036, 3072], ward: 3363, tags: [] },
+  { win: false, champ: "Zed", queue: "칼바람 나락", ago: "2일 전", dur: "19:22", k: 13, d: 9, a: 8, cs: 61, csm: 3.1, kp: 47, dmg: 35.6, dmgPct: 100, gold: 12.5, spells: ["Flash", "Snowball"], rune: "Styles/Domination/Electrocute/Electrocute.png", items: [6692, 3142, 3158, 6694, 3814, 0], ward: 3340, tags: [] },
 ];
 const tmates = [["Aatrox", "강철나비"], ["Viego", "밤하늘별"], [null, "푸른새벽"], ["Jinx", "소금빵"], ["Thresh", "초록바람"], ["Renekton", "하얀고래"], ["LeeSin", "새벽세시"], ["Ahri", "달빛여우"], ["Caitlyn", "노을빛"], ["Nautilus", "둥근돌"]];
 
 // ---------- pieces ----------
-function titleBar(onLogin) {
+function titleBar(onFirstRun) {
   const status = `<div class="status-pill" data-nav="toggle"><span class="dot ${connected ? "on" : "off"}"></span>${connected ? "클라이언트 연결됨" : "클라이언트 찾는 중"}</div>`;
   const account = loggedIn
     ? `<div class="account"><div class="round" style="width:24px;height:24px;background-image:url(${DD}/profileicon/${me.icon}.png)"></div>${me.name} ▾<div class="menu"><div>내 team.gg 계정</div><div>설정</div><div data-nav="logout">로그아웃</div></div></div>`
-    : `<button class="login-btn" data-nav="openLogin">${svgUser}로그인</button>`;
-  // The login screen keeps only the brand, status and window buttons on top of the art.
-  const middle = onLogin ? `<div class="spacer"></div>` : `<div class="search is-new">${svgSearch}<span>소환사#태그, 챔피언 검색</span><kbd>Ctrl K</kbd></div>`;
-  const right = onLogin ? "" : `<div class="tb-right">${account}<div class="icon-btn" data-nav="settings" title="설정">${svgGear}</div></div>`;
-  return `<div class="titlebar"><div class="brand"><img src="${IMG}/common/app_logo.png" alt="team.gg"><small>0.12.0</small></div>${status}${middle}${right}
+    : `<button class="login-btn" data-nav="openPopup" data-dec="popup">${svgUser}로그인</button>`;
+  // The first-run screen keeps only the brand, status and window buttons on top of the art.
+  const middle = onFirstRun ? `<div class="spacer"></div>` : `<div class="search is-new">${svgSearch}<span>소환사#태그, 챔피언 검색</span><kbd>Ctrl K</kbd></div>`;
+  const right = onFirstRun ? "" : `<div class="tb-right">${account}<div class="icon-btn" data-nav="settings" title="설정">${svgGear}</div></div>`;
+  return `<div class="titlebar"><div class="brand" data-nav="firstRun"><img src="${IMG}/common/app_logo.png" alt="team.gg"><small>0.12.0</small></div>${status}${middle}${right}
     <div class="caption"><span title="최소화">${capMin}</span><span title="최대화">${capMax}</span><span class="close" title="트레이로 숨기기">${capClose}</span></div></div>`;
 }
 
@@ -355,15 +393,14 @@ function leftColumn() {
 function matchCard(m) {
   const result = m.win ? "승리" : "패배";
   const kda = ((m.k + m.a) / Math.max(1, m.d)).toFixed(2);
-  const art = state.cardArt === "art";
   const players = tmates.map(p => `<div class="${p[0] ? "" : "me"}"><div class="tiny" style="background-image:url(${champ(p[0] ?? m.champ)})"></div>${p[1]}</div>`);
   // two columns: blue team (0-4) left, red team (5-9) right
   const grid = [0, 1, 2, 3, 4].map(i => players[i] + players[i + 5]).join("");
-  return `<div class="m ${m.win ? "win" : "loss"}${art ? " art" : ""}">${art ? `<div class="art-bg" style="background-image:url(${DDART}/tiles/${m.champ}_0.jpg)"></div>` : ""}
-    <div class="champ" style="background-image:url(${champ(m.champ)});background-size:cover"></div>
+  const dmg = state.density === "d3" ? `<div class="dmg is-new"><div>피해량 <b>${m.dmg}k</b></div><i><s style="width:${m.dmgPct}%"></s></i><div>골드 ${m.gold}k</div></div>` : "";
+  return `<div class="m ${m.win ? "win" : "loss"}"><div class="art-bg" style="background-image:url(${DDART}/tiles/${m.champ}_0.jpg)"></div>
     <div class="res"><b>${result}</b><div>${m.queue} · ${m.dur}</div><div>${m.ago}</div></div>
     <div class="kda"><b>${kda}</b> <span class="muted">KDA</span><div>${m.k} / ${m.d} / ${m.a}</div><div class="tags">${m.tags.map(t => `<span class="tag ${t[0]}">${t[1]}</span>`).join("")}</div></div>
-    <div class="st"><div>CS ${m.cs} (${m.csm})</div><div>킬관여 ${m.kp}%</div></div>
+    <div class="st"><div>CS ${m.cs} (${m.csm})</div><div>킬관여 ${m.kp}%</div></div>${dmg}
     <div class="build">
       <div class="tiny" style="grid-column:1;grid-row:1;background-image:url(${spell(m.spells[0])})"></div><div class="tiny" style="grid-column:1;grid-row:2;background-image:url(${spell(m.spells[1])})"></div>
       <div class="tiny round" style="grid-column:2;grid-row:1;background-image:url(${PERK}/${m.rune});background-color:#000"></div><div class="tiny round" style="grid-column:2;grid-row:2;background-image:url(${PERK}/Styles/7204_Resolve.png);background-color:#000;background-size:70%;background-repeat:no-repeat"></div>
@@ -374,9 +411,9 @@ function matchCard(m) {
 
 function homePage() {
   return `<div class="wrap">${profileHeader()}<div class="cols">${leftColumn()}<div>
-    <div class="card summary"><div class="ring"><span>60%</span></div><div class="k"><b>12승 8패</b><br>최근 20게임</div><div class="k"><b>3.12</b> KDA<br>7.4 / 4.1 / 5.4</div><div class="k"><b>58%</b><br>킬 관여</div>
+    <div class="card summary" data-dec="density"><div class="ring"><span>60%</span></div><div class="k"><b>12승 8패</b><br>최근 20게임</div><div class="k"><b>3.12</b> KDA<br>7.4 / 4.1 / 5.4</div><div class="k"><b>58%</b><br>킬 관여</div>
       <div class="pos">${[["top", 2], ["jungle", 1], ["middle", 14], ["bottom", 2], ["utility", 1]].map(([p, n]) => `<div><i style="height:${Math.max(3, n * 3)}px"></i><img src="${IMG}/positions/icon-position-${p}.png" alt=""></div>`).join("")}</div></div>
-    <div data-dec="cardArt">${matches.map(matchCard).join("")}</div>
+    <div data-dec="artW push">${matches.map(matchCard).join("")}</div>
   </div></div></div>`;
 }
 
@@ -408,30 +445,44 @@ function settingsPage() {
     </div></div>`;
 }
 
-function loginLayer() {
-  if (!loginOpen) return "";
-  const copy = {
-    none: "",
-    line: `<h2>내전 구성부터 챔피언 선택까지</h2><p>리그 오브 레전드 클라이언트를 켜 두면 team.gg가 알아서 연결돼요.</p>`,
-    features: `<ul><li><i>${svgTeam}</i>사설 로비 인원을 그대로 내전 팀으로</li><li><i>${svgStar}</i>챔피언 선택 때 우리 조합에 맞는 추천</li><li><i>${svgEye}</i>게임 중 상대 랭크·숙련도 한눈에</li></ul>`,
-  }[state.copy];
-  const skipIsNew = state.loginWhen !== "button" ? " is-new" : "";
-  return `<div class="login">
-    <div class="lcopy" data-dec="copy">${copy}</div>
-    <div class="lform">
-      <div class="lt"><img src="${IMG}/common/app_logo.png" alt="team.gg">로그인</div>
-      <div class="ls">로그인하면 내전 가져오기, 선호도·숙련도 저장을 쓸 수 있어요.</div>
-      <button class="riot" data-nav="doLogin">Riot 계정으로 로그인</button>
-      <div class="sep">또는 team.gg 아이디</div>
-      <div class="inp focus">아이디</div><div class="inp">비밀번호</div>
-      <button class="lbtn" data-nav="doLogin">로그인</button>
-      <div class="lfoot"><span>계정이 없나요? <b>회원가입</b></span><span class="skip${skipIsNew}" data-nav="skipLogin" data-dec="loginWhen">로그인 없이 사용 →</span></div>
-    </div></div>`;
+// ---------- login ----------
+const perks = `<div class="perks"><h3>로그인하면</h3><ul>
+  <li><i>${svgTeam}</i><div><b>사설 로비 그대로 내전 팀 짜기</b><span>로비 인원을 불러와 밸런스를 맞춘 두 팀으로</span></div></li>
+  <li><i>${svgSlider}</i><div><b>내 라인 선호도·숙련도 저장</b><span>한 번 정해 두면 다음 내전부터 바로 반영</span></div></li>
+  <li><i>${svgSync}</i><div><b>웹과 앱에서 이어서</b><span>만든 내전과 설정이 계정에 남아요</span></div></li>
+</ul></div>`;
+
+function loginForm(sub, footRight) {
+  return `<div class="lt"><img src="${IMG}/common/app_logo.png" alt="team.gg">로그인</div>${sub ? `<div class="ls">${sub}</div>` : ""}
+    <button class="riot" data-nav="doLogin">Riot 계정으로 로그인</button>
+    <div class="sep">또는 team.gg 아이디</div>
+    <div class="inp focus">아이디</div><div class="inp">비밀번호</div>
+    <button class="lbtn" data-nav="doLogin">로그인</button>
+    <div class="lfoot"><span>계정이 없나요? <b>회원가입</b></span>${footRight}</div>`;
+}
+
+function firstRunScreen(closeWithX) {
+  const foot = closeWithX ? "" : `<span class="skip is-new" data-nav="skipLogin">로그인 없이 사용 →</span>`;
+  return `<div class="login"${closeWithX ? ' data-dec="popup"' : ""}>${perks}<div class="lform">${loginForm("", foot)}</div>${closeWithX ? `<div class="xbtn" style="top:56px;right:20px" data-nav="closeLogin">${svgX}</div>` : ""}</div>`;
+}
+
+function popupLayer() {
+  if (state.popup === "full") return firstRunScreen(true);
+  if (state.popup === "small") {
+    return `<div class="dim" data-dec="popup"><div class="pop small is-new"><div class="xbtn" data-nav="closeLogin">${svgX}</div>${loginForm("내전 팀 구성, 라인 선호도·숙련도 저장을 쓰려면 로그인하세요.", "")}</div></div>`;
+  }
+  return `<div class="dim" data-dec="popup"><div class="pop wide is-new"><div class="art">${perks}</div><div class="side"><div class="xbtn" data-nav="closeLogin">${svgX}</div>${loginForm("", "")}</div></div></div>`;
 }
 
 function render() {
   const pages = { home: homePage, live: livePage, custom: customPage, stats: statsPage, settings: settingsPage };
-  document.getElementById("app").innerHTML = titleBar(loginOpen) + menuBar() + `<div class="page">${pages[page]()}</div>` + loginLayer();
+  const app = document.getElementById("app");
+  app.className = `app ${state.density}`;
+  app.style.setProperty("--art-w", state.artW + "px");
+  app.style.setProperty("--art-push", state.push + "px");
+  const fullScreen = firstRunOpen || (popupOpen && state.popup === "full");
+  const layer = firstRunOpen ? firstRunScreen(false) : popupOpen ? popupLayer() : "";
+  app.innerHTML = titleBar(fullScreen) + menuBar() + `<div class="page">${pages[page]()}</div>` + layer;
   renderNote();
 }
 
@@ -442,9 +493,11 @@ document.getElementById("app").addEventListener("click", (e) => {
   if (a === "toggle") connected = !connected;
   else if (a.startsWith("go:")) page = a.slice(3);
   else if (a === "settings") page = "settings";
-  else if (a === "openLogin") loginOpen = true;
-  else if (a === "skipLogin") { loginOpen = false; page = "home"; }
-  else if (a === "doLogin") { loggedIn = true; loginOpen = false; }
+  else if (a === "firstRun") { firstRunOpen = true; popupOpen = false; }
+  else if (a === "openPopup") { popupOpen = true; firstRunOpen = false; }
+  else if (a === "skipLogin") { firstRunOpen = false; page = "home"; }
+  else if (a === "closeLogin") { popupOpen = false; firstRunOpen = false; }
+  else if (a === "doLogin") { loggedIn = true; popupOpen = false; firstRunOpen = false; }
   else if (a === "logout") loggedIn = false;
   hideTip(); render();
 });
@@ -465,7 +518,8 @@ function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight 
 function choose(key, v, focus) {
   state[key] = v;
   // show where the choice takes effect
-  if (key === "cardArt") { loginOpen = false; page = "home"; } else loginOpen = true;
+  if (key === "popup") { popupOpen = true; firstRunOpen = false; loggedIn = false; }
+  else { popupOpen = false; firstRunOpen = false; page = "home"; }
   render();
   if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
 }
@@ -479,7 +533,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 선택 결과 (3차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 선택 결과 (4차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
@@ -497,32 +551,36 @@ document.getElementById("newToggle").addEventListener("click", (e) => {
   document.body.classList.toggle("show-new", e.currentTarget.classList.contains("on"));
 });
 
-// ---------- Shift tooltips ----------
+// ---------- Shift tooltips (an area can carry several decisions) ----------
 const tip = document.getElementById("tip");
-let tipKey = null;
+let tipKeys = null;
 addEventListener("keydown", (e) => { if (e.key === "Shift") document.body.classList.add("shift"); if (e.key === "Escape") hideTip(); });
 addEventListener("keyup", (e) => { if (e.key === "Shift") document.body.classList.remove("shift"); });
 addEventListener("blur", () => document.body.classList.remove("shift"));
 document.getElementById("app").addEventListener("mousemove", (e) => {
   if (!e.shiftKey) return; // no candidates without Shift
   const area = e.target.closest("[data-dec]"); if (!area) return;
-  const key = area.dataset.dec;
-  if (tipKey === key && !tip.classList.contains("hidden")) return; // stays where it opened
-  showTip(key, e.clientX, e.clientY);
+  const keys = area.dataset.dec;
+  if (tipKeys === keys && !tip.classList.contains("hidden")) return; // stays where it opened
+  showTip(keys, e.clientX, e.clientY);
 });
-function showTip(key, x, y) {
-  const d = DECISIONS.find(v => v.key === key); tipKey = key;
-  tip.innerHTML = `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
+function showTip(keys, x, y) {
+  tipKeys = keys;
+  tip.innerHTML = keys.split(" ").map(key => {
+    const d = DECISIONS.find(v => v.key === key);
+    return `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-k="${key}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
+  }).join('<div class="tsep"></div>');
   tip.classList.remove("hidden");
   const w = tip.offsetWidth, h = tip.offsetHeight;
-  tip.style.left = Math.min(x + 6, innerWidth - w - 8) + "px";
-  tip.style.top = Math.min(y + 6, innerHeight - h - 8) + "px";
+  tip.style.left = Math.max(8, Math.min(x + 6, innerWidth - w - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(y + 6, innerHeight - h - 8)) + "px";
 }
-function hideTip() { tip.classList.add("hidden"); tipKey = null; }
+function hideTip() { tip.classList.add("hidden"); tipKeys = null; }
 tip.addEventListener("click", (e) => {
   const op = e.target.closest(".op"); if (!op) return;
-  choose(tipKey, op.dataset.v, false);
-  showTip(tipKey, parseFloat(tip.style.left) - 6, parseFloat(tip.style.top) - 6);
+  const keys = tipKeys, left = parseFloat(tip.style.left), top = parseFloat(tip.style.top);
+  choose(op.dataset.k, op.dataset.v, false);
+  showTip(keys, left - 6, top - 6);
 });
 // Moving into the tooltip or releasing Shift keeps it; a click elsewhere closes it.
 addEventListener("mousedown", (e) => { if (!tip.contains(e.target) && !(e.shiftKey && e.target.closest("[data-dec]"))) hideTip(); });
