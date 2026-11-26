@@ -309,7 +309,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 지금은 검색한 소환사(소금빵#KR2) 화면입니다. 돌아가기 버튼·홈 메뉴 → 내 프로필. 갱신 아이콘 → 갱신 중 → 갱신 직후 → 처음. 검색창 → 제안 목록, 제안을 누르면 그 소환사. 상태 점 → 클라이언트 꺼짐(마지막 연결 계정).</div>
+    <div class="guide"><b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 지금은 검색한 소환사(소금빵#KR2) 화면입니다. 돌아가기 버튼·홈 메뉴 → 내 프로필. 갱신 아이콘 → 갱신 중 → 갱신 직후 → 처음. 검색창 → 제안 목록, 제안을 누르면 그 소환사. 상태 점 → 클라이언트 꺼짐(마지막 연결 계정).</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -329,17 +329,12 @@ const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 // Home screen for #85.8. The shell is settled (pc-0.12.0-desktop-shell-mock.html). Decided: no sub
 // tabs, no "open on the web" button, a small round renew icon right after "last updated", faded with a
 // time-left tooltip for 2 minutes after a renew, a searched summoner opens on home with one button back
-// to my profile, and the search box suggests up to 5 summoners.
-const DECISIONS = [
-  { key: "backpos", title: "'내 프로필로 돌아가기' 버튼 위치", options: [
-    { v: "top", name: "프로필 위 왼쪽", desc: "1차의 '← 내 프로필' 링크 자리에 버튼으로. 화면 맨 위라 뒤로 가기처럼 보임", cur: true, rec: true },
-    { v: "right", name: "프로필 줄 오른쪽 끝", desc: "이름·랭크와 같은 줄 오른쪽 끝(예전 '전적 갱신' 버튼 자리)에 버튼으로" },
-  ]},
-];
+// to my profile above the profile on the left, and the search box suggests up to 5 summoners.
+const DECISIONS = [];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
-Object.assign(state, { renew: "inline", cool: "dim", other: "back", suggest: "drop" });
+Object.assign(state, { renew: "inline", cool: "dim", other: "back", suggest: "drop", backpos: "top" });
 let page = "home";
 let connected = true;
 let loggedIn = false;
@@ -419,7 +414,7 @@ function profileHeader() {
   const rank = viewing === "me" ? "에메랄드 2 · 솔로 랭크" : "플래티넘 3 · 솔로 랭크";
   const updated = renewState === "renewing" ? "갱신하는 중…" : renewState === "cooldown" ? "마지막 갱신 방금 전" : "마지막 갱신 3분 전";
   const inline = state.renew === "inline" ? renewButton() : "";
-  const backBtn = `<button class="backbtn is-new" data-nav="backMe" data-dec="backpos">← 내 프로필로 돌아가기</button>`;
+  const backBtn = `<button class="backbtn is-new" data-nav="backMe">← 내 프로필로 돌아가기</button>`;
   const back = viewing === "other" && state.backpos === "top" ? `<div class="backrow">${backBtn}</div>` : "";
   const right = viewing === "other" && state.backpos === "right" ? `<div class="act">${backBtn}</div>` : "";
   return `${back}<div class="prof"><div class="face"><div class="round" style="background-image:url(${DD}/profileicon/${who.icon}.png)"></div><div class="lv">${who.level}</div></div>
@@ -587,7 +582,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 홈 시안 선택 결과 (2차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 홈 시안 (확정)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
