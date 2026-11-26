@@ -296,7 +296,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. Riot 버튼 → 브라우저 대기 → 가운데 Riot 로고를 누르면 Riot 인증 완료(처음 쓰는 Riot 계정이면 바로 가입하고 로그인). 로그인 버튼 → 오류 → 한 번 더 누르면 로그인 완료. 로고는 처음 실행 화면, 오른쪽 위 로그인은 팝업입니다.</div>
+    <div class="guide"><b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. Riot 버튼 → 브라우저 대기 → 가운데 Riot 로고를 누르면 Riot 인증 완료(처음 쓰는 Riot 계정이면 바로 가입하고 로그인). 로그인 버튼 → 오류 → 한 번 더 누르면 로그인 완료. 로고는 처음 실행 화면, 오른쪽 위 로그인은 팝업입니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -314,14 +314,9 @@ const item = (i) => `${DD}/item/${i}.png`;
 const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 
 // Login sub-states for #85.5. The shell itself is settled (pc-0.12.0-desktop-shell-mock.html).
-// Round 1: wait = form-area panel, first Riot sign-in = sign up right away, errors = inline red text.
-const DECISIONS = [
-  { key: "btn", title: "대기 화면 버튼 색", options: [
-    { v: "gray", name: "1차 시안 그대로", desc: "브라우저 다시 열기·취소 둘 다 회색 테두리", cur: true },
-    { v: "red", name: "다시 열기 Riot 빨강 + 취소 회색", desc: "다시 열기를 Riot 버튼과 같은 빨강으로 채우고 취소는 회색 테두리", rec: true },
-    { v: "acc", name: "다시 열기 보라 + 취소 회색", desc: "다시 열기를 로그인 버튼과 같은 보라로 채우고 취소는 회색 테두리" },
-  ]},
-];
+// Confirmed: wait = form-area panel (reopen in purple, cancel gray), first Riot sign-in = sign up right away,
+// errors = inline red text, Riot mark on the Riot button.
+const DECISIONS = [];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
@@ -465,8 +460,7 @@ const perks = `<div class="perks"><ul>
 function loginForm(footRight) {
   const title = `<div class="lt"><img src="${IMG}/common/app_logo.png" alt="team.gg">로그인</div>`;
   if (loginState === "riotWaiting") {
-    const reopen = state.btn === "gray" ? '<button class="ghost">브라우저 다시 열기</button>' : `<button class="wbtn ${state.btn}">브라우저 다시 열기</button>`;
-    return `${title}<div class="wait is-new"><div class="orbit" data-nav="riotDone"><div class="track"></div><div class="arc"></div><div class="mark">${riotMark(30)}</div></div><b>브라우저에서 Riot 로그인을 마쳐 주세요</b><p>기본 브라우저에 Riot 로그인 창을 열었습니다.<br>로그인을 마치면 여기서 자동으로 이어집니다.</p><div class="row2" data-dec="btn">${reopen}<button class="ghost" data-nav="riotCancel">취소</button></div></div>`;
+    return `${title}<div class="wait is-new"><div class="orbit" data-nav="riotDone"><div class="track"></div><div class="arc"></div><div class="mark">${riotMark(30)}</div></div><b>브라우저에서 Riot 로그인을 마쳐 주세요</b><p>기본 브라우저에 Riot 로그인 창을 열었습니다.<br>로그인을 마치면 여기서 자동으로 이어집니다.</p><div class="row2"><button class="wbtn acc">브라우저 다시 열기</button><button class="ghost" data-nav="riotCancel">취소</button></div></div>`;
   }
   const riot = `<button class="riot" data-nav="riotStart"><span class="rlogo is-new">${riotMark(18)}</span>Riot 계정으로 로그인</button>`;
   const failed = loginState === "error";
@@ -549,7 +543,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 로그인 상태 시안 선택 결과 (2차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 로그인 상태 시안 (확정)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
