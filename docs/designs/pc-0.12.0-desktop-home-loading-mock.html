@@ -173,6 +173,12 @@
   .mk .build { flex: none; display: grid; grid-template-columns: 22px 22px 6px repeat(3, 26px) 26px; grid-template-rows: 26px 26px; gap: 3px; align-items: center; }
   .mk .players { flex: none; width: 184px; margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 5px 8px; }
   .mk .players div { display: flex; align-items: center; gap: 5px; }
+  .rough { padding: 6px 16px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .rough .sk { width: 100%; }
+  .mk.r { height: 106px; padding-right: 16px; }
+  .mk.r .info { gap: 12px; }
+  .blockc { height: var(--h); padding: 0 16px 16px; display: flex; flex-direction: column; }
+  .blockc .sk { flex: 1; width: 100%; border-radius: 8px; }
   .old-wait { display: grid; place-items: center; height: 420px; border: 1px dashed var(--border-strong); border-radius: 12px; color: var(--text-3); font-size: var(--f13); text-align: center; line-height: 1.8; }
 
   /* ---------- match cards: win/loss tint, 110px champion art, content from 110px ---------- */
@@ -325,7 +331,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide"><b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 페이지(하늘색 점선)를 누르면 불러오는 중 ↔ 다 불러온 화면. 다 불러온 화면의 경기 카드는 내용이 110px부터 시작합니다.</div>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 페이지(하늘색 점선)를 누르면 불러오는 중 ↔ 다 불러온 화면. 다 불러온 화면의 경기 카드는 내용이 110px부터 시작합니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -348,11 +354,18 @@ const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 // to my profile above the profile on the left, and the search box suggests up to 5 summoners.
 // Loading state of the home screen (#85.13), settled: a shimmering skeleton that follows each
 // card's layout, the known name/icon/level shown first, and match card content from 110px.
-const DECISIONS = [];
+const DECISIONS = [
+  { key: "rough", title: "스켈레톤을 얼마나 자세하게", options: [
+    { v: "detail", name: "1차 확정 모습", desc: "아이콘·글줄·아이템 칸·10명 줄까지 카드 안 모양을 그대로 따라 그림", cur: true },
+    { v: "rows", name: "굵은 줄만", desc: "카드 제목은 두고 안쪽은 굵은 줄 몇 개로. 경기 카드는 일러스트 자리 + 줄 두 개", rec: true },
+    { v: "blocks", name: "카드 덩어리만", desc: "카드 제목 아래를 통째로 회색 칸 하나로. 경기 카드도 회색 덩어리", },
+  ]},
+];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
 Object.assign(state, { renew: "inline", cool: "dim", other: "back", suggest: "drop", backpos: "top", anim: "shimmer", head: "known" });
+
 let page = "home";
 let connected = true;
 let loggedIn = false;
@@ -492,6 +505,7 @@ function skeletonPage() {
   const head = state.head === "text"
     ? `<div class="muted" style="padding:6px 0 4px">${me.name}#${me.tag} 전적을 불러오는 중입니다.</div>`
     : skeletonHeader();
+  if (state.rough !== "detail") return roughPage(head);
   const rankRow = `<div class="rank">${sk(64, 64, true)}<div class="skl">${sk(46, 10)}${sk(84, 16)}${sk(40, 12)}</div><div class="wr skl" style="align-items:flex-end">${sk(36, 15)}${sk(64, 12)}</div></div>`;
   const champRow = `<div class="row">${sk(32, 32)}<div class="n skl">${sk(64, 13)}${sk(52, 11)}</div><div class="r skl" style="align-items:flex-end">${sk(30, 12)}${sk(36, 11)}</div></div>`;
   const mateRow = `<div class="row">${sk(30, 30)}<div class="n skl">${sk(92, 13)}${sk(56, 11)}</div><div class="r">${sk(30, 12)}</div></div>`;
@@ -507,7 +521,24 @@ function skeletonPage() {
     <div class="build"><span style="grid-column:1;grid-row:1">${sk(22, 22)}</span><span style="grid-column:1;grid-row:2">${sk(22, 22)}</span><span style="grid-column:2;grid-row:1">${sk(22, 22, true)}</span><span style="grid-column:2;grid-row:2">${sk(22, 22, true)}</span>
       ${[0, 1, 2, 3, 4, 5].map((n) => `<span style="grid-column:${4 + (n % 3)};grid-row:${1 + Math.floor(n / 3)}">${sk(26, 26)}</span>`).join("")}<span style="grid-column:7;grid-row:1/span 2">${sk(26, 26, true)}</span></div>
     <div class="players">${player.repeat(10)}</div></div>`;
-  return `<div class="wrap anim-${state.anim} is-new" data-nav="toggleLoad"><div>${head}</div><div class="cols">${left}<div>${summary}${card.repeat(5)}</div></div></div>`;
+  return `<div class="wrap anim-${state.anim} is-new" data-nav="toggleLoad" data-dec="rough"><div>${head}</div><div class="cols">${left}<div>${summary}${card.repeat(5)}</div></div></div>`;
+}
+
+function roughPage(head) {
+  const bar = (h, w) => `<span class="sk" style="height:${h}px${w ? `;width:${w}` : ""}"></span>`;
+  const rows = (count, h) => `<div class="rough">${Array.from({ length: count }, (_, i) => bar(h, i % 2 ? "82%" : "100%")).join("")}</div>`;
+  const block = (h) => `<div class="blockc" style="--h:${h}px"><span class="sk"></span></div>`;
+  const rough = state.rough === "rows";
+  const cards = rough
+    ? [`<div class="card"><div class="card-h">랭크</div>${rows(2, 52)}</div>`, `<div class="card"><div class="card-h">챔피언 성적</div>${rows(5, 32)}</div>`, `<div class="card"><div class="card-h">최근 함께한 소환사</div>${rows(4, 30)}</div>`]
+    : [`<div class="card"><div class="card-h">랭크</div>${block(180)}</div>`, `<div class="card"><div class="card-h">챔피언 성적</div>${block(270)}</div>`, `<div class="card"><div class="card-h">최근 함께한 소환사</div>${block(170)}</div>`];
+  const summary = rough
+    ? `<div class="card summary">${sk(58, 58, true)}<div style="flex:1" class="skl">${bar(16, "46%")}${bar(12, "30%")}</div></div>`
+    : `<div class="card" style="padding:14px 16px"><span class="sk" style="display:block;width:100%;height:58px;border-radius:8px"></span></div>`;
+  const match = rough
+    ? `<div class="mk r"><span class="sk art"></span><div class="info">${bar(18, "38%")}${bar(14, "72%")}</div></div>`
+    : `<div class="mk r" style="padding:12px"><span class="sk" style="width:100%;height:100%;border-radius:8px"></span></div>`;
+  return `<div class="wrap anim-${state.anim} is-new" data-nav="toggleLoad" data-dec="rough"><div>${head}</div><div class="cols"><div class="stack">${cards.join("")}</div><div>${summary}${match.repeat(5)}</div></div></div>`;
 }
 
 function homePage() {
@@ -643,7 +674,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 홈 로딩 시안 (확정)]"];
+  const lines = ["[pc 0.12.0 데스크톱 홈 로딩 시안 선택 결과 (2차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
