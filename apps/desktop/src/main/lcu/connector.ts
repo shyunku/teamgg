@@ -1,6 +1,6 @@
 import { EventEmitter } from "node:events";
 import type { LcuChampSelectSession, LcuGameflowSession, LcuStatus, LcuSummoner } from "../../shared/lcu";
-import { LcuClient } from "./client";
+import { isStartupConnectionError, LcuClient } from "./client";
 import { defaultInstallDirectories, findInstallDirectoryFromProcess, readLockfile, type LcuCredentials } from "./discovery";
 import { toChampSelectSession, toGameflowSession, toSummoner } from "./mappers";
 
@@ -27,6 +27,11 @@ export interface LcuConnectorOptions {
   pollIntervalMs?: number;
   /** Minimum gap between the slower process command-line lookups. */
   processLookupIntervalMs?: number;
+  /**
+   * How long refused connections count as the client still starting (status
+   * "connecting") before they are reported as "error".
+   */
+  startupGraceMs?: number;
   // Injectable for tests.
   readLockfile?: typeof readLockfile;
   findInstallDirectoryFromProcess?: typeof findInstallDirectoryFromProcess;
@@ -43,6 +48,9 @@ export class LcuConnector extends EventEmitter<LcuConnectorEvents> {
   private timer: NodeJS.Timeout | null = null;
   private running = false;
   private lastProcessLookup = 0;
+  private failingSince: number | null = null;
+  /** Last value sent per data event, serialized, so unchanged LCU updates are not re-sent. */
+  private readonly lastSent = new Map<"summoner" | "gameflow" | "champSelect", string>();
   private installDirectory: string | null;
   private readonly options: Required<Omit<LcuConnectorOptions, "knownInstallDirectory" | "onInstallDirectoryFound">> &
     Pick<LcuConnectorOptions, "onInstallDirectoryFound">;
@@ -55,6 +63,7 @@ export class LcuConnector extends EventEmitter<LcuConnectorEvents> {
       env: options.env ?? process.env,
       pollIntervalMs: options.pollIntervalMs ?? 2000,
       processLookupIntervalMs: options.processLookupIntervalMs ?? 10000,
+      startupGraceMs: options.startupGraceMs ?? 30000,
       readLockfile: options.readLockfile ?? readLockfile,
       findInstallDirectoryFromProcess: options.findInstallDirectoryFromProcess ?? findInstallDirectoryFromProcess,
       createClient: options.createClient ?? ((credentials) => new LcuClient(credentials)),
@@ -115,6 +124,7 @@ export class LcuConnector extends EventEmitter<LcuConnectorEvents> {
     const credentials = await this.findCredentials();
     if (!this.running) return;
     if (!credentials) {
+      this.failingSince = null;
       this.setStatus({ state: "searching" });
       return this.schedule(this.options.pollIntervalMs);
     }
@@ -152,13 +162,20 @@ export class LcuConnector extends EventEmitter<LcuConnectorEvents> {
         () => this.onDisconnect(client),
       );
     } catch (error) {
-      // A stale lockfile or a client that is still starting: retry shortly.
       client.dispose();
       if (this.client === client) this.client = null;
-      this.setStatus({ state: "error", message: error instanceof Error ? error.message : String(error) });
+      // The lockfile appears seconds before the port accepts connections, so refused
+      // connections stay "connecting" for a while; anything else is an error at once.
+      const now = Date.now();
+      this.failingSince ??= now;
+      const stillStarting = isStartupConnectionError(error) && now - this.failingSince < this.options.startupGraceMs;
+      this.setStatus(
+        stillStarting ? { state: "connecting" } : { state: "error", message: error instanceof Error ? error.message : String(error) },
+      );
       return this.schedule(this.options.pollIntervalMs);
     }
     if (!this.running || this.client !== client) return client.dispose();
+    this.failingSince = null;
     this.setStatus({ state: "connected" });
   }
 
@@ -167,16 +184,24 @@ export class LcuConnector extends EventEmitter<LcuConnectorEvents> {
     client.dispose();
     this.client = null;
     this.setStatus({ state: "searching" });
-    this.emit("summoner", null);
-    this.emit("gameflow", null);
-    this.emit("champSelect", null);
+    this.emitIfChanged("summoner", null);
+    this.emitIfChanged("gameflow", null);
+    this.emitIfChanged("champSelect", null);
     this.schedule(this.options.pollIntervalMs);
   }
 
   private onEvent(event: { uri: string; eventType: string; data: unknown }): void {
     const data = event.eventType === "Delete" ? null : (event.data as Record<string, unknown> | null);
-    if (event.uri === LcuPath.summoner) this.emit("summoner", toSummoner(data));
-    else if (event.uri === LcuPath.gameflow) this.emit("gameflow", toGameflowSession(data));
-    else if (event.uri === LcuPath.champSelect) this.emit("champSelect", toChampSelectSession(data));
+    if (event.uri === LcuPath.summoner) this.emitIfChanged("summoner", toSummoner(data));
+    else if (event.uri === LcuPath.gameflow) this.emitIfChanged("gameflow", toGameflowSession(data));
+    else if (event.uri === LcuPath.champSelect) this.emitIfChanged("champSelect", toChampSelectSession(data));
+  }
+
+  // The LCU repeats identical updates (e.g. five Lobby events when a lobby opens).
+  private emitIfChanged<K extends "summoner" | "gameflow" | "champSelect">(name: K, value: LcuConnectorEvents[K][0]): void {
+    const serialized = JSON.stringify(value);
+    if (this.lastSent.get(name) === serialized) return;
+    this.lastSent.set(name, serialized);
+    (this.emit as (event: K, payload: LcuConnectorEvents[K][0]) => boolean)(name, value);
   }
 }

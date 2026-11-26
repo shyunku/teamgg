@@ -111,13 +111,13 @@ class FakeClient {
   subscribed: string[] = [];
   constructor(
     readonly credentials: LcuCredentials,
-    private readonly failConnect: boolean,
+    private readonly failure: Error | null,
   ) {}
   connect(uris: string[], onEvent: FakeClient["onEvent"], onClose: FakeClient["onClose"]): Promise<void> {
     this.subscribed = uris;
     this.onEvent = onEvent;
     this.onClose = onClose;
-    return this.failConnect ? Promise.reject(new Error("connect ECONNREFUSED")) : Promise.resolve();
+    return this.failure ? Promise.reject(this.failure) : Promise.resolve();
   }
   async getOptional(path: string): Promise<unknown> {
     if (path === LcuPath.summoner) return { puuid: "p", gameName: "푸른새벽", tagLine: "KR1", profileIconId: 1, summonerLevel: 2 };
@@ -134,7 +134,10 @@ describe("LcuConnector", () => {
 
   const credentials: LcuCredentials = { port: 5555, password: "pw", pid: 1 };
 
-  function setup(options: { lockfile?: () => LcuCredentials | null; failConnect?: () => boolean; processDirectory?: () => string | null } = {}) {
+  const refused = () => Object.assign(new Error("connect ECONNREFUSED 127.0.0.1:5555"), { code: "ECONNREFUSED" });
+  const badCertificate = () => Object.assign(new Error("unable to verify the first certificate"), { code: "UNABLE_TO_VERIFY_LEAF_SIGNATURE" });
+
+  function setup(options: { lockfile?: () => LcuCredentials | null; failConnect?: () => Error | null; processDirectory?: () => string | null } = {}) {
     const clients: FakeClient[] = [];
     const statuses: string[] = [];
     const found: string[] = [];
@@ -144,6 +147,7 @@ describe("LcuConnector", () => {
       env: {},
       pollIntervalMs: 1000,
       processLookupIntervalMs: 5000,
+      startupGraceMs: 3000,
       readLockfile: async () => (options.lockfile ? options.lockfile() : null),
       findInstallDirectoryFromProcess: async () => {
         processLookups.push(Date.now());
@@ -151,7 +155,7 @@ describe("LcuConnector", () => {
       },
       onInstallDirectoryFound: (directory) => found.push(directory),
       createClient: (creds) => {
-        const client = new FakeClient(creds, options.failConnect?.() ?? false);
+        const client = new FakeClient(creds, options.failConnect?.() ?? null);
         clients.push(client);
         return client as unknown as LcuClient;
       },
@@ -211,16 +215,48 @@ describe("LcuConnector", () => {
     connector.stop();
   });
 
-  it("reports a failed connection and retries", async () => {
-    let fail = true;
-    const { connector, clients } = setup({ lockfile: () => credentials, failConnect: () => fail });
+  it("stays connecting while a starting client refuses connections, then connects", async () => {
+    let failure: (() => Error) | null = refused;
+    const { connector, clients, statuses } = setup({ lockfile: () => credentials, failConnect: () => failure?.() ?? null });
     connector.start();
     await vi.advanceTimersByTimeAsync(0);
-    expect(connector.getStatus()).toEqual({ state: "error", message: "connect ECONNREFUSED" });
-    expect(clients[0].disposed).toBe(true);
-    fail = false;
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(clients.length).toBeGreaterThanOrEqual(3);
+    expect(clients.every((client) => client.disposed)).toBe(true);
+    expect(connector.getStatus()).toEqual({ state: "connecting" });
+    failure = null;
     await vi.advanceTimersByTimeAsync(1000);
-    expect(connector.getStatus().state).toBe("connected");
+    expect(statuses).toEqual(["connecting", "connected"]);
+    connector.stop();
+  });
+
+  it("reports an error when refusals outlast the startup grace period", async () => {
+    const { connector } = setup({ lockfile: () => credentials, failConnect: refused });
+    connector.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(connector.getStatus()).toEqual({ state: "error", message: "connect ECONNREFUSED 127.0.0.1:5555" });
+    connector.stop();
+  });
+
+  it("reports certificate failures at once", async () => {
+    const { connector } = setup({ lockfile: () => credentials, failConnect: badCertificate });
+    connector.start();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(connector.getStatus()).toEqual({ state: "error", message: "unable to verify the first certificate" });
+    connector.stop();
+  });
+
+  it("does not resend unchanged updates", async () => {
+    const { connector, clients } = setup({ lockfile: () => credentials });
+    const phases: unknown[] = [];
+    connector.on("gameflow", (session) => phases.push(session?.phase));
+    connector.start();
+    await vi.advanceTimersByTimeAsync(0);
+    const lobby = { phase: "Lobby", gameData: { isCustomGame: true }, map: { id: 11 } };
+    for (let i = 0; i < 5; i++) clients[0].onEvent?.({ uri: LcuPath.gameflow, eventType: "Update", data: lobby });
+    clients[0].onEvent?.({ uri: LcuPath.gameflow, eventType: "Update", data: { ...lobby, phase: "ChampSelect" } });
+    expect(phases).toEqual(["Lobby", "ChampSelect"]);
     connector.stop();
   });
 

@@ -102,11 +102,12 @@ export class LcuClient {
       this.socket = socket;
       let opened = false;
       let closed = false;
-      const close = (reason: string) => {
+      // Rejects with the original error (keeping its code) when the socket never opened.
+      const close = (error: Error) => {
         if (closed) return;
         closed = true;
-        if (opened) onClose(reason);
-        else reject(new Error(reason));
+        if (opened) onClose(error.message);
+        else reject(error);
       };
       socket.on("open", () => {
         opened = true;
@@ -117,8 +118,8 @@ export class LcuClient {
         const event = parseWampEvent(raw.toString());
         if (event && uris.includes(event.uri)) onEvent(event);
       });
-      socket.on("error", (error) => close(error.message));
-      socket.on("close", (code) => close(`closed (${code})`));
+      socket.on("error", (error) => close(error));
+      socket.on("close", (code) => close(new Error(`closed (${code})`)));
     });
   }
 
@@ -128,6 +129,19 @@ export class LcuClient {
     this.socket = null;
     this.agent.destroy();
   }
+}
+
+const STARTUP_ERROR_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "EPIPE"]);
+
+/**
+ * True for failures expected while the client is still starting: the lockfile
+ * exists before the port accepts connections. Certificate errors are not.
+ */
+export function isStartupConnectionError(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const code = (error as NodeJS.ErrnoException).code;
+  if (code && STARTUP_ERROR_CODES.has(code)) return true;
+  return /ECONNREFUSED|ECONNRESET|socket hang up|handshake has timed out|Unexpected server response: 5\d\d/.test(error.message);
 }
 
 /** "/lol-gameflow/v1/session" -> "OnJsonApiEvent_lol-gameflow_v1_session" */
