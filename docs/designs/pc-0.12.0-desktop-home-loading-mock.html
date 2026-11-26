@@ -325,7 +325,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 페이지(하늘색 점선)를 누르면 불러오는 중 ↔ 다 불러온 화면. 다 불러온 화면의 경기 카드는 내용이 110px부터 시작합니다.</div>
+    <div class="guide"><b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 페이지(하늘색 점선)를 누르면 불러오는 중 ↔ 다 불러온 화면. 다 불러온 화면의 경기 카드는 내용이 110px부터 시작합니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -346,25 +346,13 @@ const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 // tabs, no "open on the web" button, a small round renew icon right after "last updated", faded with a
 // time-left tooltip for 2 minutes after a renew, a searched summoner opens on home with one button back
 // to my profile above the profile on the left, and the search box suggests up to 5 summoners.
-// Loading state of the home screen (#85.13). The home screen itself is settled
-// (pc-0.12.0-desktop-home-mock.html); decided: a skeleton that follows each card's layout,
-// and match card content starting at 110px instead of 96px.
-const DECISIONS = [
-  { key: "anim", title: "스켈레톤 움직임", options: [
-    { v: "none", name: "지금처럼 빈 칸 + 회전 표시", desc: "점선 빈 칸 가운데에 회전 표시와 '전적을 불러오는 중입니다'", cur: true },
-    { v: "shimmer", name: "빛이 지나가는 스켈레톤", desc: "카드 모양대로 회색 칸을 그리고, 화면 전체를 가로질러 옅은 빛이 왼쪽에서 오른쪽으로 지나감", rec: true },
-    { v: "pulse", name: "깜빡이는 스켈레톤", desc: "같은 회색 칸이 천천히 밝아졌다 어두워짐" },
-  ]},
-  { key: "head", title: "불러오는 동안 프로필 머리", options: [
-    { v: "text", name: "이름만 글로", desc: "프로필 자리 없이 '푸른새벽#KR1 전적을 불러오는 중입니다' 문장만", cur: true },
-    { v: "all", name: "전부 스켈레톤", desc: "아이콘·이름·랭크·갱신 시각을 모두 회색 칸으로" },
-    { v: "known", name: "아는 정보 먼저", desc: "클라이언트 계정은 아이콘·레벨·이름#태그를 바로 보여 주고(검색은 이름#태그, 제안에서 골랐으면 아이콘·레벨도) 랭크·갱신 시각만 회색 칸으로", rec: true },
-  ]},
-];
+// Loading state of the home screen (#85.13), settled: a shimmering skeleton that follows each
+// card's layout, the known name/icon/level shown first, and match card content from 110px.
+const DECISIONS = [];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
-Object.assign(state, { renew: "inline", cool: "dim", other: "back", suggest: "drop", backpos: "top" });
+Object.assign(state, { renew: "inline", cool: "dim", other: "back", suggest: "drop", backpos: "top", anim: "shimmer", head: "known" });
 let page = "home";
 let connected = true;
 let loggedIn = false;
@@ -499,7 +487,7 @@ function skeletonHeader() {
 
 function skeletonPage() {
   if (state.anim === "none") {
-    return `<div class="wrap" data-nav="toggleLoad" data-dec="anim"><div class="old-wait"><div><div class="spinner"></div>${me.name}#${me.tag} 전적을 불러오는 중입니다.</div></div></div>`;
+    return `<div class="wrap" data-nav="toggleLoad"><div class="old-wait"><div><div class="spinner"></div>${me.name}#${me.tag} 전적을 불러오는 중입니다.</div></div></div>`;
   }
   const head = state.head === "text"
     ? `<div class="muted" style="padding:6px 0 4px">${me.name}#${me.tag} 전적을 불러오는 중입니다.</div>`
@@ -519,7 +507,7 @@ function skeletonPage() {
     <div class="build"><span style="grid-column:1;grid-row:1">${sk(22, 22)}</span><span style="grid-column:1;grid-row:2">${sk(22, 22)}</span><span style="grid-column:2;grid-row:1">${sk(22, 22, true)}</span><span style="grid-column:2;grid-row:2">${sk(22, 22, true)}</span>
       ${[0, 1, 2, 3, 4, 5].map((n) => `<span style="grid-column:${4 + (n % 3)};grid-row:${1 + Math.floor(n / 3)}">${sk(26, 26)}</span>`).join("")}<span style="grid-column:7;grid-row:1/span 2">${sk(26, 26, true)}</span></div>
     <div class="players">${player.repeat(10)}</div></div>`;
-  return `<div class="wrap anim-${state.anim} is-new" data-dec="anim" data-nav="toggleLoad"><div data-dec="head">${head}</div><div class="cols">${left}<div>${summary}${card.repeat(5)}</div></div></div>`;
+  return `<div class="wrap anim-${state.anim} is-new" data-nav="toggleLoad"><div>${head}</div><div class="cols">${left}<div>${summary}${card.repeat(5)}</div></div></div>`;
 }
 
 function homePage() {
@@ -655,7 +643,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 홈 로딩 시안 선택 결과 (1차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 홈 로딩 시안 (확정)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
