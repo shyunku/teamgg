@@ -1,9 +1,26 @@
-import { contextBridge, ipcRenderer } from "electron";
-import { IpcChannel, type TeamggDesktopApi } from "../shared/ipc";
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
+import { IpcChannel, type TeamggDesktopApi, type Unsubscribe } from "../shared/ipc";
+
+// Wraps a main -> renderer channel so the page never sees the IpcRendererEvent.
+function subscribe<T>(channel: string, listener: (payload: T) => void): Unsubscribe {
+  const handler = (_event: IpcRendererEvent, payload: T) => listener(payload);
+  ipcRenderer.on(channel, handler);
+  return () => ipcRenderer.removeListener(channel, handler);
+}
 
 const api: TeamggDesktopApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IpcChannel.appGetInfo),
+  },
+  lcu: {
+    getStatus: () => ipcRenderer.invoke(IpcChannel.lcuGetStatus),
+    getSummoner: () => ipcRenderer.invoke(IpcChannel.lcuGetSummoner),
+    getGameflow: () => ipcRenderer.invoke(IpcChannel.lcuGetGameflow),
+    getChampSelect: () => ipcRenderer.invoke(IpcChannel.lcuGetChampSelect),
+    onStatus: (listener) => subscribe(IpcChannel.lcuStatus, listener),
+    onSummoner: (listener) => subscribe(IpcChannel.lcuSummoner, listener),
+    onGameflow: (listener) => subscribe(IpcChannel.lcuGameflow, listener),
+    onChampSelect: (listener) => subscribe(IpcChannel.lcuChampSelect, listener),
   },
 };
 

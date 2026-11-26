@@ -39,3 +39,18 @@ pnpm build      # outputs to out/
 pnpm build
 $env:TEAMGG_DESKTOP_SMOKE = "1"; pnpm exec electron .
 ```
+
+## League Client connection
+
+`src/main/lcu/` finds the running League Client and keeps one connection to it.
+
+- Discovery reads the `lockfile` in known install directories every 2 seconds. If none is found, it asks the OS for the `LeagueClientUx` command line at most every 10 seconds and remembers the install directory in the app data folder.
+- HTTPS and the WebSocket (WAMP subscriptions) verify the client certificate against Riot's public root (`riotgames.pem`).
+- The renderer gets only the current summoner, gameflow session and champion select session, mapped to the shapes in `src/shared/lcu.ts`. Raw LCU data such as custom lobby passwords and player identities is dropped, and there is no generic LCU request channel.
+
+`TEAMGG_DESKTOP_LCU_TRACE=1` logs connection and phase changes to the console without names or ids.
+
+```powershell
+pnpm test
+$env:TEAMGG_DESKTOP_LCU_TRACE = "1"; pnpm dev
+```

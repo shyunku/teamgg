@@ -2,6 +2,7 @@ import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } 
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { IpcChannel, type AppInfo } from "../shared/ipc";
+import { setupLcu } from "./lcu/ipc";
 
 const currentDir = fileURLToPath(new URL(".", import.meta.url));
 const rendererDevUrl = process.env.ELECTRON_RENDERER_URL;
@@ -88,6 +89,14 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
     hasBridge: typeof window.teamgg?.app?.getInfo === "function",
     hasNode: typeof window.require !== "undefined" || typeof window.process !== "undefined",
     info: await window.teamgg?.app?.getInfo(),
+    lcu: await (async () => {
+      const status = await window.teamgg?.lcu?.getStatus();
+      if (status?.state !== "connected") return { status };
+      const summoner = await window.teamgg.lcu.getSummoner().catch((error) => String(error));
+      const gameflow = await window.teamgg.lcu.getGameflow().catch((error) => String(error));
+      // No names: only whether data arrived and the current phase.
+      return { status, hasSummoner: typeof summoner?.puuid === "string", phase: gameflow?.phase ?? gameflow };
+    })(),
     text: document.body.innerText.slice(0, 200),
   }))()`);
   console.log(`TEAMGG_DESKTOP_SMOKE ${JSON.stringify({ ...result, errors })}`);
@@ -107,6 +116,7 @@ if (!app.requestSingleInstanceLock()) {
     // The app needs no camera, microphone, notifications or other web permissions.
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
     registerIpc();
+    setupLcu(() => mainWindow, assertTrustedSender);
     mainWindow = createMainWindow();
     if (isSmokeTest) void runSmokeTest(mainWindow);
 
