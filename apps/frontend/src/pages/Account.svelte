@@ -48,20 +48,13 @@
     if (linking) return;
     const currentAttempt = ++linkAttempt;
     linking = true;
-    const electron = window?.require?.("electron");
-    const electronShell = electron?.shell?.openExternal ? electron.shell : null;
     let loginWindow = null;
     let navigated = false;
     try {
-      if (!electronShell) {
-        loginWindow = openRsoPopup();
-      }
+      loginWindow = openRsoPopup();
       const { flowId, authorizeUrl } = await startRsoLink();
-      if (electronShell) await electronShell.openExternal(authorizeUrl);
-      else {
-        loginWindow.location.replace(authorizeUrl);
-        navigated = true;
-      }
+      loginWindow.location.replace(authorizeUrl);
+      navigated = true;
 
       for (let count = 0; count < 150 && currentAttempt === linkAttempt; count++) {
         await sleep(2000);

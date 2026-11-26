@@ -8,7 +8,6 @@
   import { AxiosError } from "axios";
   import { onDestroy, onMount } from "svelte";
   import "./Header.scss";
-  import IpcSender from "../utils/IpcSender";
   import JsxUtil from "../utils/JsxUtil";
   import FaUserCircle from "svelte-icons/fa/FaUserCircle.svelte";
   import FaChevronDown from "svelte-icons/fa/FaChevronDown.svelte";
@@ -19,7 +18,6 @@
     statistics: { key: "statistics", label: "통계" },
     community: { key: "community", label: "커뮤니티" },
     customGame: { key: "custom-game", label: "내전 팀 구성" },
-    ingame: { key: "ingame", label: "인게임", hide: !IpcSender.isCurrentElectron, subclass: "ingame" },
     account: { key: "account", label: "계정", hide: true },
     admin: { key: "admin", label: "관리", hide: true },
   };
@@ -51,10 +49,6 @@
 
   const goToCommunity = () => {
     window.location.href = "#/community";
-  };
-
-  const goToIngame = () => {
-    window.location.href = "#/ingame";
   };
 
   const goToLogin = () => {

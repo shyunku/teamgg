@@ -38,11 +38,6 @@
     window.location.href = "#/";
   };
 
-  const getElectronShell = () => {
-    const electron = window?.require?.("electron");
-    return electron?.shell?.openExternal ? electron.shell : null;
-  };
-
   const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
   const tryRiotLogin = async () => {
@@ -54,24 +49,17 @@
     riotSetupToken = "";
     riotDisplayName = "";
     showExistingAccountForm = false;
-    const electronShell = getElectronShell();
     let loginWindow = null;
     let loginWindowNavigated = false;
 
     try {
       // Web browsers may block window.open after the asynchronous start request.
       // Reserve the tab synchronously while the click gesture is still active.
-      if (!electronShell) {
-        loginWindow = openRsoPopup();
-      }
+      loginWindow = openRsoPopup();
 
       const { flowId, authorizeUrl } = await startRsoLogin();
-      if (electronShell) {
-        await electronShell.openExternal(authorizeUrl);
-      } else {
-        loginWindow.location.replace(authorizeUrl);
-        loginWindowNavigated = true;
-      }
+      loginWindow.location.replace(authorizeUrl);
+      loginWindowNavigated = true;
       riotLoginMessage = "브라우저에서 Riot 계정 인증을 완료해주세요.";
 
       for (let count = 0; count < 150 && currentAttempt === riotLoginAttempt; count++) {

@@ -114,18 +114,6 @@
       transition: 0.2s linear;
       white-space: nowrap;
 
-      &.ingame {
-        color: $color-accent-hover;
-
-        &:hover {
-          background: linear-gradient(180deg, transparent 65%, $color-accent-soft 100%) !important;
-        }
-
-        &.selected {
-          background: transparent !important;
-        }
-      }
-
       &:hover {
         color: $color-text-primary;
         background: linear-gradient(180deg, transparent 65%, $color-accent-soft 100%);
