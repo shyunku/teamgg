@@ -30,9 +30,10 @@
   img { display: block; }
   /* app font: Oxanium for Latin letters and digits, Noto Sans KR for Hangul */
   .app { font-family: "Oxanium Adj", "Noto Sans KR", sans-serif;
-    /* small text sizes; the size candidate swaps them */
-    --f10: 10px; --f11: 11px; --f12: 12px; --f13: 13px; --f14: 14px; }
-  .app.size-up { --f10: 11px; --f11: 12px; --f12: 13px; --f13: 14px; --f14: 15px; }
+    /* small text sizes */
+    --f10: 11px; --f11: 12px; --f12: 13px; --f13: 14px; --f14: 15px; }
+  /* match cards keep the round 6 sizes */
+  .m { --f10: 10px; --f11: 11px; --f12: 12px; --f13: 13px; --f14: 14px; }
 
   /* ---------- app window (real size 1440x960) ---------- */
   .app { width: 1440px; height: 960px; flex: none; border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; position: relative;
@@ -277,7 +278,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 로고는 처음 실행할 때의 로그인 화면, 오른쪽 위 로그인은 그다음부터의 로그인 팝업입니다.</div>
+    <div class="guide"><b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. 로고는 처음 실행할 때의 로그인 화면, 오른쪽 위 로그인은 그다음부터의 로그인 팝업입니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -294,13 +295,8 @@ const champ = (k) => `${DD}/champion/${k}.png`;
 const item = (i) => `${DD}/item/${i}.png`;
 const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 
-// Round 7. The font (Oxanium + Noto Sans KR, whole app) is settled; only the text size scale is open.
-const DECISIONS = [
-  { key: "size", title: "글자 크기", options: [
-    { v: "r6", name: "6차 크기 그대로", desc: "정렬과 영문·숫자 크기 보정만 하고 글자 크기는 6차와 같게", cur: true },
-    { v: "up", name: "작은 글자 한 단계 키움", desc: "10~14px 글자(상태·태그·목록·카드 정보 등)를 1px씩 키움. 제목과 큰 숫자는 그대로", rec: true },
-  ]},
-];
+// Final (round 8). Everything is settled; nothing left to decide.
+const DECISIONS = [];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
@@ -398,7 +394,7 @@ function homePage() {
   return `<div class="wrap">${profileHeader()}<div class="cols">${leftColumn()}<div>
     <div class="card summary"><div class="ring"><span>60%</span></div><div class="k"><b>12승 8패</b><br>최근 20게임</div><div class="k"><b>3.12</b> KDA<br>7.4 / 4.1 / 5.4</div><div class="k"><b>58%</b><br>킬 관여</div>
       <div class="pos">${[["top", 2], ["jungle", 1], ["middle", 14], ["bottom", 2], ["utility", 1]].map(([p, n]) => `<div><i style="height:${Math.max(3, n * 3)}px"></i><img src="${IMG}/positions/icon-position-${p}.png" alt=""></div>`).join("")}</div></div>
-    <div data-dec="size">${matches.map(matchCard).join("")}</div>
+    <div>${matches.map(matchCard).join("")}</div>
   </div></div></div>`;
 }
 
@@ -457,7 +453,7 @@ function popupLayer() {
 function render() {
   const pages = { home: homePage, live: livePage, custom: customPage, stats: statsPage, settings: settingsPage };
   const app = document.getElementById("app");
-  app.className = `app size-${state.size}`;
+  app.className = "app";
   const layer = firstRunOpen ? firstRunScreen() : popupOpen ? popupLayer() : "";
   app.innerHTML = titleBar(firstRunOpen) + menuBar() + `<div class="page">${pages[page]()}</div>` + layer;
   renderNote();
@@ -483,6 +479,7 @@ document.getElementById("app").addEventListener("click", (e) => {
 function renderNote() {
   const body = document.getElementById("noteBody");
   const focused = document.activeElement?.dataset?.ck;
+  if (!DECISIONS.length) { body.innerHTML = '<div class="guide">정할 것이 없습니다. 확정된 모습입니다.</div>'; return; }
   body.innerHTML = DECISIONS.map(d => `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
     const ck = `${d.key}:${o.v}`;
     return `<div class="opt${state[d.key] === o.v ? " sel" : ""}" data-k="${d.key}" data-v="${o.v}"><div class="rowx">${o.name}${o.cur ? '<span class="badge cur">기존</span>' : ""}${o.rec ? '<span class="badge rec">추천</span>' : ""}</div><div class="d">${o.desc}</div><textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea></div>`;
@@ -509,7 +506,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 선택 결과 (7차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 (확정)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
