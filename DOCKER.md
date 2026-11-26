@@ -45,7 +45,7 @@ Generate a shared secret with the analyzer utility:
 
 ```powershell
 Set-Location apps/lol-replay-analyzer
-npm run generate:secret
+pnpm generate:secret
 ```
 
 ## Development: run all four services
@@ -217,8 +217,8 @@ The production frontend continues to be deployed to Amazon S3:
 
 ```powershell
 Set-Location apps/frontend
-npm ci
-npm run build
+pnpm install --frozen-lockfile
+pnpm build
 ```
 
 Upload `public/`; the production bundle is generated under `public/build/production/`.

@@ -4,6 +4,7 @@
   "private": true,
   "description": "ROFL replay decoding and AI match analysis server for team.gg",
   "type": "module",
+  "packageManager": "pnpm@12.3.4",
   "engines": {
     "node": ">=20"
   },

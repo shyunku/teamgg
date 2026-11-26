@@ -14,8 +14,8 @@ team.gg용 League of Legends ROFL 분석 서버입니다. 클라이언트가 업
 
 ```powershell
 Copy-Item .env.example .env
-npm install
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 `.env`에서 최소한 다음 두 값을 설정해야 실제 분석이 가능합니다.
@@ -27,14 +27,14 @@ OPENAI_MODEL=사용할_Responses_API_모델_ID
 
 키가 없어도 서버와 `/health`는 기동되지만 분석 API는 `503 AI_NOT_CONFIGURED`를 반환합니다.
 
-`npm start`는 `npm run build`로 생성된 `dist/src/server.js`를 실행합니다. Docker에서는 공개 decoder registry를 소비하므로 Python/Unicorn builder를 이미지에 포함하지 않습니다. 새 패치의 decoder artifact는 애플리케이션 서버가 아니라 별도 builder 환경에서 생성·배포해야 합니다.
+`pnpm start`는 `pnpm build`로 생성된 `dist/src/server.js`를 실행합니다. Docker에서는 공개 decoder registry를 소비하므로 Python/Unicorn builder를 이미지에 포함하지 않습니다. 새 패치의 decoder artifact는 애플리케이션 서버가 아니라 별도 builder 환경에서 생성·배포해야 합니다.
 
 ## 분석 산출물과 연구 모드
 
 기본 동작은 분석 완료 뒤 `.work` 작업 폴더를 삭제합니다. 로컬 연구나 디버깅에서는 다음처럼 명시적으로 보존합니다.
 
 ```powershell
-npm run analyze:rofl -- ".\KR-8326522247.rofl" --keep-artifacts
+pnpm analyze:rofl ".\KR-8326522247.rofl" --keep-artifacts
 ```
 
 보존된 작업 폴더의 `<decoded>/refined/`에는 작고 검증된 자료만 남습니다.
@@ -89,28 +89,28 @@ team.gg 공유 내전 분석에서는 백엔드가 발급한 단기 서명 티�
 기본 명령은 디코딩 진행 상황을 stderr에 표시하면서 AI 분석 본문을 실시간으로 stdout에 출력합니다.
 
 ```powershell
-npm run analyze:rofl -- "C:\replays\KR-1234567890.rofl"
+pnpm analyze:rofl "C:\replays\KR-1234567890.rofl"
 ```
 
 완료 후 한 번에 출력하려면 `--direct`를 사용합니다.
 
 ```powershell
-npm run analyze:rofl -- "C:\replays\KR-1234567890.rofl" --direct
+pnpm analyze:rofl "C:\replays\KR-1234567890.rofl" --direct
 ```
 
 추가 예시:
 
 ```powershell
 # 특정 플레이어를 중점 분석하고 Markdown 파일로 저장
-npm run analyze:rofl -- "C:\replays\KR-1234567890.rofl" `
+pnpm analyze:rofl "C:\replays\KR-1234567890.rofl" `
   --focus-player "닉네임#KR1" `
   --output ".\analysis.md"
 
 # digest를 포함한 전체 JSON 확인
-npm run analyze:rofl -- "C:\replays\KR-1234567890.rofl" --json
+pnpm analyze:rofl "C:\replays\KR-1234567890.rofl" --json
 ```
 
-모든 옵션은 `npm run analyze:rofl -- --help`에서 확인할 수 있습니다. CLI도 `.env`의 실행 파일, 캐시, timeout, OpenAI 설정을 그대로 사용합니다.
+모든 옵션은 `pnpm analyze:rofl --help`에서 확인할 수 있습니다. CLI도 `.env`의 실행 파일, 캐시, timeout, OpenAI 설정을 그대로 사용합니다.
 
 ## 환경 변수
 

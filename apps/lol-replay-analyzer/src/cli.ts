@@ -19,7 +19,7 @@ interface CliOptions {
 
 function usage(): string {
   return `사용법:
-  npm run analyze:rofl -- <replay.rofl> [옵션]
+  pnpm analyze:rofl <replay.rofl> [옵션]
 
 옵션:
   --direct                    AI 응답을 완료 후 한 번에 출력 (기본: 실시간 스트림)
@@ -31,9 +31,9 @@ function usage(): string {
   --help                      도움말 출력
 
 예시:
-  npm run analyze:rofl -- "C:\\replays\\KR-123.rofl"
-  npm run analyze:rofl -- "C:\\replays\\KR-123.rofl" --direct
-  npm run analyze:rofl -- "C:\\replays\\KR-123.rofl" --focus-player "닉네임#KR1" --output result.md`;
+  pnpm analyze:rofl "C:\\replays\\KR-123.rofl"
+  pnpm analyze:rofl "C:\\replays\\KR-123.rofl" --direct
+  pnpm analyze:rofl "C:\\replays\\KR-123.rofl" --focus-player "닉네임#KR1" --output result.md`;
 }
 
 function parseArguments(args: string[]): CliOptions {

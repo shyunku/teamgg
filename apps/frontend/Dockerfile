@@ -3,20 +3,22 @@
 FROM node:20-bookworm-slim AS dependencies
 
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --ignore-scripts
+# Keep in sync with "packageManager" in package.json.
+RUN npm install -g pnpm@12.3.4
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 FROM dependencies AS development
 
 ENV NODE_ENV=development
 COPY . .
 EXPOSE 8080
-CMD ["npm", "run", "dev"]
+CMD ["pnpm", "run", "dev"]
 
 FROM dependencies AS builder
 
 COPY . .
-RUN npm run build
+RUN pnpm run build
 
 FROM nginx:1.27-alpine AS production
 
