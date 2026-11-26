@@ -96,8 +96,14 @@ function showMainWindow(): void {
 function bringForwardWithoutFocus(): void {
   const window = mainWindow;
   if (!window || window.isDestroyed()) return;
+  if (lcuTrace) console.log(`[lcu-trace] ${new Date().toISOString()} window bring-forward visible=${window.isVisible()} minimized=${window.isMinimized()}`);
   if (!window.isVisible() || window.isMinimized()) window.showInactive();
-  window.moveTop();
+  // Windows ignores HWND_TOP (moveTop) from an app that is not in the foreground,
+  // which is the case while the player is in the League Client. Briefly making the
+  // window topmost puts it above the client; turning that off again leaves it on top
+  // of the other normal windows. Neither call activates the window.
+  window.setAlwaysOnTop(true);
+  window.setAlwaysOnTop(false);
 }
 
 function isAppUrl(url: string): boolean {
@@ -150,6 +156,7 @@ const captureDir = process.env.TEAMGG_DESKTOP_CAPTURE;
 // TEAMGG_DESKTOP_DEMO_LCU=1 (or a gameflow phase such as ChampSelect) shows synthetic
 // League Client data instead of connecting. Unpackaged builds only.
 const demoLcuPhase = app.isPackaged ? undefined : process.env.TEAMGG_DESKTOP_DEMO_LCU;
+const lcuTrace = process.env.TEAMGG_DESKTOP_LCU_TRACE === "1";
 const capturePages = ["home", "live", "custom", "stats", "settings"];
 
 async function runSmokeTest(window: BrowserWindow): Promise<void> {
