@@ -18,9 +18,12 @@ const SERVER_WRAPPED = console.wrap("[SERVER]", console.BLUE);
 // const axios = AXIOS.create({
 //   adapter: createHTTP2Adapter(http2AdapterConfig),
 // });
+// The Riot CA file is git-ignored and optional. league-connect bundles its own
+// copy for League Client requests, so a missing file must not stop the app.
+const riotCertificatePath = "public/resources/certificates/riotgames.pem";
 const axios = AXIOS.create({
   httpsAgent: new https.Agent({
-    ca: fs.readFileSync("public/resources/certificates/riotgames.pem"),
+    ...(fs.existsSync(riotCertificatePath) ? { ca: fs.readFileSync(riotCertificatePath) } : {}),
     keepAlive: true,
   }),
 });
