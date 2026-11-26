@@ -18,6 +18,7 @@ import (
 type rsoTestMemory struct {
 	mutex  sync.Mutex
 	values map[string]string
+	lists  map[string][]string
 }
 
 func (m *rsoTestMemory) Set(key, value string) error { return m.SetExp(key, value, 0) }
@@ -40,22 +41,57 @@ func (m *rsoTestMemory) Del(key string) error {
 	m.mutex.Lock()
 	defer m.mutex.Unlock()
 	delete(m.values, key)
+	delete(m.lists, key)
 	return nil
 }
 func (m *rsoTestMemory) LPush(string, string) error { return errors.New("not implemented") }
 func (m *rsoTestMemory) LPushExp(string, string, time.Duration) error {
 	return errors.New("not implemented")
 }
-func (m *rsoTestMemory) LRange(string, int64, int64) ([]string, error) {
-	return nil, errors.New("not implemented")
+
+// List operations back the login session list (libs/auth).
+func (m *rsoTestMemory) LRange(key string, start int64, stop int64) ([]string, error) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	list := m.lists[key]
+	if stop < 0 || stop >= int64(len(list)) {
+		stop = int64(len(list)) - 1
+	}
+	if start > stop {
+		return []string{}, nil
+	}
+	return append([]string{}, list[start:stop+1]...), nil
 }
-func (m *rsoTestMemory) RPush(string, string) error { return errors.New("not implemented") }
-func (m *rsoTestMemory) RPushExp(string, string, time.Duration) error {
-	return errors.New("not implemented")
+func (m *rsoTestMemory) RPush(key string, value string) error {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	if m.lists == nil {
+		m.lists = make(map[string][]string)
+	}
+	m.lists[key] = append(m.lists[key], value)
+	return nil
 }
-func (m *rsoTestMemory) LLen(string) (int64, error)         { return 0, errors.New("not implemented") }
-func (m *rsoTestMemory) LRem(string, int64, string) error   { return errors.New("not implemented") }
-func (m *rsoTestMemory) Expire(string, time.Duration) error { return errors.New("not implemented") }
+func (m *rsoTestMemory) RPushExp(key string, value string, _ time.Duration) error {
+	return m.RPush(key, value)
+}
+func (m *rsoTestMemory) LLen(key string) (int64, error) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	return int64(len(m.lists[key])), nil
+}
+func (m *rsoTestMemory) LRem(key string, _ int64, value string) error {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	kept := make([]string, 0, len(m.lists[key]))
+	for _, item := range m.lists[key] {
+		if item != value {
+			kept = append(kept, item)
+		}
+	}
+	m.lists[key] = kept
+	return nil
+}
+func (m *rsoTestMemory) Expire(string, time.Duration) error { return nil }
 
 func TestRsoStartCreatesPendingFlowAndAuthorizeURL(t *testing.T) {
 	gin.SetMode(gin.TestMode)

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/golang-jwt/jwt"
+	"github.com/google/uuid"
 	"net/http"
 	"os"
 	"strings"
@@ -41,7 +42,17 @@ func GetRefreshTokenExpireDuration() (time.Duration, error) {
 	return jwtRefreshExpireTime, nil
 }
 
-func CreateAuthToken(uid string) (*AuthTokenBundle, error) {
+// TokenClaims are the identity claims shared by access and refresh tokens.
+// Sid is the login session id; tokens issued before sessions existed have none.
+type TokenClaims struct {
+	Uid string
+	Sid string
+}
+
+// CreateAuthToken signs an access and a refresh token for uid in login session
+// sid. Session tokens should be issued through StartSession or RefreshSession,
+// which also store the refresh token.
+func CreateAuthToken(uid string, sid string) (*AuthTokenBundle, error) {
 	var err error
 	atd := &AuthTokenBundle{}
 
@@ -66,6 +77,9 @@ func CreateAuthToken(uid string) (*AuthTokenBundle, error) {
 	atd.AccessToken.ExpiresAt = time.Now().Add(jwtAccessExpireTime).Unix() // 3 hours expiration
 	accessTokenClaims := jwt.MapClaims{}
 	accessTokenClaims["uid"] = uid
+	if sid != "" {
+		accessTokenClaims["sid"] = sid
+	}
 	accessTokenClaims["exp"] = atd.AccessToken.ExpiresAt
 	accessTokenClaims["authorized"] = true
 	signedAccessClaims := jwt.NewWithClaims(jwt.SigningMethodHS256, accessTokenClaims)
@@ -78,6 +92,11 @@ func CreateAuthToken(uid string) (*AuthTokenBundle, error) {
 	atd.RefreshToken.ExpiresAt = time.Now().Add(jwtRefreshExpireTime).Unix() // 7 days expiration
 	refreshTokenClaims := jwt.MapClaims{}
 	refreshTokenClaims["uid"] = uid
+	if sid != "" {
+		refreshTokenClaims["sid"] = sid
+	}
+	// A unique id keeps every rotated refresh token distinct, even within one second.
+	refreshTokenClaims["jti"] = uuid.NewString()
 	refreshTokenClaims["exp"] = atd.RefreshToken.ExpiresAt
 	signedRefreshClaims := jwt.NewWithClaims(jwt.SigningMethodHS256, refreshTokenClaims)
 	atd.RefreshToken.Token, err = signedRefreshClaims.SignedString([]byte(jwtRefreshSecretKey))
@@ -89,20 +108,30 @@ func CreateAuthToken(uid string) (*AuthTokenBundle, error) {
 }
 
 func ValidateToken(rawToken string, secret string) (string, error) {
+	claims, err := ParseToken(rawToken, secret)
+	return claims.Uid, err
+}
+
+// ParseToken verifies rawToken with secret. For a correctly signed token that
+// has only expired it returns the claims together with the expiry error (see
+// IsTokenExpired); any other failure returns empty claims.
+func ParseToken(rawToken string, secret string) (TokenClaims, error) {
 	token, _, err := new(jwt.Parser).ParseUnverified(rawToken, jwt.MapClaims{})
 	if err != nil {
-		return "", err
+		return TokenClaims{}, err
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return "", errors.New("cannot parse claims")
+		return TokenClaims{}, errors.New("cannot parse claims")
 	}
 
 	userId, ok := claims["uid"].(string)
 	if !ok || len(userId) == 0 {
-		return "", errors.New("uid is empty or invalid")
+		return TokenClaims{}, errors.New("uid is empty or invalid")
 	}
+	sessionId, _ := claims["sid"].(string)
+	parsed := TokenClaims{Uid: userId, Sid: sessionId}
 
 	_, err = jwt.Parse(rawToken, func(token *jwt.Token) (interface{}, error) {
 		if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
@@ -114,14 +143,25 @@ func ValidateToken(rawToken string, secret string) (string, error) {
 		var ve *jwt.ValidationError
 		ok := errors.As(err, &ve)
 		if ok && ve.Errors == jwt.ValidationErrorExpired {
-			return userId, ve
+			return parsed, ve
 		}
-		return "", err
+		return TokenClaims{}, err
 	}
 
-	return userId, nil
+	return parsed, nil
 }
 
+// IsTokenExpired reports whether err from ParseToken or ValidateToken means a
+// correctly signed token that has only expired.
+func IsTokenExpired(err error) bool {
+	var ve *jwt.ValidationError
+	return errors.As(err, &ve) && ve.Errors == jwt.ValidationErrorExpired
+}
+
+// SaveRefreshToken, LoadRefreshToken and DeleteRefreshToken handle the single
+// per-user refresh token used before login sessions. They remain only so that
+// tokens issued before the session change keep working until RefreshSession
+// moves them into a session.
 func SaveRefreshToken(uid string, refreshToken authToken) error {
 	refreshTokenExpiresUnix := time.Unix(refreshToken.ExpiresAt, 0)
 	now := time.Now()

@@ -160,6 +160,15 @@ When running in a container, the server can start entirely from process environm
 
 ---
 
+## Login Sessions
+
+Every login (ID/password or Riot Sign On) starts its own session, so the web client, the desktop app and a future mobile app stay signed in side by side.
+
+- Tokens carry a session id (`sid`). Each session's refresh token is stored in Redis under `auth:session:{uid}:{sid}` and rotated on `/v1/auth/refresh`; `auth:sessions:{uid}` lists a user's sessions (at most 20, the oldest ends first).
+- Clients name themselves with the `X-Teamgg-Client` header (`web`, `desktop` or `mobile`; missing means `web`) on login, RSO start and refresh.
+- `/v1/auth/logout` ends only the caller's session, found from the `refreshToken` in the body or the Authorization access token.
+- Refresh tokens issued before sessions (stored under the plain `uid` key) are accepted once and moved into a new session.
+
 ## Running and Building
 
 ### 1. Prerequisites

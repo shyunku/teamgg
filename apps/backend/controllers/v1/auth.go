@@ -1,6 +1,8 @@
 package v1
 
 import (
+	"errors"
+
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
 	log "github.com/shyunku-libraries/go-logger"
@@ -54,7 +56,7 @@ func Login(c *gin.Context) {
 		return
 	}
 
-	resp, err := createLoginResponse(userDAO, userDAO.UserId)
+	resp, err := createLoginResponse(userDAO, userDAO.UserId, requestClient(c))
 	if err != nil {
 		log.Error(err)
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "failed to create auth token")
@@ -99,12 +101,10 @@ func Signup(c *gin.Context) {
 	c.JSON(http.StatusOK, nil)
 }
 
-func createLoginResponse(userDAO *models.UserDAO, displayUserId string) (*LoginResponseDto, error) {
-	authTokenBundle, err := auth.CreateAuthToken(userDAO.Uid)
+// createLoginResponse starts a new login session for the user on the given client.
+func createLoginResponse(userDAO *models.UserDAO, displayUserId string, client string) (*LoginResponseDto, error) {
+	authTokenBundle, err := auth.StartSession(userDAO.Uid, client)
 	if err != nil {
-		return nil, err
-	}
-	if err := auth.SaveRefreshToken(userDAO.Uid, authTokenBundle.RefreshToken); err != nil {
 		return nil, err
 	}
 	return &LoginResponseDto{
@@ -125,23 +125,13 @@ func Refresh(c *gin.Context) {
 		return
 	}
 
-	uid, err := auth.ValidateToken(req.RefreshToken, crypto.JwtRefreshSecretKey)
+	bundle, _, err := auth.RefreshSession(req.RefreshToken, requestClient(c))
 	if err != nil {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-	saved, err := auth.LoadRefreshToken(uid)
-	if err != nil || saved != req.RefreshToken {
-		c.AbortWithStatus(http.StatusUnauthorized)
-		return
-	}
-
-	bundle, err := auth.CreateAuthToken(uid)
-	if err != nil {
-		c.AbortWithStatus(http.StatusInternalServerError)
-		return
-	}
-	if err := auth.SaveRefreshToken(uid, bundle.RefreshToken); err != nil {
+		if errors.Is(err, auth.ErrSessionInvalid) {
+			c.AbortWithStatus(http.StatusUnauthorized)
+			return
+		}
+		log.Error(err)
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
@@ -152,9 +142,38 @@ func Refresh(c *gin.Context) {
 	})
 }
 
+// Logout ends the caller's login session only; the user's other clients stay
+// signed in. The session is taken from the refresh token in the body or, when
+// absent, from the Authorization access token (an expired one is accepted).
 func Logout(c *gin.Context) {
+	var req struct {
+		RefreshToken string `json:"refreshToken"`
+	}
+	_ = c.ShouldBindJSON(&req)
+
+	var claims auth.TokenClaims
+	if req.RefreshToken != "" {
+		parsed, err := auth.ParseToken(req.RefreshToken, crypto.JwtRefreshSecretKey)
+		if err == nil || auth.IsTokenExpired(err) {
+			claims = parsed
+		}
+	} else if accessToken, err := auth.ExtractAuthToken(c.Request); err == nil {
+		parsed, err := auth.ParseToken(accessToken, crypto.JwtAccessSecretKey)
+		if err == nil || auth.IsTokenExpired(err) {
+			claims = parsed
+		}
+	}
+	if err := auth.RevokeSession(claims); err != nil {
+		log.Error(err)
+	}
+
 	util2.DeleteAccessTokenCookie(c)
 	c.JSON(http.StatusOK, nil)
+}
+
+// requestClient is the client kind (web, desktop, mobile) a request declares.
+func requestClient(c *gin.Context) string {
+	return auth.NormalizeClient(c.GetHeader(auth.ClientHeader))
 }
 
 func RsoLogout(c *gin.Context) {

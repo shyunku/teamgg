@@ -66,6 +66,8 @@ type rsoState struct {
 	Uid    string `json:"uid,omitempty"`
 	// DiscordId is set only by the bot-authenticated Discord link flow.
 	DiscordId string `json:"discordId,omitempty"`
+	// Client is the client kind that started the flow; its login session is created for it.
+	Client string `json:"client,omitempty"`
 }
 
 type rsoSetup struct {
@@ -118,6 +120,7 @@ func startRso(c *gin.Context, mode, uid string) {
 }
 
 func startRsoState(c *gin.Context, loginState rsoState) {
+	loginState.Client = requestClient(c)
 	if core.RsoClientId == "" || core.RsoClientSecret == "" || core.RsoClientCallbackUri == "" {
 		util.AbortWithStrJson(c, http.StatusServiceUnavailable, "RSO is not configured")
 		return
@@ -299,7 +302,7 @@ func RsoLogin(c *gin.Context) {
 	if err := identity.Upsert(db.Root); err != nil {
 		log.Error(err)
 	}
-	loginResponse, err := createLoginResponse(userDAO, userDAO.UserId)
+	loginResponse, err := createLoginResponse(userDAO, userDAO.UserId, loginState.Client)
 	if err != nil {
 		log.Error(err)
 		failRsoFlow(loginState.FlowId, "로그인 토큰을 생성하지 못했습니다.")
@@ -524,7 +527,7 @@ func RsoCompleteExisting(c *gin.Context) {
 		return
 	}
 	_ = db.InMemoryDB.Del(rsoSetupKeyPrefix + req.SetupToken)
-	response, err := createLoginResponse(userDAO, userDAO.UserId)
+	response, err := createLoginResponse(userDAO, userDAO.UserId, requestClient(c))
 	if err != nil {
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "로그인 토큰을 생성하지 못했습니다.")
 		return
@@ -552,7 +555,7 @@ func RsoCompleteNew(c *gin.Context) {
 		return
 	}
 	_ = db.InMemoryDB.Del(rsoSetupKeyPrefix + req.SetupToken)
-	response, err := createLoginResponse(userDAO, userDAO.UserId)
+	response, err := createLoginResponse(userDAO, userDAO.UserId, requestClient(c))
 	if err != nil {
 		util.AbortWithStrJson(c, http.StatusInternalServerError, "로그인 토큰을 생성하지 못했습니다.")
 		return
@@ -633,7 +636,7 @@ func linkRiotIdentity(c *gin.Context, uid string, account *riotAccountResponse, 
 		if err := tx.Commit(); err != nil {
 			return err
 		}
-		_ = auth.DeleteRefreshToken(identity.Uid)
+		_ = auth.RevokeAllSessions(identity.Uid)
 		return nil
 	}
 
