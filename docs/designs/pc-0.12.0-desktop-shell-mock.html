@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>team.gg 데스크톱 틀 시안</title>
+<style>
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOM.TTF") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOB.TTF") format("truetype"); font-weight: 700; }
+  :root {
+    --bg-base: #050816; --bg-deep: #030713; --bg-elevated: #080d20; --surface: #0c1428; --surface-raised: #111b33;
+    --surface-hover: #182440; --border: #202d49; --border-strong: #334260; --text: #f0f3ff; --text-2: #adb6d1;
+    --text-3: #707b99; --accent: #8b5cf6; --accent-light: #c4b5fd; --accent-soft: rgba(139,92,246,.18);
+    --success: #43d17a; --warning: #ffbe33; --danger: #ff5d6c;
+    --nav-dash: #3cc8e8; --cand-dash: #ffbe33; --new-mark: #43d17a;
+  }
+  body.gold { --accent: #c8aa6e; --accent-light: #f0e6d2; --accent-soft: rgba(200,170,110,.18); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #01020a; color: var(--text); font-family: "rix", "Malgun Gothic", sans-serif; display: flex; gap: 20px; padding: 16px; align-items: flex-start; }
+  button { font-family: inherit; }
+
+  /* ---------- app window (real size) ---------- */
+  .app { width: 1440px; height: 960px; flex: none; background: var(--bg-base); border: 1px solid var(--border); overflow: hidden; display: flex; flex-direction: column; position: relative; }
+  .muted { color: var(--text-3); font-size: 13px; }
+  .icon { border-radius: 50%; background: var(--surface-raised) center/cover; flex: none; }
+  .logo { font-weight: 700; color: var(--accent-light); letter-spacing: .4px; }
+
+  /* title bar variants */
+  .tb { flex: none; display: flex; align-items: center; position: relative; }
+  .tb .winbtn { display: flex; height: 100%; margin-left: auto; }
+  .tb .winbtn span { width: 46px; display: grid; place-items: center; color: var(--text-2); font-size: 13px; }
+  .tb .winbtn span.close:hover { background: #c42b1c; color: #fff; }
+  .tb-legacy { height: 30px; background: var(--bg-deep); padding-left: 10px; font-size: 12px; color: var(--text-2); gap: 6px; }
+  .tb-legacy .winbtn span { width: 40px; color: var(--text-3); }
+  .tb-native { height: 32px; background: #202020; padding-left: 12px; font-size: 12px; color: #fff; gap: 8px; font-family: "Segoe UI", "Malgun Gothic", sans-serif; }
+  .tb-native .winbtn span { color: #fff; }
+  .tb-integrated { height: 44px; background: var(--bg-elevated); border-bottom: 1px solid var(--border); padding-left: 16px; gap: 14px; }
+  .tb-integrated .logo { font-size: 17px; }
+  .tb-integrated .winbtn span { height: 44px; }
+
+  /* connection status variants */
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+  .dot.on { background: var(--success); box-shadow: 0 0 8px rgba(67,209,122,.7); }
+  .dot.off { background: var(--text-3); }
+  .status-pill { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); padding: 5px 10px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); }
+  .band { flex: none; background: var(--surface); border-bottom: 1px solid var(--border); padding: 8px 0; }
+  .band .in { width: 1200px; margin: 0 auto; display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .band b { padding: 4px 8px; border-radius: 4px; font-size: 12px; }
+  .band b.on { background: rgba(67,209,122,.2); color: var(--success); } .band b.off { background: var(--surface-raised); color: var(--text-3); }
+  .statusbar { flex: none; height: 26px; background: var(--bg-deep); border-top: 1px solid var(--border); display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12px; color: var(--text-2); }
+
+  /* navigation variants */
+  .legacy-header { flex: none; height: 60px; background: var(--bg-elevated); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 120px; gap: 34px; }
+  .legacy-header .logo { font-size: 20px; }
+  .legacy-header .menus { display: flex; gap: 24px; font-size: 14px; color: var(--text-2); }
+  .legacy-header .menus .on { color: var(--text); border-bottom: 2px solid var(--accent); padding-bottom: 18px; margin-bottom: -20px; }
+  .legacy-header .right { margin-left: auto; }
+  .body-row { flex: 1; display: flex; min-height: 0; }
+  .sidebar { width: 68px; flex: none; background: var(--bg-elevated); border-right: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; padding: 12px 0; gap: 6px; }
+  .sb { width: 52px; padding: 8px 0 6px; border-radius: 8px; text-align: center; font-size: 10px; color: var(--text-3); }
+  .sb i { display: block; font-style: normal; font-size: 18px; margin-bottom: 3px; color: var(--text-2); }
+  .sb.on { background: var(--accent-soft); color: var(--accent-light); } .sb.on i { color: var(--accent-light); }
+  .sb .ext { font-size: 9px; color: var(--text-3); }
+  .sidebar .gap { flex: 1; }
+  .ext-mark, .sb .ext { font-family: "Segoe UI Symbol", "Segoe UI", sans-serif; }
+  .ext-mark { font-size: 11px; color: var(--text-3); margin-left: 2px; }
+  .account { position: relative; display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 6px; border-radius: 20px; font-size: 13px; color: var(--text-2); }
+  .account:hover { background: var(--surface); }
+  .account .menu { display: none; position: absolute; right: 0; top: calc(100% + 6px); width: 210px; background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: 8px; padding: 6px; z-index: 5; box-shadow: 0 12px 30px rgba(0,0,0,.4); }
+  .account:hover .menu { display: block; }
+  .account .menu div { padding: 8px 10px; border-radius: 6px; font-size: 13px; color: var(--text-2); display: flex; justify-content: space-between; }
+  .account .menu div:hover { background: var(--surface-hover); color: var(--text); }
+  .account .menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+  .login-btn { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 7px 14px; font-size: 13px; }
+
+  /* screens */
+  .main { flex: 1; overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .wrap { width: 1200px; max-width: calc(100% - 64px); margin: 0 auto; }
+  .screen { display: none; flex: 1; min-height: 0; }
+  .screen.on { display: flex; }
+  .home { flex-direction: column; padding-top: 28px; }
+  .home h2 { margin: 0 0 4px; font-size: 22px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+  .grid { display: grid; grid-template-columns: 320px 1fr; gap: 16px; margin-top: 18px; }
+  .summoner { display: flex; align-items: center; gap: 14px; }
+  .summoner .n { font-size: 17px; font-weight: 700; }
+  .summoner .n em { font-style: normal; color: var(--text-3); font-weight: 400; font-size: 14px; }
+  .phases { display: flex; gap: 6px; margin: 12px 0 18px; }
+  .phases span { padding: 7px 12px; border-radius: 6px; background: var(--bg-elevated); color: var(--text-3); font-size: 12px; border: 1px solid var(--border); }
+  .phases span.cur { background: var(--accent-soft); color: var(--accent-light); border-color: var(--accent); }
+  .waiting { height: 360px; border: 1px dashed var(--border-strong); border-radius: 10px; display: grid; place-items: center; text-align: center; color: var(--text-3); font-size: 13px; line-height: 1.7; }
+  .offline { flex: 1; display: grid; place-items: center; text-align: center; }
+  .offline .big { font-size: 20px; font-weight: 700; margin: 18px 0 8px; }
+  .spinner { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--surface-raised); border-top-color: var(--accent); margin: 0 auto; animation: spin 1.1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .web-links { display: flex; gap: 8px; margin-top: 16px; justify-content: center; }
+  .chip { padding: 8px 12px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); font-size: 13px; color: var(--text-2); }
+
+  /* login */
+  .login { align-items: center; justify-content: center; }
+  .login-card { width: 400px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 28px; }
+  .login-card .t { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+  .field { margin-top: 14px; }
+  .field label { display: block; font-size: 12px; color: var(--text-3); margin-bottom: 6px; }
+  .field div { background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 6px; height: 40px; }
+  .primary { width: 100%; margin-top: 18px; height: 42px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-size: 14px; }
+  .riot { width: 100%; height: 46px; border: 0; border-radius: 8px; background: #d13639; color: #fff; font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .riot.small { height: 42px; font-size: 14px; margin-top: 14px; }
+  .sep { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 12px; margin: 18px 0 4px; }
+  .sep::before, .sep::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+  .fold { margin-top: 16px; font-size: 13px; color: var(--text-2); text-align: center; }
+  .note-line { margin-top: 14px; font-size: 12px; color: var(--text-3); text-align: center; line-height: 1.6; }
+  .skip { margin-top: 10px; text-align: center; font-size: 13px; color: var(--text-3); }
+
+  /* ---------- mock helpers ---------- */
+  .hidden { display: none !important; }
+  body.shift [data-nav] { outline: 2px dashed var(--nav-dash); outline-offset: 2px; cursor: pointer; }
+  body.shift [data-dec] { outline: 2px dashed var(--cand-dash); outline-offset: -2px; cursor: help; }
+  body.show-new .is-new { box-shadow: 0 0 0 2px var(--new-mark) !important; position: relative; }
+  body.show-new .is-new::after { content: "NEW"; position: absolute; top: -8px; right: 6px; background: var(--new-mark); color: #04140b; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; z-index: 3; }
+  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 310px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
+  .tip .tt { color: var(--cand-dash); font-weight: 700; margin: 2px 4px 6px; }
+  .tip .op { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+  .tip .op:hover { background: var(--surface-hover); }
+  .tip .op.sel { background: var(--accent-soft); }
+  .tip .op small { display: block; color: var(--text-3); margin-top: 2px; }
+
+  /* ---------- side note ---------- */
+  .note { width: 380px; flex: none; position: sticky; top: 16px; height: calc(100vh - 32px); background: #0a1020; border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; }
+  .note-top { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .copy { width: 100%; background: #8b5cf6; color: #fff; border: 0; border-radius: 6px; padding: 9px; font-size: 13px; cursor: pointer; }
+  .copy.done { background: var(--success); color: #04140b; }
+  .guide { font-size: 11px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
+  .guide b { font-weight: 400; color: var(--nav-dash); } .guide u { text-decoration: none; color: var(--cand-dash); }
+  .note-body { flex: 1; overflow: auto; padding: 12px 14px; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: var(--surface); }
+  .item .h { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .opt { padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .opt:hover { background: var(--surface-hover); }
+  .opt.sel { background: rgba(139,92,246,.18); }
+  .opt .row { display: flex; align-items: center; gap: 6px; }
+  .opt .d { color: var(--text-3); margin-top: 3px; line-height: 1.4; }
+  .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+  .badge.cur { background: var(--surface-raised); color: var(--text-2); border: 1px solid var(--border-strong); }
+  .badge.rec { background: rgba(67,209,122,.18); color: #8ce8b0; }
+  .opt textarea { display: none; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "rix", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
+  .opt.sel textarea { display: block; }
+  .note-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+  .toggle { width: 34px; height: 18px; border-radius: 9px; background: var(--surface-raised); border: 1px solid var(--border-strong); position: relative; cursor: pointer; }
+  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-3); transition: left .15s; }
+  .toggle.on { background: var(--new-mark); border-color: var(--new-mark); }
+  .toggle.on::after { left: 18px; background: #04140b; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app"></div>
+
+<aside class="note">
+  <div class="note-top">
+    <button class="copy" id="copyBtn">결과 복사</button>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면(로그인 · 클라이언트 꺼짐 · 연결됨)을 바꿉니다.</div>
+  </div>
+  <div class="note-body" id="noteBody"></div>
+  <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
+</aside>
+
+<div class="tip hidden" id="tip"></div>
+
+<script>
+const DD = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img";
+
+// Only what the user still decides. cur = 기존 데스크톱 0.11.1(웹 화면 재사용)의 모습.
+const DECISIONS = [
+  { key: "titlebar", title: "창 상단 바", options: [
+    { v: "legacy", name: "앱이 그린 얇은 타이틀바", desc: "로고·버전과 창 버튼(최소화·최대화·닫기)을 앱이 직접 그림", cur: true },
+    { v: "native", name: "Windows 기본 제목 표시줄", desc: "운영체제 기본 창 테두리. 앱 화면과 색이 따로 놂" },
+    { v: "integrated", name: "앱 상단 바 + Windows 창 버튼", desc: "로고·상태·계정을 상단 바에 두고 창 버튼은 Windows 기본 버튼을 그대로 씀(스냅 레이아웃 지원)", rec: true },
+  ]},
+  { key: "nav", title: "화면 구성", options: [
+    { v: "legacy", name: "웹과 같은 상단 메뉴", desc: "전적·통계·커뮤니티·내전 팀 구성·인게임 메뉴", cur: true },
+    { v: "single", name: "인게임 한 화면 + 계정 메뉴", desc: "앱은 인게임 화면 하나. 웹 기능·설정은 오른쪽 위 계정 메뉴에", rec: true },
+    { v: "sidebar", name: "왼쪽 아이콘 사이드바", desc: "인게임·웹 바로가기·설정 아이콘을 왼쪽에 세로로" },
+  ]},
+  { key: "webOpen", title: "전적·통계·내전 열기", options: [
+    { v: "inapp", name: "앱 안에서 웹 화면 그대로", desc: "앱 창이 웹 페이지로 바뀜", cur: true },
+    { v: "browser", name: "기본 브라우저로 열기", desc: "↗ 표시가 붙고 브라우저 새 탭으로 엶. 앱은 인게임에 집중", rec: true },
+  ]},
+  { key: "loginWhen", title: "로그인 시점", options: [
+    { v: "later", name: "로그인 없이 시작", desc: "클라이언트 연동·추천은 로그인 없이 쓰고, 내전 가져오기처럼 계정이 필요할 때 로그인", cur: true, rec: true },
+    { v: "first", name: "시작할 때 로그인", desc: "앱을 켜면 로그인 화면부터 보임" },
+  ]},
+  { key: "loginForm", title: "로그인 화면", options: [
+    { v: "legacy", name: "아이디·비밀번호 + Riot 로그인", desc: "웹과 같은 폼. 아래에 Riot 로그인 버튼", cur: true },
+    { v: "riotFirst", name: "Riot 로그인 우선", desc: "Riot 로그인을 크게 두고 아이디 로그인은 접어 둠", rec: true },
+    { v: "riotOnly", name: "Riot 로그인만", desc: "아이디 로그인 없이 Riot 계정으로만" },
+  ]},
+  { key: "status", title: "클라이언트 연결 상태 표시", options: [
+    { v: "band", name: "상단 상태 띠", desc: "ONLINE 배지와 설명 문장을 한 줄 띠로", cur: true },
+    { v: "titlebar", name: "상단 바의 상태 점", desc: "초록·회색 점과 '연결됨'·'찾는 중' 짧은 글자", rec: true },
+    { v: "statusbar", name: "하단 상태 표시줄", desc: "창 맨 아래 얇은 줄에 표시" },
+  ]},
+  { key: "close", title: "창을 닫을 때", options: [
+    { v: "tray", name: "트레이로 숨김", desc: "창만 닫히고 작업 표시줄 트레이에서 계속 실행", cur: true },
+    { v: "quit", name: "완전히 종료", desc: "닫으면 앱이 꺼짐. 다음 게임 때 다시 켜야 함" },
+    { v: "trayAuto", name: "트레이로 숨김 + 챔피언 선택 때 자동 표시", desc: "숨겨 둬도 챔피언 선택이 시작되면 창이 앞으로 나옴", rec: true },
+  ]},
+  { key: "accent", title: "포인트 색", options: [
+    { v: "violet", name: "웹과 같은 보라", desc: "team.gg 웹과 같은 색", cur: true, rec: true },
+    { v: "gold", name: "롤 클라이언트 골드", desc: "게임 클라이언트 옆에 둘 때 어울리는 금색" },
+  ]},
+];
+
+const state = {}; const comments = {};
+DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
+let screen = "on";      // login | off | on
+let loggedIn = true;
+
+const summoner = { name: "푸른새벽", tag: "KR1", icon: 29, level: 312 };
+const webItems = [["전적", "🔍"], ["통계", "📊"], ["내전 팀 구성", "👥"]];
+
+function windowButtons(closeAttrs) {
+  return `<div class="winbtn"><span>–</span><span>▢</span><span class="close" ${closeAttrs}>✕</span></div>`;
+}
+const closeArea = `data-dec="close"`;
+const ext = () => state.webOpen === "browser" ? `<span class="ext-mark">↗</span>` : "";
+const connected = () => screen === "on";
+const statusText = () => connected() ? "연결됨" : "클라이언트 찾는 중";
+
+function accountHtml() {
+  if (!loggedIn) return `<button class="login-btn" data-nav="login" data-dec="loginWhen">로그인</button>`;
+  const web = webItems.map(w => `<div>${w[0]} 보기${ext()}</div>`).join("");
+  return `<div class="account" data-dec="loginWhen"><div class="icon" style="width:28px;height:28px;background-image:url(${DD}/profileicon/${summoner.icon}.png)"></div>${summoner.name} ▾
+    <div class="menu">${state.nav === "single" ? web + "<hr>" : ""}<div>설정</div><div data-nav="logout">로그아웃</div></div></div>`;
+}
+function statusPill() {
+  return `<div class="status-pill is-new" data-nav="toggle" data-dec="status"><span class="dot ${connected() ? "on" : "off"}"></span>${statusText()}</div>`;
+}
+
+function titleBar() {
+  const t = state.titlebar;
+  if (t === "legacy") return `<div class="tb tb-legacy" data-dec="titlebar"><span class="logo" data-dec="accent" style="font-size:12px">team.gg</span><span>- 0.12.0v</span>${windowButtons(closeArea)}</div>`;
+  if (t === "native") return `<div class="tb tb-native" data-dec="titlebar"><span>▣</span><span>team.gg</span>${windowButtons(closeArea)}</div>`;
+  const inBar = state.status === "titlebar" ? statusPill() : "";
+  const acct = state.nav !== "legacy" ? `<div style="margin-left:auto">${accountHtml()}</div>` : `<div style="margin-left:auto"></div>`;
+  return `<div class="tb tb-integrated is-new" data-dec="titlebar"><span class="logo" data-dec="accent">team.gg</span>${inBar}${acct}<div class="winbtn" style="margin-left:8px"><span>–</span><span>▢</span><span class="close" ${closeArea}>✕</span></div></div>`;
+}
+
+function legacyHeader() {
+  const inBar = state.titlebar !== "integrated" && state.status === "titlebar" ? statusPill() : "";
+  return `<div class="legacy-header" data-dec="nav">${state.titlebar !== "integrated" ? `<span class="logo" data-dec="accent">team.gg</span>` : ""}
+    <div class="menus">${webItems.map(w => `<span>${w[0]}${ext()}</span>`).join("")}<span>커뮤니티${ext()}</span><span class="on">인게임</span></div>
+    <div class="right" style="display:flex;gap:12px;align-items:center">${inBar}${accountHtml()}</div></div>`;
+}
+
+function sidebar() {
+  return `<div class="sidebar" data-dec="nav"><div class="sb on"><i>🎮</i>인게임</div>${webItems.map(w => `<div class="sb" data-dec="webOpen"><i>${w[1]}</i>${w[0].replace(" 팀 구성", "")}${state.webOpen === "browser" ? '<div class="ext">↗ 웹</div>' : ""}</div>`).join("")}<div class="gap"></div><div class="sb"><i>⚙️</i>설정</div></div>`;
+}
+
+function slimHeader() {
+  // titlebar is not integrated but nav is single/sidebar: put the account (and status) in a slim header row
+  const inBar = state.status === "titlebar" ? statusPill() : "";
+  return `<div class="legacy-header" style="height:52px"><span class="logo" data-dec="accent">team.gg</span><div class="right" style="display:flex;gap:12px;align-items:center">${inBar}${accountHtml()}</div></div>`;
+}
+
+function band() {
+  return `<div class="band is-new" data-nav="toggle" data-dec="status"><div class="in"><b class="${connected() ? "on" : "off"}">${connected() ? "ONLINE" : "OFFLINE"}</b><span class="muted" style="color:var(--text-2)">${connected() ? "현재 클라이언트와 연결된 상태입니다." : "클라이언트가 꺼져 있습니다. 클라이언트를 켜면 자동으로 연결됩니다."}</span></div></div>`;
+}
+
+function homeOn() {
+  return `<div class="screen home on"><div class="wrap">
+    <h2>인게임</h2><div class="muted">로비·챔피언 선택·게임 중 화면은 인게임 시안(pc-0.12.0-ingame-lcu-mock)의 결정을 따릅니다.</div>
+    <div class="grid">
+      <div class="card"><div class="summoner"><div class="icon" style="width:56px;height:56px;background-image:url(${DD}/profileicon/${summoner.icon}.png)"></div><div><div class="n">${summoner.name} <em>#${summoner.tag}</em></div><div class="muted">레벨 ${summoner.level} · 클라이언트에 로그인됨</div></div></div>
+        ${state.nav === "single" ? `<div class="web-links" style="justify-content:flex-start" data-dec="webOpen">${webItems.map(w => `<span class="chip">${w[0]}${ext()}</span>`).join("")}</div>` : ""}
+      </div>
+      <div class="card"><div class="phases"><span class="cur">대기 상태</span><span>게임 로비</span><span>챔피언 선택</span><span>게임 중</span><span>게임 종료</span></div>
+        <div class="waiting">게임을 기다리는 중입니다.<br>로비에 들어가면 여기에 인원·추천이 나타납니다.</div></div>
+    </div></div></div>`;
+}
+function homeOff() {
+  return `<div class="screen offline on"><div>
+    <div class="spinner"></div><div class="big">리그 오브 레전드 클라이언트를 찾는 중</div>
+    <div class="muted">클라이언트를 켜면 자동으로 연결됩니다. 이 창은 닫아 두셔도 됩니다.</div>
+    ${state.nav === "single" ? `<div class="web-links" data-dec="webOpen">${webItems.map(w => `<span class="chip">${w[0]}${ext()}</span>`).join("")}</div>` : ""}
+  </div></div>`;
+}
+function loginScreen() {
+  const f = state.loginForm;
+  const riotBtn = (small) => `<button class="riot${small ? " small" : ""}">⚔ Riot 계정으로 로그인</button>`;
+  let body;
+  if (f === "legacy") body = `<div class="t">로그인</div><div class="field"><label>아이디</label><div></div></div><div class="field"><label>비밀번호</label><div></div></div><button class="primary" data-nav="doLogin">로그인</button><div class="sep">또는</div>${riotBtn(true)}`;
+  else if (f === "riotFirst") body = `<div class="t">team.gg 로그인</div><div class="muted" style="margin-bottom:18px">내전 가져오기·기본값 저장에 계정이 필요합니다.</div><div data-nav="doLogin">${riotBtn(false)}</div><div class="fold">▸ team.gg 아이디로 로그인</div>`;
+  else body = `<div class="t">team.gg 로그인</div><div class="muted" style="margin-bottom:18px">내전 가져오기·기본값 저장에 계정이 필요합니다.</div><div data-nav="doLogin">${riotBtn(false)}</div>`;
+  const later = state.loginWhen === "later" ? `<div class="skip" data-nav="skip">나중에 하기</div>` : "";
+  return `<div class="screen login on"><div class="login-card is-new" data-dec="loginForm">${body}<div class="note-line">Riot 로그인은 기본 브라우저에서 진행되고, 끝나면 앱으로 돌아옵니다.</div>${later}</div></div>`;
+}
+
+function render() {
+  if (state.loginWhen === "first" && !loggedIn && screen !== "login") screen = "login";
+  document.body.classList.toggle("gold", state.accent === "gold");
+  const parts = [titleBar()];
+  const showNavChrome = screen !== "login" || state.loginWhen === "later";
+  if (state.nav === "legacy" && showNavChrome) parts.push(legacyHeader());
+  else if (state.titlebar !== "integrated" && showNavChrome) parts.push(slimHeader());
+  if (state.status === "band" && screen !== "login") parts.push(band());
+  const content = screen === "login" ? loginScreen() : connected() ? homeOn() : homeOff();
+  const main = `<div class="main">${content}</div>`;
+  parts.push(state.nav === "sidebar" && screen !== "login" ? `<div class="body-row">${sidebar()}${main}</div>` : main);
+  if (state.status === "statusbar" && screen !== "login") parts.push(`<div class="statusbar is-new" data-nav="toggle" data-dec="status"><span class="dot ${connected() ? "on" : "off"}"></span>${connected() ? "리그 오브 레전드 클라이언트 연결됨" : "클라이언트 찾는 중…"}</div>`);
+  document.getElementById("app").innerHTML = parts.join("");
+  renderNote();
+}
+
+// ---------- mock navigation (Shift+click on cyan areas) ----------
+let lastOnline = "on";
+document.getElementById("app").addEventListener("click", (e) => {
+  const nav = e.target.closest("[data-nav]"); if (!nav || !e.shiftKey) return;
+  const a = nav.dataset.nav;
+  if (a === "toggle") { screen = screen === "on" ? "off" : "on"; lastOnline = screen; }
+  else if (a === "login") screen = "login";
+  else if (a === "logout") { loggedIn = false; screen = state.loginWhen === "first" ? "login" : lastOnline; }
+  else if (a === "doLogin") { loggedIn = true; screen = lastOnline; }
+  else if (a === "skip") screen = lastOnline;
+  hideTip(); render();
+});
+
+// ---------- side note ----------
+function renderNote() {
+  const body = document.getElementById("noteBody");
+  const focused = document.activeElement?.dataset?.ck;
+  body.innerHTML = DECISIONS.map(d => `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
+    const ck = `${d.key}:${o.v}`;
+    return `<div class="opt${state[d.key] === o.v ? " sel" : ""}" data-k="${d.key}" data-v="${o.v}"><div class="row">${o.name}${o.cur ? '<span class="badge cur">기존</span>' : ""}${o.rec ? '<span class="badge rec">추천</span>' : ""}</div><div class="d">${o.desc}</div><textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea></div>`;
+  }).join("")}</div>`).join("");
+  body.querySelectorAll("textarea").forEach(autoGrow);
+  if (focused) { const t = body.querySelector(`textarea[data-ck="${focused}"]`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+}
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+function choose(key, v, focus) {
+  state[key] = v;
+  if (key === "loginForm") screen = "login";
+  if (key === "loginWhen" && v === "first") { loggedIn = false; screen = "login"; }
+  render();
+  if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
+}
+document.getElementById("noteBody").addEventListener("click", (e) => {
+  if (e.target.tagName === "TEXTAREA") return;
+  const opt = e.target.closest(".opt"); if (!opt) return;
+  choose(opt.dataset.k, opt.dataset.v, true);
+});
+document.getElementById("noteBody").addEventListener("input", (e) => {
+  if (e.target.tagName !== "TEXTAREA") return;
+  comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
+});
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 선택 결과]"];
+  DECISIONS.forEach(d => {
+    const o = d.options.find(x => x.v === state[d.key]);
+    lines.push(`- ${d.title}: ${o.name}`);
+    const c = (comments[`${d.key}:${o.v}`] || "").trim();
+    if (c) lines.push(`  의견: ${c.replace(/\n/g, "\n  ")}`);
+  });
+  const text = lines.join("\n");
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  const b = document.getElementById("copyBtn"); b.textContent = "복사됨"; b.classList.add("done");
+  setTimeout(() => { b.textContent = "결과 복사"; b.classList.remove("done"); }, 1400);
+});
+document.getElementById("newToggle").addEventListener("click", (e) => {
+  e.currentTarget.classList.toggle("on");
+  document.body.classList.toggle("show-new", e.currentTarget.classList.contains("on"));
+});
+
+// ---------- Shift tooltips ----------
+const tip = document.getElementById("tip");
+let tipKey = null;
+addEventListener("keydown", (e) => { if (e.key === "Shift") document.body.classList.add("shift"); if (e.key === "Escape") hideTip(); });
+addEventListener("keyup", (e) => { if (e.key === "Shift") document.body.classList.remove("shift"); });
+addEventListener("blur", () => document.body.classList.remove("shift"));
+document.getElementById("app").addEventListener("mousemove", (e) => {
+  if (!e.shiftKey) return; // no candidates without Shift
+  const area = e.target.closest("[data-dec]"); if (!area) return;
+  const key = area.dataset.dec;
+  if (tipKey === key && !tip.classList.contains("hidden")) return; // stays where it opened
+  showTip(key, e.clientX, e.clientY);
+});
+function showTip(key, x, y) {
+  const d = DECISIONS.find(v => v.key === key); tipKey = key;
+  tip.innerHTML = `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
+  tip.classList.remove("hidden");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(x + 6, innerWidth - w - 8) + "px";
+  tip.style.top = Math.min(y + 6, innerHeight - h - 8) + "px";
+}
+function hideTip() { tip.classList.add("hidden"); tipKey = null; }
+tip.addEventListener("click", (e) => {
+  const op = e.target.closest(".op"); if (!op) return;
+  choose(tipKey, op.dataset.v, false);
+  showTip(tipKey, parseFloat(tip.style.left) - 6, parseFloat(tip.style.top) - 6);
+});
+// Moving into the tooltip or releasing Shift keeps it; a click elsewhere closes it.
+addEventListener("mousedown", (e) => { if (!tip.contains(e.target) && !(e.shiftKey && e.target.closest("[data-dec]"))) hideTip(); });
+
+render();
+</script>
+</body>
+</html>
