@@ -1,6 +1,6 @@
 # team.gg Desktop
 
-Electron desktop app for team.gg. It signs in to team.gg and connects to the running League of Legends client (LCU). Match history, statistics and custom game team building stay in the web client.
+Electron desktop app for team.gg. It connects to the running League of Legends client (LCU), signs in to team.gg and shows the home (profile), LIVE, custom game and champion statistics screens from the #85.4 design (`docs/designs/pc-0.12.0-desktop-shell-mock.html`).
 
 ## Stack
 
@@ -15,7 +15,16 @@ src/main/       Electron main process: window, IPC handlers, League Client conne
 src/preload/    Exposes the typed window.teamgg API through contextBridge
 src/shared/     IPC channel names and types shared by main, preload and renderer
 src/renderer/   React UI
+resources/      Window and tray icons used by the main process
 ```
+
+## Window and tray
+
+- The window has no system frame; the app draws its own title bar with the window buttons, and the top bar is the drag area.
+- Closing the window hides it to the tray while the "close to tray" setting is on (default). The tray menu reopens or quits the app.
+- When champion select starts, the window comes to the front without taking keyboard focus (setting, default on).
+- Settings are stored as `settings.json` in the app data folder.
+- Fonts are bundled: Oxanium for Latin letters and digits, Noto Sans KR for Hangul (both SIL OFL 1.1). `src/renderer/src/fonts.css` adjusts Oxanium's size and line metrics to match Noto Sans KR.
 
 ## Security defaults
 
@@ -38,6 +47,14 @@ pnpm build      # outputs to out/
 ```powershell
 pnpm build
 $env:TEAMGG_DESKTOP_SMOKE = "1"; pnpm exec electron .
+```
+
+With `TEAMGG_DESKTOP_CAPTURE=<folder>` the smoke test also saves a PNG of every page. Capturing uses synthetic League Client data, so screenshots never show a real account.
+
+`TEAMGG_DESKTOP_DEMO_LCU` (unpackaged builds only) replaces the League Client with synthetic data: `1` for a connected idle client, a gameflow phase such as `ChampSelect`, or `offline` for a client that is not running.
+
+```powershell
+$env:TEAMGG_DESKTOP_SMOKE = "1"; $env:TEAMGG_DESKTOP_DEMO_LCU = "ChampSelect"; $env:TEAMGG_DESKTOP_CAPTURE = "..\..\.local\desktop"; pnpm exec electron .
 ```
 
 ## League Client connection

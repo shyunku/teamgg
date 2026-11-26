@@ -2,7 +2,8 @@ import { app, ipcMain, type BrowserWindow, type IpcMainInvokeEvent } from "elect
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { IpcChannel } from "../../shared/ipc";
-import { LcuConnector } from "./connector";
+import type { LcuChampSelectSession, LcuGameflowSession, LcuStatus, LcuSummoner } from "../../shared/lcu";
+import { LcuConnector, type LcuConnectorEvents } from "./connector";
 
 const installDirectoryFile = () => join(app.getPath("userData"), "lcu-install-directory.txt");
 
@@ -22,18 +23,32 @@ function saveInstallDirectory(directory: string): void {
   }
 }
 
+/** What the app needs from a League Client source (the real connector or demo data). */
+export interface LcuSource {
+  getStatus(): LcuStatus;
+  getSummoner(): Promise<LcuSummoner | null>;
+  getGameflowSession(): Promise<LcuGameflowSession | null>;
+  getChampSelectSession(): Promise<LcuChampSelectSession | null>;
+  start(): void;
+  stop(): void;
+  on<K extends keyof LcuConnectorEvents>(event: K, listener: (...args: LcuConnectorEvents[K]) => void): unknown;
+}
+
 /**
- * Starts the League Client connector, answers renderer queries and pushes
- * changes to the window returned by getWindow.
+ * Starts the League Client connector (or the given source), answers renderer
+ * queries and pushes changes to the window returned by getWindow.
  */
 export function setupLcu(
   getWindow: () => BrowserWindow | null,
   assertTrustedSender: (event: IpcMainInvokeEvent) => void,
-): LcuConnector {
-  const connector = new LcuConnector({
-    knownInstallDirectory: loadInstallDirectory(),
-    onInstallDirectoryFound: saveInstallDirectory,
-  });
+  source?: LcuSource,
+): LcuSource {
+  const connector: LcuSource =
+    source ??
+    new LcuConnector({
+      knownInstallDirectory: loadInstallDirectory(),
+      onInstallDirectoryFound: saveInstallDirectory,
+    });
 
   const push = (channel: string, payload: unknown) => {
     const window = getWindow();

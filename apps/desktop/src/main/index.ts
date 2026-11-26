@@ -1,24 +1,38 @@
-import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent, type Tray } from "electron";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { IpcChannel, type AppInfo } from "../shared/ipc";
+import windowIconPath from "../../resources/icon.png?asset";
+import { IpcChannel, type AppInfo, type WindowState } from "../shared/ipc";
+import { createChampSelectWatcher } from "./champSelect";
+import { DemoLcuConnector } from "./lcu/demo";
 import { setupLcu } from "./lcu/ipc";
+import { SettingsStore } from "./settings";
+import { createTray } from "./tray";
 
 const currentDir = fileURLToPath(new URL(".", import.meta.url));
 const rendererDevUrl = process.env.ELECTRON_RENDERER_URL;
 const rendererFile = join(currentDir, "../renderer/index.html");
 
 let mainWindow: BrowserWindow | null = null;
+/** Held for the app's lifetime so the tray icon is not garbage-collected. */
+let tray: Tray | null = null;
+let settings: SettingsStore;
+/** Set once the app is really quitting, so closing the window no longer hides it to the tray. */
+let quitting = false;
 
 function createMainWindow(): BrowserWindow {
   const window = new BrowserWindow({
     width: 1440,
     height: 960,
-    minWidth: 900,
-    minHeight: 600,
+    minWidth: 1100,
+    minHeight: 640,
     show: false,
     title: "team.gg",
+    icon: windowIconPath,
     backgroundColor: "#050816",
+    // The app draws its own title bar with the window buttons (#85.4 design).
+    frame: false,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(currentDir, "../preload/index.cjs"),
@@ -31,6 +45,22 @@ function createMainWindow(): BrowserWindow {
 
   window.once("ready-to-show", () => {
     if (!isSmokeTest) window.show();
+  });
+
+  const pushState = () => {
+    if (!window.isDestroyed()) window.webContents.send(IpcChannel.windowState, windowState(window));
+  };
+  window.on("maximize", pushState);
+  window.on("unmaximize", pushState);
+
+  // Windows sign-out or shutdown: let the window close instead of hiding it.
+  window.on("session-end", () => {
+    quitting = true;
+  });
+  window.on("close", (event) => {
+    if (quitting || isSmokeTest || !settings.get().closeToTray) return;
+    event.preventDefault();
+    window.hide();
   });
 
   // The app window never leaves the app; other pages open in the default browser.
@@ -48,6 +78,26 @@ function createMainWindow(): BrowserWindow {
   if (rendererDevUrl) void window.loadURL(rendererDevUrl);
   else void window.loadFile(rendererFile);
   return window;
+}
+
+function windowState(window: BrowserWindow): WindowState {
+  return { maximized: window.isMaximized() };
+}
+
+function showMainWindow(): void {
+  if (!mainWindow || mainWindow.isDestroyed()) mainWindow = createMainWindow();
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+// Champion select starts while the player may be typing in the League Client,
+// so the window comes to the front without taking keyboard focus.
+function bringForwardWithoutFocus(): void {
+  const window = mainWindow;
+  if (!window || window.isDestroyed()) return;
+  if (!window.isVisible() || window.isMinimized()) window.showInactive();
+  window.moveTop();
 }
 
 function isAppUrl(url: string): boolean {
@@ -68,15 +118,39 @@ function assertTrustedSender(event: IpcMainInvokeEvent): void {
 }
 
 function registerIpc(): void {
-  ipcMain.handle(IpcChannel.appGetInfo, (event): AppInfo => {
-    assertTrustedSender(event);
-    return { version: app.getVersion(), platform: process.platform, electron: process.versions.electron };
+  const handle = (channel: string, run: (event: IpcMainInvokeEvent, arg: unknown) => unknown) =>
+    ipcMain.handle(channel, (event, arg: unknown) => {
+      assertTrustedSender(event);
+      return run(event, arg);
+    });
+  const senderWindow = (event: IpcMainInvokeEvent) => BrowserWindow.fromWebContents(event.sender);
+
+  handle(IpcChannel.appGetInfo, (): AppInfo => ({ version: app.getVersion(), platform: process.platform, electron: process.versions.electron }));
+  handle(IpcChannel.settingsGet, () => settings.get());
+  handle(IpcChannel.settingsUpdate, (_event, patch) => settings.update(patch));
+  handle(IpcChannel.windowMinimize, (event) => senderWindow(event)?.minimize());
+  handle(IpcChannel.windowToggleMaximize, (event) => {
+    const window = senderWindow(event);
+    if (!window) return;
+    if (window.isMaximized()) window.unmaximize();
+    else window.maximize();
+  });
+  handle(IpcChannel.windowClose, (event) => senderWindow(event)?.close());
+  handle(IpcChannel.windowGetState, (event) => {
+    const window = senderWindow(event);
+    return window ? windowState(window) : { maximized: false };
   });
 }
 
 // TEAMGG_DESKTOP_SMOKE=1 loads the app hidden, checks the preload bridge, prints
 // one JSON line and exits. It verifies a build without showing a window.
+// With TEAMGG_DESKTOP_CAPTURE=<dir> it also saves a PNG of every page there.
 const isSmokeTest = process.env.TEAMGG_DESKTOP_SMOKE === "1";
+const captureDir = process.env.TEAMGG_DESKTOP_CAPTURE;
+// TEAMGG_DESKTOP_DEMO_LCU=1 (or a gameflow phase such as ChampSelect) shows synthetic
+// League Client data instead of connecting. Unpackaged builds only.
+const demoLcuPhase = app.isPackaged ? undefined : process.env.TEAMGG_DESKTOP_DEMO_LCU;
+const capturePages = ["home", "live", "custom", "stats", "settings"];
 
 async function runSmokeTest(window: BrowserWindow): Promise<void> {
   const errors: string[] = [];
@@ -86,9 +160,12 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
   await new Promise<void>((resolve) => window.webContents.once("did-finish-load", () => resolve()));
   await new Promise((resolve) => setTimeout(resolve, 1500));
   const result = await window.webContents.executeJavaScript(`(async () => ({
-    hasBridge: typeof window.teamgg?.app?.getInfo === "function",
+    hasBridge: typeof window.teamgg?.app?.getInfo === "function" && typeof window.teamgg?.window?.close === "function",
     hasNode: typeof window.require !== "undefined" || typeof window.process !== "undefined",
     info: await window.teamgg?.app?.getInfo(),
+    settings: await window.teamgg?.settings?.get(),
+    windowState: await window.teamgg?.window?.getState(),
+    fonts: [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family).filter((family, index, all) => all.indexOf(family) === index),
     lcu: await (async () => {
       const status = await window.teamgg?.lcu?.getStatus();
       if (status?.state !== "connected") return { status };
@@ -97,8 +174,16 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
       // No names: only whether data arrived and the current phase.
       return { status, hasSummoner: typeof summoner?.puuid === "string", phase: gameflow?.phase ?? gameflow };
     })(),
-    text: document.body.innerText.slice(0, 200),
   }))()`);
+  if (captureDir) {
+    mkdirSync(captureDir, { recursive: true });
+    for (const page of capturePages) {
+      await window.webContents.executeJavaScript(`document.querySelector('[data-page="${page}"]')?.click()`);
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      const image = await window.webContents.capturePage(undefined, { stayHidden: true });
+      writeFileSync(join(captureDir, `${page}.png`), image.toPNG());
+    }
+  }
   console.log(`TEAMGG_DESKTOP_SMOKE ${JSON.stringify({ ...result, errors })}`);
   app.exit(result.hasBridge && !result.hasNode && errors.length === 0 ? 0 : 1);
 }
@@ -106,26 +191,34 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on("second-instance", () => {
-    if (!mainWindow) return;
-    if (mainWindow.isMinimized()) mainWindow.restore();
-    mainWindow.focus();
-  });
+  app.on("second-instance", () => showMainWindow());
 
   app.whenReady().then(() => {
     // The app needs no camera, microphone, notifications or other web permissions.
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
+    settings = new SettingsStore(join(app.getPath("userData"), "settings.json"));
     registerIpc();
-    setupLcu(() => mainWindow, assertTrustedSender);
+    const useDemo = Boolean(demoLcuPhase) || (isSmokeTest && Boolean(captureDir) && !app.isPackaged);
+    const lcu = setupLcu(
+      () => mainWindow,
+      assertTrustedSender,
+      useDemo ? new DemoLcuConnector(demoLcuPhase && demoLcuPhase !== "1" ? demoLcuPhase : "None") : undefined,
+    );
+    // The smoke test window stays hidden, so it never comes forward.
+    if (!isSmokeTest) lcu.on("gameflow", createChampSelectWatcher(() => settings.get().showOnChampSelect, bringForwardWithoutFocus));
     mainWindow = createMainWindow();
     if (isSmokeTest) void runSmokeTest(mainWindow);
+    else tray = createTray(showMainWindow, () => app.quit());
 
-    app.on("activate", () => {
-      if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
-    });
+    app.on("activate", () => showMainWindow());
+  });
+
+  app.on("before-quit", () => {
+    quitting = true;
   });
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });
 }
+

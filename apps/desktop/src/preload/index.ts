@@ -12,6 +12,17 @@ const api: TeamggDesktopApi = {
   app: {
     getInfo: () => ipcRenderer.invoke(IpcChannel.appGetInfo),
   },
+  settings: {
+    get: () => ipcRenderer.invoke(IpcChannel.settingsGet),
+    update: (patch) => ipcRenderer.invoke(IpcChannel.settingsUpdate, patch),
+  },
+  window: {
+    minimize: () => ipcRenderer.invoke(IpcChannel.windowMinimize),
+    toggleMaximize: () => ipcRenderer.invoke(IpcChannel.windowToggleMaximize),
+    close: () => ipcRenderer.invoke(IpcChannel.windowClose),
+    getState: () => ipcRenderer.invoke(IpcChannel.windowGetState),
+    onState: (listener) => subscribe(IpcChannel.windowState, listener),
+  },
   lcu: {
     getStatus: () => ipcRenderer.invoke(IpcChannel.lcuGetStatus),
     getSummoner: () => ipcRenderer.invoke(IpcChannel.lcuGetSummoner),
