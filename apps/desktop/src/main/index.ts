@@ -216,6 +216,8 @@ async function capturePages(window: BrowserWindow, dir: string): Promise<void> {
   await fill(".search input", "소금");
   await capture("home-search", 1200);
   await run(`document.querySelector(".suggest .it")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))`);
+  // Demo profiles take 1.2 s, so the loading skeleton shows first.
+  await capture("home-searched-loading", 300);
   await capture("home-searched", 1500);
   await click(".backbtn");
   await wait(600);
@@ -270,7 +272,11 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
   app.exit(result.hasBridge && !result.hasNode && errors.length === 0 ? 0 : 1);
 }
 
-if (!app.requestSingleInstanceLock()) {
+// A smoke test may run while the app is open: it gets its own profile folder and
+// skips the single-instance lock, so it neither quits nor pops up the open window.
+if (isSmokeTest) app.setPath("userData", join(app.getPath("temp"), "teamgg-desktop-smoke"));
+
+if (!isSmokeTest && !app.requestSingleInstanceLock()) {
   app.quit();
 } else {
   app.on("second-instance", () => showMainWindow());
@@ -298,7 +304,7 @@ if (!app.requestSingleInstanceLock()) {
     };
     const summoners = new SummonerService(
       // Captures use synthetic profiles and never reach the server.
-      isSmokeTest && captureDir ? new DemoSummonerApi() : new TeamggSummonerApi(new TeamggHttp((url, init) => net.fetch(url, init))),
+      isSmokeTest && captureDir ? new DemoSummonerApi(1200) : new TeamggSummonerApi(new TeamggHttp((url, init) => net.fetch(url, init))),
       fetchJson,
     );
     const lastAccount = new LastAccountStore(isSmokeTest ? null : join(app.getPath("userData"), "last-client-account.json"));

@@ -1,6 +1,9 @@
 import type { LcuStatus, LcuSummoner } from "../../../shared/lcu";
 import { renewCooldownMs, type RiotId } from "../../../shared/summoner";
 import { ChampionCard, ProfileHeader, RankCard, SummaryCard, TeammatesCard } from "../components/HomeCards";
+import HomeSkeleton, { type KnownSummoner } from "../components/HomeSkeleton";
+import type { SummonerHint } from "../components/SearchBox";
+import { profileIconUrl } from "../ddragon";
 import MatchCard from "../components/MatchCard";
 import { useHome, useLastAccount, useNow } from "../hooks";
 
@@ -8,7 +11,7 @@ interface HomePageProps {
   status: LcuStatus;
   summoner: LcuSummoner | null;
   /** A summoner opened from the search box; null shows my own profile. */
-  searched: RiotId | null;
+  searched: SummonerHint | null;
   onBackToMe: () => void;
 }
 
@@ -20,11 +23,11 @@ export default function HomePage({ status, summoner, searched, onBackToMe }: Hom
   const connected = status.state === "connected" && summoner !== null;
   const lastAccount = useLastAccount(connected ? `${summoner.gameName}#${summoner.tagLine}` : "offline");
   const mine: RiotId | null = connected ? { gameName: summoner.gameName, tagLine: summoner.tagLine } : lastAccount;
-  const target = searched ?? mine;
+  const target: RiotId | null = searched ? { gameName: searched.gameName, tagLine: searched.tagLine } : mine;
   const { state, reload, renew } = useHome(target);
   const ready = state.status === "ready" ? state : null;
   const lastUpdatedAt = ready?.data.profile.lastUpdatedAt ?? null;
-  // Tick every second while the renew cooldown runs, otherwise once a minute is plenty.
+  // Tick every second while the renew cooldown runs (for the time-left tooltip).
   const now = useNow(lastUpdatedAt !== null && Date.now() < lastUpdatedAt + renewCooldownMs);
 
   if (!target) {
@@ -51,15 +54,16 @@ export default function HomePage({ status, summoner, searched, onBackToMe }: Hom
   );
 
   if (state.status === "loading") {
+    // Show what is already known: the client's icon and level, or a suggestion's.
+    const known: KnownSummoner = searched
+      ? { ...target, iconUrl: searched.profileIconUrl ?? null, level: searched.level ?? null, source: null }
+      : connected
+        ? { ...target, iconUrl: profileIconUrl(summoner.profileIconId), level: summoner.summonerLevel, source: "client" }
+        : { ...target, iconUrl: null, level: null, source: "last" };
     return (
       <div className="wrap">
         {back}
-        <div className="waiting">
-          <div>
-            <div className="spinner" />
-            {target.gameName}#{target.tagLine} 전적을 불러오는 중입니다.
-          </div>
-        </div>
+        <HomeSkeleton known={known} />
       </div>
     );
   }

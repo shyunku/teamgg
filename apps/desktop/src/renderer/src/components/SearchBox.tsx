@@ -14,9 +14,15 @@ export function parseSearch(text: string): RiotId | null {
   return gameName ? { gameName, tagLine } : null;
 }
 
+/** A summoner to open, with the icon and level when they came from a suggestion. */
+export interface SummonerHint extends RiotId {
+  profileIconUrl?: string;
+  level?: number;
+}
+
 interface SearchBoxProps {
   inputRef: RefObject<HTMLInputElement | null>;
-  onOpen: (id: RiotId) => void;
+  onOpen: (hint: SummonerHint) => void;
 }
 
 export default function SearchBox({ inputRef, onOpen }: SearchBoxProps) {
@@ -45,8 +51,8 @@ export default function SearchBox({ inputRef, onOpen }: SearchBoxProps) {
     };
   }, [text]);
 
-  const open = (id: RiotId) => {
-    onOpen({ gameName: id.gameName, tagLine: id.tagLine });
+  const open = (hint: SummonerHint) => {
+    onOpen({ gameName: hint.gameName, tagLine: hint.tagLine, profileIconUrl: hint.profileIconUrl, level: hint.level });
     setText("");
     setSuggestions([]);
     inputRef.current?.blur();

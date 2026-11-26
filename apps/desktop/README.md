@@ -70,9 +70,9 @@ pnpm build
 $env:TEAMGG_DESKTOP_SMOKE = "1"; pnpm exec electron .
 ```
 
-Smoke tests keep settings and the login in memory, so they never read or change the user's saved settings or login.
+Smoke tests keep settings and the login in memory and use their own profile folder in the temp directory, so they never read or change the user's saved files and can run while the app is open.
 
-With `TEAMGG_DESKTOP_CAPTURE=<folder>` the smoke test also walks through the login screens (first launch, waiting for Riot, wrong password, popup, signed-in account menu) and every page, saving a PNG of each. Capturing uses synthetic League Client data, a synthetic team.gg account and synthetic summoner profiles that never reach the team.gg server, so screenshots never show a real account. It also captures the home search suggestions, a searched summoner and the profile right after a refresh.
+With `TEAMGG_DESKTOP_CAPTURE=<folder>` the smoke test also walks through the login screens (first launch, waiting for Riot, wrong password, popup, signed-in account menu) and every page, saving a PNG of each. Capturing uses synthetic League Client data, a synthetic team.gg account and synthetic summoner profiles that never reach the team.gg server, so screenshots never show a real account. It also captures the home search suggestions, a searched summoner while loading (skeleton) and loaded, and the profile right after a refresh.
 
 `TEAMGG_DESKTOP_DEMO_LCU` (unpackaged builds only) replaces the League Client with synthetic data: `1` for a connected idle client, a gameflow phase such as `ChampSelect`, or `offline` for a client that is not running.
 

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { FirstRunLogin, LoginPopup } from "./components/Login";
+import type { SummonerHint } from "./components/SearchBox";
 import MenuBar, { type PageId } from "./components/MenuBar";
 import TitleBar from "./components/TitleBar";
-import type { RiotId } from "../../shared/summoner";
 import { useAppInfo, useAuth, useLcu, useSettings } from "./hooks";
 import HomePage from "./pages/HomePage";
 import LivePage from "./pages/LivePage";
@@ -17,7 +17,7 @@ export default function App() {
   const [page, setPage] = useState<PageId>("home");
   const [loginOpen, setLoginOpen] = useState(false);
   // A summoner opened from the search box; the home tab goes back to my profile.
-  const [searched, setSearched] = useState<RiotId | null>(null);
+  const [searched, setSearched] = useState<SummonerHint | null>(null);
   const signedIn = auth.status === "signedIn";
 
   // Signing in ends the first launch for good and closes the login popup.

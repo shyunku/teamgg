@@ -149,7 +149,11 @@ const demoSummaries: Record<string, RawSummary & { solo: [string, string, number
 export class DemoSummonerApi implements SummonerApi {
   private readonly renewedAt = new Map<string, number>();
 
+  /** delayMs makes profile lookups slow enough to capture the loading screen. */
+  constructor(private readonly delayMs = 0) {}
+
   async getSummoner(gameName: string, tagLine: string): Promise<RawSummonerResponse> {
+    if (this.delayMs) await new Promise((resolve) => setTimeout(resolve, this.delayMs));
     const found = demoSummaries[`${gameName}#${tagLine}`];
     if (!found) throw new ApiError(404, "summoner not found");
     const { solo, ...summary } = found;

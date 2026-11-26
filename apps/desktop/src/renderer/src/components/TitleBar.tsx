@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import type { AuthState, AuthUser } from "../../../shared/auth";
 import type { LcuStatus } from "../../../shared/lcu";
-import type { RiotId } from "../../../shared/summoner";
 import appLogo from "../assets/app_logo.png";
 import { profileIconUrl } from "../ddragon";
 import { useWindowState } from "../hooks";
 import { openWeb } from "../web";
 import { CloseGlyph, GearIcon, MaximizeGlyph, MinimizeGlyph, RestoreGlyph, UserIcon } from "./icons";
-import SearchBox from "./SearchBox";
+import SearchBox, { type SummonerHint } from "./SearchBox";
 
 const statusLabel: Record<LcuStatus["state"], string> = {
   connected: "클라이언트 연결됨",
@@ -24,7 +23,7 @@ interface TitleBarProps {
   minimal: boolean;
   onLogin: () => void;
   onOpenSettings: () => void;
-  onOpenSummoner: (id: RiotId) => void;
+  onOpenSummoner: (hint: SummonerHint) => void;
 }
 
 /** Signed-in account with its menu (my team.gg account on the web, settings, logout). */
