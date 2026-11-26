@@ -192,7 +192,8 @@
   /* login form (shared) */
   .lt { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
   .lt img { height: 22px; width: auto; }
-  .riot { width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #e84057, #d13639); color: #fff; font-size: var(--f14); font-weight: 700; margin-top: 22px; }
+  .riot { width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #e84057, #d13639); color: #fff; font-size: var(--f14); font-weight: 700; margin-top: 22px; display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .riot .rlogo { display: grid; place-items: center; }
   .sep { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: var(--f11); margin: 18px 0 14px; }
   .sep::before, .sep::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
   .inp { height: 42px; border-radius: 10px; background: rgba(3,7,19,.8); border: 1px solid var(--border-strong); display: flex; align-items: center; padding: 0 12px; font-size: var(--f13); color: var(--text-3); margin-top: 8px; }
@@ -205,29 +206,22 @@
   .xbtn { position: absolute; right: 14px; top: 12px; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); z-index: 2; }
   .xbtn:hover { background: rgba(255,255,255,.08); color: var(--text); }
   /* login sub-states (#85.5) */
-  .riot.dim { opacity: .45; }
-  .riot.busy { background: rgba(232,64,87,.12); border: 1px solid rgba(232,64,87,.5); color: #ffb3bd; display: flex; align-items: center; justify-content: center; gap: 10px; }
-  .riot.busy .mini { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,179,189,.3); border-top-color: #ffb3bd; animation: spin 1s linear infinite; }
-  .riot.busy u { text-decoration: none; color: var(--text-2); font-weight: 400; margin-left: 6px; padding: 4px 6px; }
-  .wait { text-align: center; padding: 30px 0 6px; }
-  .wait .spinner { margin-bottom: 18px; }
+  .wait { text-align: center; padding: 28px 0 6px; }
+  .orbit { position: relative; width: 84px; height: 84px; margin: 0 auto 20px; display: grid; place-items: center; }
+  .orbit .track { position: absolute; inset: 0; border-radius: 50%; border: 3px solid rgba(232,64,87,.14); }
+  .orbit .arc { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(255,107,125,0) 0deg, rgba(255,107,125,.2) 140deg, #ff6b7d 340deg, rgba(255,107,125,0) 360deg);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); animation: spin 1.1s linear infinite; }
+  .orbit .mark { width: 64px; height: 64px; border-radius: 50%; background: linear-gradient(135deg, #e84057, #d13639); display: grid; place-items: center; color: #fff; box-shadow: 0 0 26px rgba(232,64,87,.35); }
+  .orbit .mark svg { margin-left: 1px; }
   .wait b { display: block; font-size: 17px; }
   .wait p { margin: 8px 0 22px; color: var(--text-2); font-size: var(--f12); line-height: 1.7; }
   .row2 { display: flex; gap: 8px; }
   .ghost { flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: var(--f13); }
-  .link-h { font-size: 18px; font-weight: 700; margin-top: 20px; }
-  .link-p { color: var(--text-2); font-size: var(--f12); margin-top: 6px; line-height: 1.6; }
-  .chip { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(232,64,87,.08); border: 1px solid rgba(232,64,87,.3); margin: 16px 0 4px; }
-  .chip .round { width: 30px; height: 30px; }
-  .chip b { font-size: 14px; } .chip small { display: block; color: var(--text-3); font-size: var(--f11); margin-top: 1px; }
-  .textlink { display: block; width: 100%; text-align: center; margin-top: 10px; color: var(--text-2); font-size: var(--f12); padding: 6px; background: none; border: 0; }
-  .seg { display: flex; padding: 3px; border-radius: 10px; background: var(--bg-deep); border: 1px solid var(--border); margin: 16px 0 4px; }
-  .seg span { flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; font-size: var(--f12); color: var(--text-3); }
-  .seg span.on { background: var(--surface-raised); color: var(--text); }
+  .wbtn { flex: 1; height: 40px; border-radius: 10px; border: 0; color: #fff; font-size: var(--f13); font-weight: 700; }
+  .wbtn.red { background: linear-gradient(90deg, #e84057, #d13639); }
+  .wbtn.acc { background: var(--accent); }
   .inp.bad { border-color: var(--loss); box-shadow: 0 0 0 3px rgba(255,93,108,.12); color: var(--text); }
   .errline { color: #ff8a95; font-size: var(--f12); margin-top: 9px; }
-  .toast { position: absolute; right: 20px; bottom: 20px; z-index: 12; width: 320px; padding: 12px 14px; border-radius: 10px; background: var(--surface-raised); border: 1px solid rgba(255,93,108,.5); box-shadow: 0 14px 30px rgba(0,0,0,.45); font-size: var(--f12); color: var(--text-2); }
-  .toast b { display: block; color: #ff8a95; font-size: var(--f13); margin-bottom: 3px; }
   /* login benefits */
   .perks ul { list-style: none; margin: 0; padding: 0; }
   .perks li { display: flex; align-items: flex-start; gap: 12px; padding: 7px 0; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
@@ -302,7 +296,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. Riot 버튼 → 브라우저 대기 → 대기 표시를 한 번 더 누르면 Riot 인증 완료(처음 쓰는 계정). 로그인 버튼 → 오류 → 한 번 더 누르면 로그인 완료. 로고는 처음 실행 화면, 오른쪽 위 로그인은 팝업입니다.</div>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 Shift+클릭으로 화면을 바꿉니다. Riot 버튼 → 브라우저 대기 → 가운데 Riot 로고를 누르면 Riot 인증 완료(처음 쓰는 Riot 계정이면 바로 가입하고 로그인). 로그인 버튼 → 오류 → 한 번 더 누르면 로그인 완료. 로고는 처음 실행 화면, 오른쪽 위 로그인은 팝업입니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -320,21 +314,12 @@ const item = (i) => `${DD}/item/${i}.png`;
 const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 
 // Login sub-states for #85.5. The shell itself is settled (pc-0.12.0-desktop-shell-mock.html).
+// Round 1: wait = form-area panel, first Riot sign-in = sign up right away, errors = inline red text.
 const DECISIONS = [
-  { key: "wait", title: "Riot 로그인 중 표시", options: [
-    { v: "none", name: "기능 없음", desc: "Riot 버튼만 잠기고 따로 안내가 없음", cur: true },
-    { v: "panel", name: "폼 자리에 대기 화면", desc: "폼을 '브라우저에서 Riot 로그인을 마쳐 주세요' 안내로 바꾸고 브라우저 다시 열기·취소를 둠", rec: true },
-    { v: "inline", name: "Riot 버튼 안에 진행 표시", desc: "버튼만 '로그인하는 중 · 취소'로 바뀌고 아이디 로그인은 그대로 쓸 수 있음" },
-  ]},
-  { key: "link", title: "처음 쓰는 Riot 계정", options: [
-    { v: "none", name: "기능 없음", desc: "연결된 team.gg 계정이 없다고 알리고 웹에서 마저 하게 함", cur: true },
-    { v: "choice", name: "새 계정 우선 + 기존 아이디 연결", desc: "'새 team.gg 계정 만들기'를 크게 두고, '이미 team.gg 아이디가 있어요'를 누르면 아이디·비밀번호 칸이 열림", rec: true },
-    { v: "tabs", name: "두 탭으로 나눔", desc: "'새 계정 만들기 / 기존 계정에 연결' 탭을 두고 고른 쪽 내용을 보여 줌" },
-  ]},
-  { key: "err", title: "로그인 오류 표시", options: [
-    { v: "none", name: "기능 없음", desc: "틀려도 아무 표시가 없음", cur: true },
-    { v: "inline", name: "폼 안에 빨간 문구", desc: "입력 칸 테두리를 빨갛게 하고 칸 아래에 이유를 적음", rec: true },
-    { v: "toast", name: "오른쪽 아래 알림", desc: "창 오른쪽 아래에 잠깐 알림을 띄움" },
+  { key: "btn", title: "대기 화면 버튼 색", options: [
+    { v: "gray", name: "1차 시안 그대로", desc: "브라우저 다시 열기·취소 둘 다 회색 테두리", cur: true },
+    { v: "red", name: "다시 열기 Riot 빨강 + 취소 회색", desc: "다시 열기를 Riot 버튼과 같은 빨강으로 채우고 취소는 회색 테두리", rec: true },
+    { v: "acc", name: "다시 열기 보라 + 취소 회색", desc: "다시 열기를 로그인 버튼과 같은 보라로 채우고 취소는 회색 테두리" },
   ]},
 ];
 
@@ -345,10 +330,8 @@ let connected = true;
 let loggedIn = false;
 let firstRunOpen = false;
 let popupOpen = true;
-// form | riotWaiting | riotLink | error
+// form | riotWaiting | error
 let loginState = "form";
-let linkExisting = false;
-let linkTab = "new";
 
 const me = { name: "푸른새벽", tag: "KR1", icon: 29, level: 312 };
 const MENU = [["home", "홈"], ["live", "LIVE"], ["custom", "내전"], ["stats", "챔피언 통계"]];
@@ -360,6 +343,8 @@ const svgUser = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" str
 const svgTeam = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="5" r="2.3"/><circle cx="11" cy="5.5" r="2"/><path d="M1.5 13.5c.6-2.4 2-3.6 4-3.6s3.4 1.2 4 3.6M10 9.8c1.9 0 3.3 1 3.9 3.2"/></svg>`;
 const svgSlider = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2 4h12M2 8h12M2 12h12"/><circle cx="5" cy="4" r="1.6" fill="currentColor"/><circle cx="11" cy="8" r="1.6" fill="currentColor"/><circle cx="7" cy="12" r="1.6" fill="currentColor"/></svg>`;
 const svgSync = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M13.5 6.5A5.6 5.6 0 0 0 3 5.2M2.5 9.5A5.6 5.6 0 0 0 13 10.8"/><path d="M3 2.2v3h3M13 13.8v-3h-3"/></svg>`;
+// Riot Games mark (simple-icons "riotgames", CC0 path; the mark is Riot's trademark)
+const riotMark = (size) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.458.86 0 7.093l3.353 12.761 2.552-.313-.701-8.024.838-.373 1.447 8.202 4.361-.535-.775-8.857.83-.37 1.591 9.025 4.412-.542-.849-9.708.84-.374 1.74 9.87L24 17.318V3.5Zm.316 19.356.222 1.256L24 23.14v-4.18l-10.22 1.256Z"/></svg>`;
 const svgX = `<svg width="12" height="12" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.2"/></svg>`;
 // Windows 11 caption glyphs (1px strokes on a 10px grid)
 const capMin = `<svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" stroke-width="1"/></svg>`;
@@ -479,36 +464,16 @@ const perks = `<div class="perks"><ul>
 
 function loginForm(footRight) {
   const title = `<div class="lt"><img src="${IMG}/common/app_logo.png" alt="team.gg">로그인</div>`;
-  if (loginState === "riotWaiting" && state.wait === "panel") {
-    return `${title}<div class="wait is-new" data-dec="wait"><div class="spinner" data-nav="riotDone"></div><b data-nav="riotDone">브라우저에서 Riot 로그인을 마쳐 주세요</b><p>기본 브라우저에 Riot 로그인 창을 열었습니다.<br>로그인을 마치면 여기서 자동으로 이어집니다.</p><div class="row2"><button class="ghost">브라우저 다시 열기</button><button class="ghost" data-nav="riotCancel">취소</button></div></div>`;
+  if (loginState === "riotWaiting") {
+    const reopen = state.btn === "gray" ? '<button class="ghost">브라우저 다시 열기</button>' : `<button class="wbtn ${state.btn}">브라우저 다시 열기</button>`;
+    return `${title}<div class="wait is-new"><div class="orbit" data-nav="riotDone"><div class="track"></div><div class="arc"></div><div class="mark">${riotMark(30)}</div></div><b>브라우저에서 Riot 로그인을 마쳐 주세요</b><p>기본 브라우저에 Riot 로그인 창을 열었습니다.<br>로그인을 마치면 여기서 자동으로 이어집니다.</p><div class="row2" data-dec="btn">${reopen}<button class="ghost" data-nav="riotCancel">취소</button></div></div>`;
   }
-  if (loginState === "riotLink") return title + linkView();
-  const busy = loginState === "riotWaiting";
-  const riot = busy && state.wait === "inline"
-    ? `<button class="riot busy is-new" data-dec="wait" data-nav="riotDone"><span class="mini"></span>브라우저에서 로그인하는 중<u data-nav="riotCancel">취소</u></button>`
-    : `<button class="riot${busy ? " dim" : ""}" data-dec="wait" data-nav="${busy ? "riotDone" : "riotStart"}">Riot 계정으로 로그인</button>`;
+  const riot = `<button class="riot" data-nav="riotStart"><span class="rlogo is-new">${riotMark(18)}</span>Riot 계정으로 로그인</button>`;
   const failed = loginState === "error";
-  const bad = failed && state.err === "inline";
   return `${title}${riot}<div class="sep">또는 team.gg 아이디</div>
-    <div data-dec="err"><div class="inp${bad ? " bad" : failed ? "" : " focus"}">${failed ? "bluedawn" : "아이디"}</div><div class="inp${bad ? " bad" : ""}">${failed ? "••••••••" : "비밀번호"}</div>${bad ? '<div class="errline is-new">아이디 또는 비밀번호가 맞지 않습니다.</div>' : ""}</div>
+    <div><div class="inp${failed ? " bad" : " focus"}">${failed ? "bluedawn" : "아이디"}</div><div class="inp${failed ? " bad" : ""}">${failed ? "••••••••" : "비밀번호"}</div>${failed ? '<div class="errline is-new">아이디 또는 비밀번호가 맞지 않습니다.</div>' : ""}</div>
     <button class="lbtn" data-nav="idLogin">로그인</button>
     <div class="lfoot"><span>계정이 없나요? <b>회원가입</b></span>${footRight}</div>`;
-}
-
-// After Riot sign-in, when no team.gg account is linked to that Riot account yet.
-function linkView() {
-  const chip = `<div class="chip"><div class="round" style="background-image:url(${DD}/profileicon/${me.icon}.png)"></div><div><b>${me.name}#${me.tag}</b><small>Riot 계정 인증 완료</small></div></div>`;
-  const existing = `<div class="inp focus">아이디</div><div class="inp">비밀번호</div><button class="lbtn" data-nav="doLogin">연결하고 로그인</button>`;
-  if (state.link === "none") {
-    return `<div class="is-new" data-dec="link"><div class="link-h">연결된 team.gg 계정이 없습니다</div><div class="link-p">이 Riot 계정을 처음 쓰려면 웹에서 계정을 만들거나 연결해 주세요.</div>${chip}<button class="lbtn">웹에서 열기</button><button class="textlink" data-nav="riotCancel">돌아가기</button></div>`;
-  }
-  if (state.link === "tabs") {
-    const body = linkTab === "new"
-      ? `<div class="link-p" style="margin-top:12px">Riot 계정으로 바로 쓰는 새 team.gg 계정을 만듭니다.</div><button class="lbtn" data-nav="doLogin">새 계정 만들고 시작</button>`
-      : `<div style="margin-top:12px"></div>${existing}`;
-    return `<div class="is-new" data-dec="link"><div class="link-h">처음 오셨네요</div><div class="link-p">이 Riot 계정으로 team.gg를 어떻게 시작할지 골라 주세요.</div>${chip}<div class="seg"><span class="${linkTab === "new" ? "on" : ""}" data-nav="tab:new">새 계정 만들기</span><span class="${linkTab === "existing" ? "on" : ""}" data-nav="tab:existing">기존 계정에 연결</span></div>${body}<button class="textlink" data-nav="riotCancel">취소</button></div>`;
-  }
-  return `<div class="is-new" data-dec="link"><div class="link-h">처음 오셨네요</div><div class="link-p">이 Riot 계정에 연결된 team.gg 계정이 없습니다.</div>${chip}<button class="lbtn" data-nav="doLogin">새 team.gg 계정 만들기</button>${linkExisting ? `<div class="sep">기존 team.gg 아이디에 연결</div>${existing}` : '<button class="textlink" data-nav="linkExisting">이미 team.gg 아이디가 있어요</button>'}<button class="textlink" data-nav="riotCancel">취소</button></div>`;
 }
 
 function firstRunScreen() {
@@ -524,9 +489,7 @@ function render() {
   const app = document.getElementById("app");
   app.className = "app";
   const layer = firstRunOpen ? firstRunScreen() : popupOpen ? popupLayer() : "";
-  const toast = (firstRunOpen || popupOpen) && loginState === "error" && state.err === "toast"
-    ? '<div class="toast is-new" data-dec="err"><b>로그인 오류</b>아이디 또는 비밀번호가 맞지 않습니다.</div>' : "";
-  app.innerHTML = titleBar(firstRunOpen) + menuBar() + `<div class="page">${pages[page]()}</div>` + layer + toast;
+  app.innerHTML = titleBar(firstRunOpen) + menuBar() + `<div class="page">${pages[page]()}</div>` + layer;
   renderNote();
 }
 
@@ -540,10 +503,9 @@ document.getElementById("app").addEventListener("click", (e) => {
   else if (a === "firstRun") { firstRunOpen = true; popupOpen = false; loginState = "form"; }
   else if (a === "openPopup") { popupOpen = true; firstRunOpen = false; loginState = "form"; }
   else if (a === "riotStart") loginState = "riotWaiting";
-  else if (a === "riotDone") { loginState = "riotLink"; linkExisting = false; linkTab = "new"; }
+  // A Riot account used for the first time signs up right away, so both cases log in here.
+  else if (a === "riotDone") { loggedIn = true; popupOpen = false; firstRunOpen = false; loginState = "form"; }
   else if (a === "riotCancel") loginState = "form";
-  else if (a === "linkExisting") linkExisting = true;
-  else if (a.startsWith("tab:")) linkTab = a.slice(4);
   else if (a === "idLogin") {
     if (loginState === "error") { loggedIn = true; popupOpen = false; firstRunOpen = false; loginState = "form"; }
     else loginState = "error";
@@ -573,7 +535,7 @@ function choose(key, v, focus) {
   state[key] = v;
   // show the login state where the choice takes effect
   if (!firstRunOpen) popupOpen = true;
-  loginState = key === "wait" ? "riotWaiting" : key === "link" ? "riotLink" : "error";
+  loginState = "riotWaiting";
   render();
   if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
 }
@@ -587,7 +549,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 로그인 상태 시안 선택 결과 (1차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 로그인 상태 시안 선택 결과 (2차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
