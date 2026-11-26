@@ -48,6 +48,8 @@ type SummonerExtraVO struct {
 type PerkVO struct {
 	PrimaryPerkStyle int `json:"primaryPerkStyle"`
 	SubPerkStyle     int `json:"subPerkStyle"`
+	// KeystonePerk is the keystone rune of the primary tree (0 when unknown).
+	KeystonePerk int `json:"keystonePerk"`
 }
 
 type TeammateVO struct {

@@ -58,7 +58,7 @@ func SummonerMasteryMixer(d models.MasteryDAO) SummonerMasteryVO {
 	}
 }
 
-func SummonerMatchSummaryTeamMateMixer(e mixed.MatchParticipantExtraMXDAO, summonerRankVO *SummonerRankVO, primaryPerkStyle, subPerkStyle int) TeammateVO {
+func SummonerMatchSummaryTeamMateMixer(e mixed.MatchParticipantExtraMXDAO, summonerRankVO *SummonerRankVO, perkVO PerkVO) TeammateVO {
 	return TeammateVO{
 		MatchId:                        e.MatchId,
 		DataVersion:                    e.DataVersion,
@@ -182,10 +182,7 @@ func SummonerMatchSummaryTeamMateMixer(e mixed.MatchParticipantExtraMXDAO, summo
 		WardsPlaced:                    e.WardsPlaced,
 		GGScore:                        e.GetScore(),
 		SummonerRank:                   summonerRankVO,
-		PerkVO: PerkVO{
-			PrimaryPerkStyle: primaryPerkStyle,
-			SubPerkStyle:     subPerkStyle,
-		},
+		PerkVO:                         perkVO,
 	}
 }
 

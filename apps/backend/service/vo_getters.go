@@ -188,21 +188,12 @@ func getSummonerMatchSummaryVOs(puuid string, matchDAOs []models.MatchDAO) ([]Ma
 				validRankers++
 			}
 
-			perks, err := models.GetMatchParticipantPerkStyleDAOs(db.Root, matchExtraDAO.MatchParticipantId)
+			perkSelections, err := models.GetMatchParticipantPerkSelections(db.Root, matchExtraDAO.MatchParticipantId)
 			if err != nil {
 				log.Warn(err)
 				reject <- err
 			}
-			primaryPerkStyle := 0
-			subPerkStyle := 0
-			for _, perk := range perks {
-				if perk.Description == types.PerkStyleDescriptionTypePrimary {
-					primaryPerkStyle = perk.Style
-				} else if perk.Description == types.PerkStyleDescriptionTypeSub {
-					subPerkStyle = perk.Style
-				}
-			}
-			teamMate := SummonerMatchSummaryTeamMateMixer(matchExtraDAO, summonerRankVO, primaryPerkStyle, subPerkStyle)
+			teamMate := SummonerMatchSummaryTeamMateMixer(matchExtraDAO, summonerRankVO, participantPerkVO(perkSelections, PerkStyles))
 			if matchExtraDAO.TeamId == 100 {
 				team1Participants = append(team1Participants, teamMate)
 			} else {
