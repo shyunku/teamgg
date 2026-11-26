@@ -6,6 +6,7 @@ This monorepo contains the team.gg League of Legends match history, custom-game 
 
 ```text
 apps/frontend/             Svelte web client
+apps/desktop/              Electron + React desktop app (League Client integration)
 apps/backend/              Go API server
 apps/lol-replay-analyzer/  Node.js/TypeScript ROFL analysis server
 apps/admin/                Go administrator operations API

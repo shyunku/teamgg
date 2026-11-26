@@ -1,0 +1,38 @@
+:root {
+  color-scheme: dark;
+  --color-bg-base: #050816;
+  --color-text-primary: #f0f3ff;
+  --color-text-muted: #707b99;
+  --color-accent-light: #c4b5fd;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  font-family: "Malgun Gothic", system-ui, sans-serif;
+}
+
+.placeholder {
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.placeholder h1 {
+  margin: 0;
+  color: var(--color-accent-light);
+}
+
+.placeholder .meta {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
