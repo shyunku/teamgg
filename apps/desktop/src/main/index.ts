@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import windowIconPath from "../../resources/icon.png?asset";
 import { IpcChannel, type AppInfo, type WindowState } from "../shared/ipc";
+import { TeamggHttp } from "./api/http";
 import { TeamggApi } from "./auth/api";
 import { DemoAuthApi, demoCredentials } from "./auth/demo";
 import { setupAuthIpc } from "./auth/ipc";
@@ -13,6 +14,11 @@ import { createChampSelectWatcher } from "./champSelect";
 import { DemoLcuConnector } from "./lcu/demo";
 import { setupLcu } from "./lcu/ipc";
 import { SettingsStore } from "./settings";
+import { TeamggSummonerApi } from "./summoner/api";
+import { DemoSummonerApi } from "./summoner/demo";
+import { setupSummonerIpc } from "./summoner/ipc";
+import { LastAccountStore } from "./summoner/lastAccount";
+import { SummonerService } from "./summoner/service";
 import { createTray } from "./tray";
 
 const currentDir = fileURLToPath(new URL(".", import.meta.url));
@@ -201,8 +207,20 @@ async function capturePages(window: BrowserWindow, dir: string): Promise<void> {
   await click(".skip-login");
   for (const page of pages) {
     await click(`[data-page="${page}"]`);
-    await capture(page);
+    // The home screen loads profile data and Data Dragon lists first.
+    await capture(page, page === "home" ? 3000 : 600);
   }
+  // Home: search suggestions, a searched summoner, then my profile right after a refresh.
+  await click('[data-page="home"]');
+  await run(`document.querySelector(".search input")?.focus()`);
+  await fill(".search input", "소금");
+  await capture("home-search", 1200);
+  await run(`document.querySelector(".suggest .it")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }))`);
+  await capture("home-searched", 1500);
+  await click(".backbtn");
+  await wait(600);
+  await click(".renew");
+  await capture("home-renewed", 1500);
   // Later logins use the popup; signing in shows the account in the title bar.
   await click('[data-page="home"]');
   await click(".login-btn");
@@ -273,6 +291,18 @@ if (!app.requestSingleInstanceLock()) {
     });
     setupAuthIpc(auth, () => mainWindow, assertTrustedSender);
     void auth.restore();
+    const fetchJson = async (url: string) => {
+      const response = await net.fetch(url, { signal: AbortSignal.timeout(15_000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      return response.json();
+    };
+    const summoners = new SummonerService(
+      // Captures use synthetic profiles and never reach the server.
+      isSmokeTest && captureDir ? new DemoSummonerApi() : new TeamggSummonerApi(new TeamggHttp((url, init) => net.fetch(url, init))),
+      fetchJson,
+    );
+    const lastAccount = new LastAccountStore(isSmokeTest ? null : join(app.getPath("userData"), "last-client-account.json"));
+    setupSummonerIpc(summoners, lastAccount, assertTrustedSender);
     const useDemo = Boolean(demoLcuPhase) || (isSmokeTest && Boolean(captureDir) && !app.isPackaged);
     const lcu = setupLcu(
       () => mainWindow,
@@ -280,6 +310,9 @@ if (!app.requestSingleInstanceLock()) {
       useDemo ? new DemoLcuConnector(demoLcuPhase && demoLcuPhase !== "1" ? demoLcuPhase : "None") : undefined,
     );
     // The smoke test window stays hidden, so it never comes forward.
+    lcu.on("summoner", (summoner) => {
+      if (summoner) lastAccount.remember({ gameName: summoner.gameName, tagLine: summoner.tagLine });
+    });
     if (!isSmokeTest) lcu.on("gameflow", createChampSelectWatcher(() => settings.get().showOnChampSelect, bringForwardWithoutFocus));
     mainWindow = createMainWindow();
     if (isSmokeTest) void runSmokeTest(mainWindow);

@@ -3,6 +3,7 @@
 
 import type { AuthState, LoginResult } from "./auth";
 import type { LcuChampSelectSession, LcuGameflowSession, LcuStatus, LcuSummoner } from "./lcu";
+import type { HomeResult, RiotId, SummonerSuggestion } from "./summoner";
 
 export const IpcChannel = {
   appGetInfo: "app:get-info",
@@ -18,6 +19,10 @@ export const IpcChannel = {
   authRiotReopen: "auth:riot-reopen",
   authRiotCancel: "auth:riot-cancel",
   authLogout: "auth:logout",
+  summonerGetHome: "summoner:get-home",
+  summonerRenew: "summoner:renew",
+  summonerSearch: "summoner:search",
+  summonerGetLastAccount: "summoner:get-last-account",
   lcuGetStatus: "lcu:get-status",
   lcuGetSummoner: "lcu:get-summoner",
   lcuGetGameflow: "lcu:get-gameflow",
@@ -87,6 +92,16 @@ export interface TeamggDesktopApi {
     riotReopen(): Promise<void>;
     riotCancel(): Promise<void>;
     logout(): Promise<void>;
+  };
+  /** Summoner profiles from the team.gg backend for the home screen. */
+  summoner: {
+    getHome(id: RiotId): Promise<HomeResult>;
+    /** Refreshes the summoner from Riot and resolves with the new profile. */
+    renew(puuid: string, id: RiotId): Promise<HomeResult>;
+    /** Up to 5 summoners stored on team.gg whose name matches. */
+    search(keyword: string): Promise<SummonerSuggestion[]>;
+    /** Riot ID of the last League Client account, shown while the client is closed. */
+    getLastAccount(): Promise<RiotId | null>;
   };
   /** League Client data. Getters reject while the client is not connected. */
   lcu: {

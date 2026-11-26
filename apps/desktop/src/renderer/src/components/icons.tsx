@@ -107,3 +107,12 @@ export function RiotMark({ size }: { size: number }) {
     </svg>
   );
 }
+
+export function RenewIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M20.5 12a8.5 8.5 0 1 1-2.5-6" />
+      <path d="M20.5 3.5v5h-5" />
+    </svg>
+  );
+}

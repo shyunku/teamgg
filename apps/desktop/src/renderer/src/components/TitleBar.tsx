@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import type { AuthState, AuthUser } from "../../../shared/auth";
 import type { LcuStatus } from "../../../shared/lcu";
+import type { RiotId } from "../../../shared/summoner";
 import appLogo from "../assets/app_logo.png";
 import { profileIconUrl } from "../ddragon";
 import { useWindowState } from "../hooks";
 import { openWeb } from "../web";
-import { CloseGlyph, GearIcon, MaximizeGlyph, MinimizeGlyph, RestoreGlyph, SearchIcon, UserIcon } from "./icons";
+import { CloseGlyph, GearIcon, MaximizeGlyph, MinimizeGlyph, RestoreGlyph, UserIcon } from "./icons";
+import SearchBox from "./SearchBox";
 
 const statusLabel: Record<LcuStatus["state"], string> = {
   connected: "클라이언트 연결됨",
@@ -22,6 +24,7 @@ interface TitleBarProps {
   minimal: boolean;
   onLogin: () => void;
   onOpenSettings: () => void;
+  onOpenSummoner: (id: RiotId) => void;
 }
 
 /** Signed-in account with its menu (my team.gg account on the web, settings, logout). */
@@ -79,7 +82,7 @@ function AccountMenu({ user, onOpenSettings }: { user: AuthUser; onOpenSettings:
 }
 
 /** App top bar merged with the window title bar: drag area, status, search, account and window buttons. */
-export default function TitleBar({ version, status, auth, minimal, onLogin, onOpenSettings }: TitleBarProps) {
+export default function TitleBar({ version, status, auth, minimal, onLogin, onOpenSettings, onOpenSummoner }: TitleBarProps) {
   const { maximized } = useWindowState();
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -110,19 +113,7 @@ export default function TitleBar({ version, status, auth, minimal, onLogin, onOp
         <div className="spacer" />
       ) : (
         <>
-          <label className="search">
-            <SearchIcon />
-            <input
-              ref={searchRef}
-              type="search"
-              placeholder="소환사#태그, 챔피언 검색"
-              spellCheck={false}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") event.currentTarget.blur();
-              }}
-            />
-            <kbd>Ctrl K</kbd>
-          </label>
+          <SearchBox inputRef={searchRef} onOpen={onOpenSummoner} />
           <div className="tb-right">
             {auth.status === "signedIn" && <AccountMenu user={auth.user} onOpenSettings={onOpenSettings} />}
             {auth.status === "signedOut" && (

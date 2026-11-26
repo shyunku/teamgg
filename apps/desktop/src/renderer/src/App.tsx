@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { FirstRunLogin, LoginPopup } from "./components/Login";
 import MenuBar, { type PageId } from "./components/MenuBar";
 import TitleBar from "./components/TitleBar";
+import type { RiotId } from "../../shared/summoner";
 import { useAppInfo, useAuth, useLcu, useSettings } from "./hooks";
 import HomePage from "./pages/HomePage";
 import LivePage from "./pages/LivePage";
@@ -15,6 +16,8 @@ export default function App() {
   const [settings, updateSettings] = useSettings();
   const [page, setPage] = useState<PageId>("home");
   const [loginOpen, setLoginOpen] = useState(false);
+  // A summoner opened from the search box; the home tab goes back to my profile.
+  const [searched, setSearched] = useState<RiotId | null>(null);
   const signedIn = auth.status === "signedIn";
 
   // Signing in ends the first launch for good and closes the login popup.
@@ -38,12 +41,23 @@ export default function App() {
         minimal={firstRun}
         onLogin={() => setLoginOpen(true)}
         onOpenSettings={() => setPage("settings")}
+        onOpenSummoner={(id) => {
+          setSearched(id);
+          setPage("home");
+        }}
       />
       {ready && (
         <>
-          <MenuBar page={page} connected={lcu.status.state === "connected"} onSelect={setPage} />
+          <MenuBar
+            page={page}
+            connected={lcu.status.state === "connected"}
+            onSelect={(next) => {
+              if (next === "home") setSearched(null);
+              setPage(next);
+            }}
+          />
           <main className="page">
-            {page === "home" && <HomePage status={lcu.status} summoner={lcu.summoner} />}
+            {page === "home" && <HomePage status={lcu.status} summoner={lcu.summoner} searched={searched} onBackToMe={() => setSearched(null)} />}
             {page === "live" && <LivePage status={lcu.status} gameflow={lcu.gameflow} />}
             {page === "custom" && <PendingPage title="내전" description="내가 만든 내전 구성" />}
             {page === "stats" && <PendingPage title="챔피언 통계" description="라인·티어별 챔피언 승률·픽률·밴률" />}

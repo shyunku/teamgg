@@ -32,6 +32,12 @@ const api: TeamggDesktopApi = {
     riotCancel: () => ipcRenderer.invoke(IpcChannel.authRiotCancel),
     logout: () => ipcRenderer.invoke(IpcChannel.authLogout),
   },
+  summoner: {
+    getHome: (id) => ipcRenderer.invoke(IpcChannel.summonerGetHome, { gameName: id.gameName, tagLine: id.tagLine }),
+    renew: (puuid, id) => ipcRenderer.invoke(IpcChannel.summonerRenew, { puuid, gameName: id.gameName, tagLine: id.tagLine }),
+    search: (keyword) => ipcRenderer.invoke(IpcChannel.summonerSearch, keyword),
+    getLastAccount: () => ipcRenderer.invoke(IpcChannel.summonerGetLastAccount),
+  },
   lcu: {
     getStatus: () => ipcRenderer.invoke(IpcChannel.lcuGetStatus),
     getSummoner: () => ipcRenderer.invoke(IpcChannel.lcuGetSummoner),

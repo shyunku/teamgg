@@ -11,7 +11,7 @@ Electron desktop app for team.gg. It connects to the running League of Legends c
 ## Layout
 
 ```text
-src/main/       Electron main process: window, IPC handlers, team.gg login, League Client connection
+src/main/       Electron main process: window, IPC handlers, team.gg login, summoner data, League Client connection
 src/preload/    Exposes the typed window.teamgg API through contextBridge
 src/shared/     IPC channel names and types shared by main, preload and renderer
 src/renderer/   React UI
@@ -36,6 +36,16 @@ resources/      Window and tray icons used by the main process
 - Tokens never reach the renderer, which only learns who is signed in. The login is saved as `login.bin` in the app data folder, encrypted with the OS (`safeStorage`, DPAPI on Windows); without OS encryption it is kept in memory only.
 - The access token is refreshed before it expires or when the server answers 401, one refresh at a time (the server rotates refresh tokens). A refused refresh signs the app out. Offline starts keep the saved login.
 - Logout ends this session on the server and deletes the saved login.
+
+## Home (summoner profile)
+
+`src/main/summoner/` loads summoner profiles from the team.gg backend for the home screen, the same data as the web's 전적 page (`/v1/summoner`, `/v1/matches`, `/v1/renewSummoner`, `/v1/quickSearch`). The backend only allows the web origin for browser calls, so these requests are made by the main process too.
+
+- Home shows the League Client account; while the client is closed it shows the last client account (remembered as `last-client-account.json` in the app data folder).
+- The title bar search opens another summoner (`name#tag`, tag KR1 when left out) and suggests up to 5 summoners stored on team.gg while typing. The home tab or "내 프로필로 돌아가기" returns to my profile.
+- The recent summary, champion records, teammates (players on the same team in two or more of the recent games) and match badges are computed from the recent games in `mapper.ts`, as the web does in the browser.
+- Images come from Data Dragon (the only image host the page allows). The main process loads the champion, summoner spell and rune lists of the backend's Data Dragon version and sends finished image URLs. Rank emblems and position icons are bundled from the web app.
+- Refreshing (전적 갱신) is allowed 2 minutes after the last refresh, like the web.
 
 ## Security defaults
 
@@ -62,7 +72,7 @@ $env:TEAMGG_DESKTOP_SMOKE = "1"; pnpm exec electron .
 
 Smoke tests keep settings and the login in memory, so they never read or change the user's saved settings or login.
 
-With `TEAMGG_DESKTOP_CAPTURE=<folder>` the smoke test also walks through the login screens (first launch, waiting for Riot, wrong password, popup, signed-in account menu) and every page, saving a PNG of each. Capturing uses synthetic League Client data and a synthetic team.gg account that never reaches the server, so screenshots never show a real account.
+With `TEAMGG_DESKTOP_CAPTURE=<folder>` the smoke test also walks through the login screens (first launch, waiting for Riot, wrong password, popup, signed-in account menu) and every page, saving a PNG of each. Capturing uses synthetic League Client data, a synthetic team.gg account and synthetic summoner profiles that never reach the team.gg server, so screenshots never show a real account. It also captures the home search suggestions, a searched summoner and the profile right after a refresh.
 
 `TEAMGG_DESKTOP_DEMO_LCU` (unpackaged builds only) replaces the League Client with synthetic data: `1` for a connected idle client, a gameflow phase such as `ChampSelect`, or `offline` for a client that is not running.
 
