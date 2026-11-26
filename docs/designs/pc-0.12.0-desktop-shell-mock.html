@@ -11,8 +11,7 @@
     --bg-base: #050816; --bg-deep: #030713; --bg-elevated: #080d20; --surface: #0c1428; --surface-raised: #111b33;
     --surface-hover: #182440; --border: #202d49; --border-strong: #334260; --text: #f0f3ff; --text-2: #adb6d1;
     --text-3: #707b99; --accent: #8b5cf6; --accent-light: #c4b5fd; --accent-soft: rgba(139,92,246,.18);
-    --win: #4f8cff; --win-soft: rgba(79,140,255,.14); --loss: #ff5d6c; --loss-soft: rgba(255,93,108,.12);
-    --success: #43d17a; --warning: #ffbe33;
+    --win: #4f8cff; --loss: #ff5d6c; --success: #43d17a;
     --nav-dash: #3cc8e8; --cand-dash: #ffbe33; --new-mark: #43d17a;
   }
   * { box-sizing: border-box; }
@@ -30,7 +29,7 @@
   .tiny { border-radius: 4px; background: var(--surface-raised) center/cover; flex: none; }
 
   /* row 1: title bar */
-  .titlebar { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding-left: 14px; }
+  .titlebar { height: 44px; flex: none; display: flex; align-items: center; gap: 12px; padding-left: 14px; position: relative; z-index: 9; }
   .brand { display: flex; align-items: center; gap: 8px; }
   .brand img { height: 15px; width: auto; }
   .brand small { font-size: 11px; color: var(--text-3); }
@@ -63,6 +62,7 @@
   .tab:hover { color: var(--text); }
   .tab.on { color: var(--text); }
   .tab.on::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+  .tab.live-tab { letter-spacing: .6px; }
   .tab .live { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
 
   .page { flex: 1; overflow: auto; }
@@ -113,16 +113,17 @@
   .summary .pos i { display: block; width: 16px; margin: 0 auto 3px; background: var(--accent); border-radius: 3px; }
   .summary .pos img { width: 18px; height: 18px; margin: 3px auto 0; opacity: .85; }
 
-  /* match cards */
-  .m { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); margin-top: 10px; position: relative; overflow: hidden; }
+  /* match cards (win/loss tint) */
+  .m { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); margin-top: 10px; position: relative; overflow: hidden; min-height: 108px; }
   .m.win { background: linear-gradient(100deg, rgba(79,140,255,.20), rgba(12,20,40,.82) 55%); border-color: rgba(79,140,255,.32); }
   .m.loss { background: linear-gradient(100deg, rgba(255,93,108,.17), rgba(12,20,40,.82) 55%); border-color: rgba(255,93,108,.28); }
+  .m > * { position: relative; z-index: 1; }
   .m .champ { width: 54px; height: 54px; border-radius: 12px; }
   .m.win .champ { box-shadow: 0 0 0 2px rgba(79,140,255,.7); } .m.loss .champ { box-shadow: 0 0 0 2px rgba(255,93,108,.6); }
   .m .res { width: 108px; flex: none; }
   .m .res b { font-size: 15px; } .m.win .res b { color: var(--win); } .m.loss .res b { color: var(--loss); }
   .m .res div { font-size: 11px; color: var(--text-3); margin-top: 3px; }
-  .m .kda { width: 118px; flex: none; }
+  .m .kda { width: 112px; flex: none; }
   .m .kda b { font-size: 15px; } .m .kda div { font-size: 11px; color: var(--text-3); margin-top: 3px; }
   .m .st { width: 92px; flex: none; font-size: 12px; color: var(--text-2); } .m .st div + div { margin-top: 3px; color: var(--text-3); font-size: 11px; }
   .m .build { display: grid; grid-template-columns: 22px 22px 8px repeat(3, 26px) 26px; grid-template-rows: 26px 26px; gap: 3px; align-items: center; }
@@ -133,22 +134,20 @@
   .tag { font-size: 10px; padding: 2px 7px; border-radius: 10px; background: rgba(255,255,255,.07); color: var(--text-2); border: 1px solid rgba(255,255,255,.08); }
   .tag.mvp { background: rgba(255,190,51,.16); color: #ffd27a; border-color: rgba(255,190,51,.35); }
   .tag.ace { background: var(--accent-soft); color: var(--accent-light); border-color: rgba(139,92,246,.35); }
-  .m .players { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 11px; color: var(--text-3); width: 184px; flex: none; }
+  .m .players { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; font-size: 11px; color: var(--text-3); width: 176px; flex: none; }
   .m .players div { display: flex; align-items: center; gap: 4px; white-space: nowrap; overflow: hidden; }
   .m .players .tiny { width: 15px; height: 15px; border-radius: 3px; }
   .m .players .me { color: var(--text); }
-  /* legacy compact card (web style) */
-  .ml { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-left: 5px solid var(--win); border-radius: 6px; margin-top: 8px; font-size: 12px; }
-  .ml.loss { border-left-color: var(--loss); }
-  .ml .sq { width: 40px; height: 40px; }
-  .ml .c1 { width: 140px; color: var(--text-3); } .ml .c1 b { display: block; color: var(--text); font-size: 13px; }
-  .ml .c2 { width: 110px; } .ml .c3 { color: var(--text-3); width: 140px; }
-  .ml .its { display: flex; gap: 2px; } .ml .its .sq { width: 22px; height: 22px; border-radius: 3px; }
-
-  /* search home (legacy) */
-  .search-home { height: 100%; display: grid; place-items: center; text-align: center; }
-  .search-home img { width: 260px; margin: 0 auto 26px; }
-  .search-home .big { width: 620px; height: 52px; border-radius: 26px; background: var(--surface); border: 1px solid var(--border-strong); display: flex; align-items: center; padding: 0 22px; color: var(--text-3); font-size: 15px; }
+  /* champion art behind the left of the card */
+  .m.art { padding-left: 128px; }
+  .m.art .champ { display: none; }
+  .m .art-bg { position: absolute; z-index: 0; left: 0; top: 0; bottom: 0; width: 210px; background-repeat: no-repeat; background-size: 210px auto; background-position: 0 28%;
+    -webkit-mask-image: linear-gradient(90deg, #000 30%, transparent 100%); mask-image: linear-gradient(90deg, #000 30%, transparent 100%); }
+  .m .art-bg::after { content: ""; position: absolute; inset: 0; }
+  .m.win .art-bg::after { background: linear-gradient(90deg, rgba(79,140,255,.10), rgba(79,140,255,.28)); }
+  .m.loss .art-bg::after { background: linear-gradient(90deg, rgba(255,93,108,.08), rgba(255,93,108,.24)); }
+  .m.art .res b, .m.art .res div { text-shadow: 0 1px 4px rgba(0,0,0,.9); }
+  .m.art .res div { color: var(--text-2); }
 
   /* other pages */
   .phases { display: flex; gap: 6px; margin: 14px 0; }
@@ -172,36 +171,43 @@
   .sw { width: 36px; height: 20px; border-radius: 10px; background: var(--accent); position: relative; flex: none; }
   .sw::after { content: ""; position: absolute; right: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
 
-  /* login */
-  .overlay { position: absolute; inset: 44px 0 0 0; background: rgba(3,7,19,.62); backdrop-filter: blur(6px); display: grid; place-items: center; z-index: 8; }
-  .lcard { width: 420px; background: linear-gradient(180deg, rgba(17,27,51,.98), rgba(12,20,40,.98)); border: 1px solid var(--border-strong); border-radius: 16px; padding: 28px; box-shadow: 0 30px 80px rgba(0,0,0,.55); position: relative; }
-  .lcard .x { position: absolute; right: 14px; top: 12px; color: var(--text-3); font-size: 16px; }
-  .lcard .lt { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; }
-  .lcard .lt img { height: 20px; width: auto; }
-  .lcard .ls { font-size: 12px; color: var(--text-3); margin: 6px 0 18px; line-height: 1.6; }
-  .riot { width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #e84057, #d13639); color: #fff; font-size: 14px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  /* login: full-window art fading out to the right */
+  .login { position: absolute; inset: 0; z-index: 8;
+    background:
+      linear-gradient(180deg, rgba(5,8,22,.75) 0, rgba(5,8,22,0) 110px),
+      linear-gradient(0deg, rgba(5,8,22,.92) 0, rgba(5,8,22,0) 42%),
+      linear-gradient(90deg, rgba(5,8,22,0) 0%, rgba(5,8,22,.2) 30%, rgba(5,8,22,.78) 56%, #050816 72%),
+      url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Sylas_0.jpg") -380px 0 / auto 100% no-repeat,
+      #050816; }
+  .lform { position: absolute; right: 120px; top: 50%; transform: translateY(-50%); width: 400px; }
+  .lt { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 700; }
+  .lt img { height: 22px; width: auto; }
+  .ls { font-size: 12px; color: var(--text-3); margin: 8px 0 22px; line-height: 1.6; }
+  .riot { width: 100%; height: 46px; border: 0; border-radius: 10px; background: linear-gradient(90deg, #e84057, #d13639); color: #fff; font-size: 14px; font-weight: 700; }
   .sep { display: flex; align-items: center; gap: 10px; color: var(--text-3); font-size: 11px; margin: 18px 0 14px; }
   .sep::before, .sep::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
-  .inp { height: 42px; border-radius: 10px; background: var(--bg-deep); border: 1px solid var(--border-strong); display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--text-3); margin-top: 8px; }
+  .inp { height: 42px; border-radius: 10px; background: rgba(3,7,19,.8); border: 1px solid var(--border-strong); display: flex; align-items: center; padding: 0 12px; font-size: 13px; color: var(--text-3); margin-top: 8px; }
   .inp.focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); color: var(--text); }
-  .lfoot { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3); margin-top: 14px; }
-  .lfoot b { color: var(--accent-light); font-weight: 400; }
   .lbtn { width: 100%; height: 42px; border: 0; border-radius: 10px; background: var(--accent); color: #fff; font-size: 14px; margin-top: 14px; }
-  .login-page { position: absolute; inset: 44px 0 0 0; display: grid; place-items: center; z-index: 8; background: var(--bg-base); }
-  .split { position: absolute; inset: 44px 0 0 0; z-index: 8; display: grid; grid-template-columns: 1fr 520px; background: var(--bg-base); }
-  .split .art { background: linear-gradient(90deg, rgba(5,8,22,.1), rgba(5,8,22,.95)), url("https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Sylas_0.jpg") center/cover; display: flex; align-items: flex-end; padding: 48px; }
-  .split .art div { font-size: 28px; font-weight: 700; line-height: 1.4; text-shadow: 0 4px 20px rgba(0,0,0,.6); }
-  .split .art small { display: block; font-size: 14px; font-weight: 400; color: var(--text-2); margin-top: 8px; }
-  .split .side { display: grid; place-items: center; }
-  .split .lcard { box-shadow: none; border-color: transparent; background: transparent; }
+  .lfoot { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--text-3); margin-top: 16px; }
+  .lfoot b { color: var(--accent-light); font-weight: 400; }
+  .skip { color: var(--text); padding: 4px 2px; }
+  .skip:hover { color: var(--accent-light); }
+  .lcopy { position: absolute; left: 64px; bottom: 56px; width: 520px; min-height: 120px; display: flex; flex-direction: column; justify-content: flex-end; }
+  .lcopy h2 { margin: 0; font-size: 30px; line-height: 1.35; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+  .lcopy p { margin: 10px 0 0; font-size: 14px; color: var(--text-2); text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .lcopy ul { list-style: none; margin: 0; padding: 0; }
+  .lcopy li { display: flex; align-items: center; gap: 12px; font-size: 15px; padding: 7px 0; text-shadow: 0 2px 10px rgba(0,0,0,.7); }
+  .lcopy li i { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: rgba(139,92,246,.22); border: 1px solid rgba(139,92,246,.45); color: var(--accent-light); flex: none; }
 
   /* ---------- mock helpers ---------- */
   .hidden { display: none !important; }
   body.shift [data-nav] { outline: 2px dashed var(--nav-dash); outline-offset: 2px; cursor: pointer; }
   body.shift [data-dec] { outline: 2px dashed var(--cand-dash); outline-offset: -2px; cursor: help; }
+  body.shift [data-nav][data-dec] { outline-color: var(--cand-dash); box-shadow: 0 0 0 4px rgba(60,200,232,.55); }
   body.show-new .is-new { box-shadow: 0 0 0 2px var(--new-mark) !important; position: relative; }
   body.show-new .is-new::after { content: "NEW"; position: absolute; top: -8px; right: 6px; background: var(--new-mark); color: #04140b; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; z-index: 3; }
-  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 310px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
+  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 320px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
   .tip .tt { color: var(--cand-dash); font-weight: 700; margin: 2px 4px 6px; }
   .tip .op { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
   .tip .op:hover { background: var(--surface-hover); }
@@ -242,7 +248,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>(메뉴·상태·로그인·톱니)은 Shift+클릭으로 화면을 바꿉니다.</div>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>(메뉴·상태·로그인·톱니·로그인 없이 사용)은 Shift+클릭으로 화면을 바꿉니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -252,58 +258,48 @@
 
 <script>
 const DD = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img";
+const DDART = "https://ddragon.leagueoflegends.com/cdn/img/champion";
 const PERK = "https://ddragon.leagueoflegends.com/cdn/img/perk-images";
 const IMG = "../../apps/frontend/public/img";
 const champ = (k) => `${DD}/champion/${k}.png`;
 const item = (i) => `${DD}/item/${i}.png`;
 const spell = (s) => `${DD}/spell/Summoner${s}.png`;
 
-// Round 2: only what is still open. cur = 이전 데스크톱 0.11.1(웹 화면 재사용)의 모습.
+// Round 3: menu, first screen, top search, login layout and tinted cards are settled.
 const DECISIONS = [
-  { key: "menu", title: "메뉴 구성", options: [
-    { v: "legacy", name: "웹과 같은 메뉴", desc: "전적 · 통계 · 커뮤니티 · 내전 팀 구성 · 인게임", cur: true },
-    { v: "desk", name: "홈 · 라이브 게임 · 내전 · 챔피언 통계", desc: "데스크톱에서 자주 쓰는 것만. 커뮤니티는 빼고 설정은 오른쪽 위 톱니로", rec: true },
-    { v: "minimal", name: "라이브 게임 · 내 전적", desc: "클라이언트 연동과 내 기록 두 개만" },
+  { key: "loginWhen", title: "로그인 화면이 뜨는 때", options: [
+    { v: "button", name: "로그인 버튼을 누를 때만", desc: "앱은 바로 내 프로필로 시작. '로그인 없이 사용'은 로그인 화면을 닫는 역할 (1차에서 고른 '로그인 없이 시작')", cur: true },
+    { v: "firstRun", name: "처음 실행할 때 한 번", desc: "설치 후 첫 실행에만 로그인 화면부터 뜸. '로그인 없이 사용'을 누르면 다음부터는 바로 내 프로필로 시작", rec: true },
+    { v: "always", name: "로그인 전엔 켤 때마다", desc: "로그인하지 않은 동안은 앱을 켤 때마다 로그인 화면부터 뜸" },
   ]},
-  { key: "home", title: "앱을 열면 보이는 화면", options: [
-    { v: "search", name: "소환사 검색", desc: "웹 첫 화면처럼 큰 검색창", cur: true },
-    { v: "profile", name: "내 프로필", desc: "클라이언트에 로그인한 소환사의 랭크·최근 게임·챔피언 성적. 로그인 없이도 보임", rec: true },
-    { v: "live", name: "라이브 게임", desc: "클라이언트 상태와 게임 단계 화면" },
+  { key: "copy", title: "로그인 화면 왼쪽 아래 문구", options: [
+    { v: "none", name: "문구 없음", desc: "일러스트만 보임", cur: true },
+    { v: "line", name: "제목 한 줄 + 설명", desc: "'내전 구성부터 챔피언 선택까지' + 클라이언트를 켜 두면 알아서 연결된다는 한 줄", rec: true },
+    { v: "features", name: "기능 세 줄", desc: "사설 로비 → 내전 팀, 챔피언 선택 추천, 게임 중 상대 정보를 아이콘과 함께" },
   ]},
-  { key: "search", title: "상단 검색창", options: [
-    { v: "none", name: "기능 없음", desc: "상단 바에 검색 없음. 검색은 첫 화면에서만", cur: true },
-    { v: "bar", name: "상단 바 가운데 검색창", desc: "어느 화면에서든 소환사#태그·챔피언 검색, Ctrl+K", rec: true },
-  ]},
-  { key: "login", title: "로그인 창 형태", options: [
-    { v: "page", name: "화면 가운데 카드", desc: "웹 로그인처럼 로그인 화면으로 넘어감", cur: true },
-    { v: "modal", name: "보던 화면 위에 뜨는 창", desc: "화면을 흐리게 덮고 가운데에 뜸. 닫으면 보던 화면 그대로", rec: true },
-    { v: "split", name: "왼쪽 일러스트 + 오른쪽 폼", desc: "전체 화면 로그인. 챔피언 일러스트를 크게" },
-  ]},
-  { key: "card", title: "최근 게임 카드", options: [
-    { v: "legacy", name: "웹 전적 카드", desc: "왼쪽 색 띠로 승패, 한 줄 정보", cur: true },
-    { v: "tinted", name: "승패 색으로 물든 카드", desc: "카드 전체에 승리 파랑·패배 빨강 그라데이션, KDA·CS 크게, 함께한 10명", rec: true },
+  { key: "cardArt", title: "게임 카드 챔피언 표시", options: [
+    { v: "box", name: "네모 챔피언 아이콘", desc: "2차 시안처럼 카드 왼쪽에 테두리 있는 챔피언 아이콘", cur: true },
+    { v: "art", name: "왼쪽 배경 일러스트", desc: "챔피언 일러스트를 카드 왼쪽 배경에 깔고 오른쪽으로 옅어지게. 아이콘 칸은 없앰", rec: true },
   ]},
 ];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
-let page = null;            // current menu page id
+let page = "home";
 let connected = true;
 let loggedIn = false;
 let loginOpen = false;
 
 const me = { name: "푸른새벽", tag: "KR1", icon: 29, level: 312 };
-const MENUS = {
-  legacy: [["history", "전적"], ["stats", "통계"], ["community", "커뮤니티"], ["custom", "내전 팀 구성"], ["live", "인게임"]],
-  desk: [["home", "홈"], ["live", "라이브 게임"], ["custom", "내전"], ["stats", "챔피언 통계"]],
-  minimal: [["live", "라이브 게임"], ["home", "내 전적"]],
-};
-const homePageFor = () => state.home === "live" ? "live" : state.home === "search" ? "searchHome" : "home";
+const MENU = [["home", "홈"], ["live", "LIVE"], ["custom", "내전"], ["stats", "챔피언 통계"]];
 
 // ---------- icons ----------
 const svgSearch = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="M11 11l3.5 3.5"/></svg>`;
 const svgGear = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
 const svgUser = `<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5.5" r="3"/><path d="M2.5 14.5c.8-3 3-4.5 5.5-4.5s4.7 1.5 5.5 4.5"/></svg>`;
+const svgTeam = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="5.5" cy="5" r="2.3"/><circle cx="11" cy="5.5" r="2"/><path d="M1.5 13.5c.6-2.4 2-3.6 4-3.6s3.4 1.2 4 3.6M10 9.8c1.9 0 3.3 1 3.9 3.2"/></svg>`;
+const svgStar = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z"/></svg>`;
+const svgEye = `<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.2 8s2.5-4.6 6.8-4.6S14.8 8 14.8 8s-2.5 4.6-6.8 4.6S1.2 8 1.2 8z"/><circle cx="8" cy="8" r="2.1"/></svg>`;
 // Windows 11 caption glyphs (1px strokes on a 10px grid)
 const capMin = `<svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" stroke-width="1"/></svg>`;
 const capMax = `<svg width="10" height="10" viewBox="0 0 10 10"><rect x=".5" y=".5" width="9" height="9" rx="1.2" fill="none" stroke="currentColor" stroke-width="1"/></svg>`;
@@ -320,27 +316,26 @@ const matches = [
 const tmates = [["Aatrox", "강철나비"], ["Viego", "밤하늘별"], [null, "푸른새벽"], ["Jinx", "소금빵"], ["Thresh", "초록바람"], ["Renekton", "하얀고래"], ["LeeSin", "새벽세시"], ["Ahri", "달빛여우"], ["Caitlyn", "노을빛"], ["Nautilus", "둥근돌"]];
 
 // ---------- pieces ----------
-function titleBar() {
+function titleBar(onLogin) {
   const status = `<div class="status-pill" data-nav="toggle"><span class="dot ${connected ? "on" : "off"}"></span>${connected ? "클라이언트 연결됨" : "클라이언트 찾는 중"}</div>`;
-  const search = state.search === "bar"
-    ? `<div class="search is-new" data-dec="search">${svgSearch}<span>소환사#태그, 챔피언 검색</span><kbd>Ctrl K</kbd></div>`
-    : `<div class="spacer" data-dec="search" style="align-self:stretch;width:440px;margin:0 auto"></div>`;
   const account = loggedIn
     ? `<div class="account"><div class="round" style="width:24px;height:24px;background-image:url(${DD}/profileicon/${me.icon}.png)"></div>${me.name} ▾<div class="menu"><div>내 team.gg 계정</div><div>설정</div><div data-nav="logout">로그아웃</div></div></div>`
-    : `<button class="login-btn" data-nav="openLogin" data-dec="login">${svgUser}로그인</button>`;
-  return `<div class="titlebar"><div class="brand"><img src="${IMG}/common/app_logo.png" alt="team.gg"><small>0.12.0</small></div>${status}${search}
-    <div class="tb-right">${account}<div class="icon-btn" data-nav="settings" title="설정">${svgGear}</div></div>
+    : `<button class="login-btn" data-nav="openLogin">${svgUser}로그인</button>`;
+  // The login screen keeps only the brand, status and window buttons on top of the art.
+  const middle = onLogin ? `<div class="spacer"></div>` : `<div class="search is-new">${svgSearch}<span>소환사#태그, 챔피언 검색</span><kbd>Ctrl K</kbd></div>`;
+  const right = onLogin ? "" : `<div class="tb-right">${account}<div class="icon-btn" data-nav="settings" title="설정">${svgGear}</div></div>`;
+  return `<div class="titlebar"><div class="brand"><img src="${IMG}/common/app_logo.png" alt="team.gg"><small>0.12.0</small></div>${status}${middle}${right}
     <div class="caption"><span title="최소화">${capMin}</span><span title="최대화">${capMax}</span><span class="close" title="트레이로 숨기기">${capClose}</span></div></div>`;
 }
 
 function menuBar() {
-  const items = MENUS[state.menu];
-  return `<div class="menubar" data-dec="menu">${items.map(([id, label]) => `<div class="tab${page === id || (page === "searchHome" && id === "history") ? " on" : ""}" data-nav="go:${id}">${label}${id === "live" && connected ? '<span class="live"></span>' : ""}</div>`).join("")}</div>`;
+  return `<div class="menubar">${MENU.map(([id, label]) => `<div class="tab${page === id ? " on" : ""}${id === "live" ? " live-tab" : ""}" data-nav="go:${id}">${label}${id === "live" && connected ? '<span class="live"></span>' : ""}</div>`).join("")}</div>`;
 }
 
 function profileHeader() {
+  const pill = connected ? '<span class="pill acc is-new">클라이언트 계정</span>' : '<span class="pill is-new">마지막 연결 계정 · 클라이언트 꺼짐</span>';
   return `<div class="prof"><div class="face"><div class="round" style="background-image:url(${DD}/profileicon/${me.icon}.png)"></div><div class="lv">${me.level}</div></div>
-    <div><h1>${me.name} <em>#${me.tag}</em></h1><div class="sub">${connected ? '<span class="pill acc is-new">클라이언트 계정</span>' : '<span class="pill is-new">마지막 연결 계정 · 클라이언트 꺼짐</span>'}<span class="pill">에메랄드 2 · 솔로 랭크</span><span class="muted">마지막 갱신 3분 전</span></div></div>
+    <div><h1>${me.name} <em>#${me.tag}</em></h1><div class="sub">${pill}<span class="pill">에메랄드 2 · 솔로 랭크</span><span class="muted">마지막 갱신 3분 전</span></div></div>
     <div class="act"><button class="btn">웹에서 열기</button><button class="btn primary">전적 갱신</button></div></div>
     <div class="subtabs"><span class="on">개요</span><span>챔피언</span><span>숙련도</span><span>인게임</span></div>`;
 }
@@ -360,13 +355,12 @@ function leftColumn() {
 function matchCard(m) {
   const result = m.win ? "승리" : "패배";
   const kda = ((m.k + m.a) / Math.max(1, m.d)).toFixed(2);
-  if (state.card === "legacy") {
-    return `<div class="ml${m.win ? "" : " loss"}"><div class="sq" style="background-image:url(${champ(m.champ)})"></div><div class="c1"><b class="${m.win ? "hi" : "lo"}">${result}</b>${m.queue} · ${m.dur}</div><div class="c2"><b>${m.k} / ${m.d} / ${m.a}</b><div class="muted">${kda} KDA</div></div><div class="c3">CS ${m.cs} (${m.csm}) · 킬관여 ${m.kp}%</div><div class="its">${m.items.filter(Boolean).map(i => `<div class="sq" style="background-image:url(${item(i)})"></div>`).join("")}</div><div class="muted" style="margin-left:auto">${m.ago}</div></div>`;
-  }
-  const players = tmates.map((p, i) => `<div class="${p[0] ? "" : "me"}"><div class="tiny" style="background-image:url(${champ(p[0] ?? m.champ)})"></div>${p[1]}</div>`);
+  const art = state.cardArt === "art";
+  const players = tmates.map(p => `<div class="${p[0] ? "" : "me"}"><div class="tiny" style="background-image:url(${champ(p[0] ?? m.champ)})"></div>${p[1]}</div>`);
   // two columns: blue team (0-4) left, red team (5-9) right
   const grid = [0, 1, 2, 3, 4].map(i => players[i] + players[i + 5]).join("");
-  return `<div class="m ${m.win ? "win" : "loss"}"><div class="champ" style="background-image:url(${champ(m.champ)});background-size:cover"></div>
+  return `<div class="m ${m.win ? "win" : "loss"}${art ? " art" : ""}">${art ? `<div class="art-bg" style="background-image:url(${DDART}/tiles/${m.champ}_0.jpg)"></div>` : ""}
+    <div class="champ" style="background-image:url(${champ(m.champ)});background-size:cover"></div>
     <div class="res"><b>${result}</b><div>${m.queue} · ${m.dur}</div><div>${m.ago}</div></div>
     <div class="kda"><b>${kda}</b> <span class="muted">KDA</span><div>${m.k} / ${m.d} / ${m.a}</div><div class="tags">${m.tags.map(t => `<span class="tag ${t[0]}">${t[1]}</span>`).join("")}</div></div>
     <div class="st"><div>CS ${m.cs} (${m.csm})</div><div>킬관여 ${m.kp}%</div></div>
@@ -382,17 +376,13 @@ function homePage() {
   return `<div class="wrap">${profileHeader()}<div class="cols">${leftColumn()}<div>
     <div class="card summary"><div class="ring"><span>60%</span></div><div class="k"><b>12승 8패</b><br>최근 20게임</div><div class="k"><b>3.12</b> KDA<br>7.4 / 4.1 / 5.4</div><div class="k"><b>58%</b><br>킬 관여</div>
       <div class="pos">${[["top", 2], ["jungle", 1], ["middle", 14], ["bottom", 2], ["utility", 1]].map(([p, n]) => `<div><i style="height:${Math.max(3, n * 3)}px"></i><img src="${IMG}/positions/icon-position-${p}.png" alt=""></div>`).join("")}</div></div>
-    <div data-dec="card">${matches.map(matchCard).join("")}</div>
+    <div data-dec="cardArt">${matches.map(matchCard).join("")}</div>
   </div></div></div>`;
 }
 
-function searchHomePage() {
-  return `<div class="search-home"><div><img src="${IMG}/common/app_logo.png" alt="team.gg"><div class="big">${svgSearch}&nbsp;&nbsp;소환사명#태그를 입력하세요</div><div class="muted" style="margin-top:14px">최근 검색: 푸른새벽#KR1 · 달빛여우#KR1 · 소금빵#KR2</div></div></div>`;
-}
-
 function livePage() {
-  if (!connected) return `<div class="wrap"><div class="h2">라이브 게임</div><div class="muted">클라이언트 연동 화면은 인게임 시안(pc-0.12.0-ingame-lcu-mock)의 결정을 따릅니다.</div><div class="waiting" style="margin-top:16px"><div><div class="spinner"></div>리그 오브 레전드 클라이언트를 찾는 중입니다.<br>클라이언트를 켜면 자동으로 연결됩니다.</div></div></div>`;
-  return `<div class="wrap"><div class="h2">라이브 게임</div><div class="muted">로비·챔피언 선택·게임 중 화면은 인게임 시안(pc-0.12.0-ingame-lcu-mock)의 결정을 따릅니다.</div>
+  if (!connected) return `<div class="wrap"><div class="h2">LIVE</div><div class="muted">클라이언트 연동 화면은 인게임 시안(pc-0.12.0-ingame-lcu-mock)의 결정을 따릅니다.</div><div class="waiting" style="margin-top:16px"><div><div class="spinner"></div>리그 오브 레전드 클라이언트를 찾는 중입니다.<br>클라이언트를 켜면 자동으로 연결됩니다.</div></div></div>`;
+  return `<div class="wrap"><div class="h2">LIVE</div><div class="muted">로비·챔피언 선택·게임 중 화면은 인게임 시안(pc-0.12.0-ingame-lcu-mock)의 결정을 따릅니다.</div>
     <div class="phases"><span class="cur">대기 상태</span><span>게임 로비</span><span>챔피언 선택</span><span>게임 중</span><span>게임 종료</span></div>
     <div class="waiting"><div>게임을 기다리는 중입니다.<br>로비에 들어가면 인원·추천이 여기에 나타납니다.</div></div></div>`;
 }
@@ -400,7 +390,7 @@ function livePage() {
 function customPage() {
   const faces = ["Aatrox", "Viego", "Sylas", "Jinx", "Thresh", "Renekton", "LeeSin", "Ahri", "Caitlyn", "Nautilus"];
   const cards = [["금요 내전", "10명 · 팀 확정", "1시간 전"], ["동아리 5:5", "12명 · 팀 미정", "어제"], ["11월 23일 사설", "10명 · 팀 확정", "3일 전"]];
-  return `<div class="wrap"><div style="display:flex;align-items:center"><div><div class="h2">내전</div><div class="muted">내가 만든 내전 구성. 사설 로비 인원 가져오기는 라이브 게임 화면에서.</div></div><button class="btn primary" style="margin-left:auto">새 내전 만들기</button></div>
+  return `<div class="wrap"><div style="display:flex;align-items:center"><div><div class="h2">내전</div><div class="muted">내가 만든 내전 구성. 사설 로비 인원 가져오기는 LIVE 화면에서.</div></div><button class="btn primary" style="margin-left:auto">새 내전 만들기</button></div>
     <div class="cg-grid">${cards.map(c => `<div class="card cg"><b>${c[0]}</b><div class="faces">${faces.map(f => `<div class="round" style="background-image:url(${champ(f)})"></div>`).join("")}</div><div class="muted">${c[1]} · ${c[2]}</div></div>`).join("")}</div></div>`;
 }
 
@@ -418,37 +408,30 @@ function settingsPage() {
     </div></div>`;
 }
 
-function placeholderPage(title) {
-  return `<div class="wrap"><div class="h2">${title}</div><div class="waiting" style="margin-top:16px"><div>웹 ${title} 화면을 앱 안에서 그대로 보여 줍니다.</div></div></div>`;
-}
-
 function loginLayer() {
   if (!loginOpen) return "";
-  const form = `<div class="lt"><img src="${IMG}/common/app_logo.png" alt="team.gg">로그인</div>
-    <div class="ls">로그인하면 내전 가져오기, 선호도·숙련도 기본값 저장을 쓸 수 있습니다.</div>
-    <button class="riot" data-nav="doLogin">Riot 계정으로 계속하기</button>
-    <div class="sep">또는 team.gg 아이디</div>
-    <div class="inp focus">아이디</div><div class="inp">비밀번호</div>
-    <button class="lbtn" data-nav="doLogin">로그인</button>
-    <div class="lfoot"><span>계정이 없나요? <b>회원가입</b></span><span>Riot 로그인은 브라우저에서 진행돼요</span></div>`;
-  if (state.login === "modal") return `<div class="overlay" data-dec="login"><div class="lcard"><span class="x" data-nav="closeLogin">✕</span>${form}</div></div>`;
-  if (state.login === "split") return `<div class="split" data-dec="login"><div class="art"><div>클라이언트 옆의<br>team.gg<small>사설 로비를 내전으로, 챔피언 선택엔 추천을</small></div></div><div class="side"><div class="lcard"><span class="x" data-nav="closeLogin">✕</span>${form}</div></div></div>`;
-  return `<div class="login-page" data-dec="login"><div class="lcard" style="box-shadow:none"><span class="x" data-nav="closeLogin">✕</span>${form}</div></div>`;
+  const copy = {
+    none: "",
+    line: `<h2>내전 구성부터 챔피언 선택까지</h2><p>리그 오브 레전드 클라이언트를 켜 두면 team.gg가 알아서 연결돼요.</p>`,
+    features: `<ul><li><i>${svgTeam}</i>사설 로비 인원을 그대로 내전 팀으로</li><li><i>${svgStar}</i>챔피언 선택 때 우리 조합에 맞는 추천</li><li><i>${svgEye}</i>게임 중 상대 랭크·숙련도 한눈에</li></ul>`,
+  }[state.copy];
+  const skipIsNew = state.loginWhen !== "button" ? " is-new" : "";
+  return `<div class="login">
+    <div class="lcopy" data-dec="copy">${copy}</div>
+    <div class="lform">
+      <div class="lt"><img src="${IMG}/common/app_logo.png" alt="team.gg">로그인</div>
+      <div class="ls">로그인하면 내전 가져오기, 선호도·숙련도 저장을 쓸 수 있어요.</div>
+      <button class="riot" data-nav="doLogin">Riot 계정으로 로그인</button>
+      <div class="sep">또는 team.gg 아이디</div>
+      <div class="inp focus">아이디</div><div class="inp">비밀번호</div>
+      <button class="lbtn" data-nav="doLogin">로그인</button>
+      <div class="lfoot"><span>계정이 없나요? <b>회원가입</b></span><span class="skip${skipIsNew}" data-nav="skipLogin" data-dec="loginWhen">로그인 없이 사용 →</span></div>
+    </div></div>`;
 }
 
 function render() {
-  const ids = MENUS[state.menu].map(m => m[0]);
-  if (!page || (!ids.includes(page) && !["settings", "searchHome", "home"].includes(page))) page = homePageFor();
-  if (page === "home" && !ids.includes("home") && state.home !== "profile") page = homePageFor();
-  let content;
-  if (page === "home") content = homePage();
-  else if (page === "searchHome" || page === "history") content = state.menu === "legacy" && page === "history" ? homePage() : searchHomePage();
-  else if (page === "live") content = livePage();
-  else if (page === "custom") content = customPage();
-  else if (page === "stats") content = statsPage();
-  else if (page === "settings") content = settingsPage();
-  else content = placeholderPage("커뮤니티");
-  document.getElementById("app").innerHTML = titleBar() + menuBar() + `<div class="page">${content}</div>` + loginLayer();
+  const pages = { home: homePage, live: livePage, custom: customPage, stats: statsPage, settings: settingsPage };
+  document.getElementById("app").innerHTML = titleBar(loginOpen) + menuBar() + `<div class="page">${pages[page]()}</div>` + loginLayer();
   renderNote();
 }
 
@@ -457,10 +440,10 @@ document.getElementById("app").addEventListener("click", (e) => {
   const nav = e.target.closest("[data-nav]"); if (!nav || !e.shiftKey) return;
   const a = nav.dataset.nav;
   if (a === "toggle") connected = !connected;
-  else if (a.startsWith("go:")) page = a.slice(3) === "home" ? "home" : a.slice(3);
+  else if (a.startsWith("go:")) page = a.slice(3);
   else if (a === "settings") page = "settings";
   else if (a === "openLogin") loginOpen = true;
-  else if (a === "closeLogin") loginOpen = false;
+  else if (a === "skipLogin") { loginOpen = false; page = "home"; }
   else if (a === "doLogin") { loggedIn = true; loginOpen = false; }
   else if (a === "logout") loggedIn = false;
   hideTip(); render();
@@ -482,10 +465,7 @@ function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight 
 function choose(key, v, focus) {
   state[key] = v;
   // show where the choice takes effect
-  if (key === "login") loginOpen = true; else loginOpen = false;
-  if (key === "home") page = homePageFor();
-  if (key === "card") page = MENUS[state.menu].some(m => m[0] === "home") ? "home" : (state.menu === "legacy" ? "history" : "home");
-  if (key === "menu") page = null;
+  if (key === "cardArt") { loginOpen = false; page = "home"; } else loginOpen = true;
   render();
   if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
 }
@@ -499,7 +479,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 선택 결과 (2차)]"];
+  const lines = ["[pc 0.12.0 데스크톱 틀·로그인 시안 선택 결과 (3차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
