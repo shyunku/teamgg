@@ -8,7 +8,7 @@ team.gg는 League of Legends 전적·통계 조회, 내전 팀 구성 및 밸런
 
 | 경로 | 역할 | 주요 진입점 |
 |---|---|---|
-| `apps/frontend` | Svelte 기반 웹·Electron 클라이언트 | `src/App.svelte`, `src/routers/MainRouter.js` |
+| `apps/frontend` | Svelte 기반 웹 클라이언트 | `src/App.svelte`, `src/routers/MainRouter.js` |
 | `apps/backend` | Go/Gin 기반 team.gg API, 데이터 수집 및 통계 | `main.go`, `controllers/router.go` |
 | `apps/lol-replay-analyzer` | Node.js/TypeScript 기반 ROFL 디코딩 및 AI 분석 | `src/server.ts` |
 | `apps/admin` | Go 기반 관리자 게이트웨이 및 서비스 상태 수집 | `main.go` |
