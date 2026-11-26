@@ -1,6 +1,7 @@
 // Contract between the main process and the renderer. The preload script
 // exposes exactly this API on window.teamgg; the renderer has no Node access.
 
+import type { AuthState, LoginResult } from "./auth";
 import type { LcuChampSelectSession, LcuGameflowSession, LcuStatus, LcuSummoner } from "./lcu";
 
 export const IpcChannel = {
@@ -11,12 +12,19 @@ export const IpcChannel = {
   windowToggleMaximize: "window:toggle-maximize",
   windowClose: "window:close",
   windowGetState: "window:get-state",
+  authGetState: "auth:get-state",
+  authLogin: "auth:login",
+  authRiotStart: "auth:riot-start",
+  authRiotReopen: "auth:riot-reopen",
+  authRiotCancel: "auth:riot-cancel",
+  authLogout: "auth:logout",
   lcuGetStatus: "lcu:get-status",
   lcuGetSummoner: "lcu:get-summoner",
   lcuGetGameflow: "lcu:get-gameflow",
   lcuGetChampSelect: "lcu:get-champ-select",
   // main -> renderer pushes
   windowState: "window:state",
+  authState: "auth:state",
   lcuStatus: "lcu:status",
   lcuSummoner: "lcu:summoner",
   lcuGameflow: "lcu:gameflow",
@@ -34,11 +42,14 @@ export interface AppSettings {
   closeToTray: boolean;
   /** Bring the window forward (without taking focus) when champion select starts. */
   showOnChampSelect: boolean;
+  /** The full-window login of the first launch is done (skipped or signed in); later logins use the popup. */
+  firstRunDone: boolean;
 }
 
 export const defaultSettings: AppSettings = {
   closeToTray: true,
   showOnChampSelect: true,
+  firstRunDone: false,
 };
 
 export interface WindowState {
@@ -64,6 +75,18 @@ export interface TeamggDesktopApi {
     close(): Promise<void>;
     getState(): Promise<WindowState>;
     onState(listener: (state: WindowState) => void): Unsubscribe;
+  };
+  /** team.gg account. Tokens stay in the main process; the page only learns who is signed in. */
+  auth: {
+    getState(): Promise<AuthState>;
+    onState(listener: (state: AuthState) => void): Unsubscribe;
+    login(userId: string, password: string): Promise<LoginResult>;
+    /** Opens Riot sign-in in the default browser and resolves when it finishes, fails or is cancelled. */
+    riotStart(): Promise<LoginResult>;
+    /** Opens the Riot sign-in page of the running attempt again. */
+    riotReopen(): Promise<void>;
+    riotCancel(): Promise<void>;
+    logout(): Promise<void>;
   };
   /** League Client data. Getters reject while the client is not connected. */
   lcu: {

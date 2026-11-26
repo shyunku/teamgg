@@ -23,6 +23,15 @@ const api: TeamggDesktopApi = {
     getState: () => ipcRenderer.invoke(IpcChannel.windowGetState),
     onState: (listener) => subscribe(IpcChannel.windowState, listener),
   },
+  auth: {
+    getState: () => ipcRenderer.invoke(IpcChannel.authGetState),
+    onState: (listener) => subscribe(IpcChannel.authState, listener),
+    login: (userId, password) => ipcRenderer.invoke(IpcChannel.authLogin, { userId, password }),
+    riotStart: () => ipcRenderer.invoke(IpcChannel.authRiotStart),
+    riotReopen: () => ipcRenderer.invoke(IpcChannel.authRiotReopen),
+    riotCancel: () => ipcRenderer.invoke(IpcChannel.authRiotCancel),
+    logout: () => ipcRenderer.invoke(IpcChannel.authLogout),
+  },
   lcu: {
     getStatus: () => ipcRenderer.invoke(IpcChannel.lcuGetStatus),
     getSummoner: () => ipcRenderer.invoke(IpcChannel.lcuGetSummoner),

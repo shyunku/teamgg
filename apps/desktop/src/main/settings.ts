@@ -16,11 +16,11 @@ export function sanitizeSettings(value: unknown, base: AppSettings = defaultSett
   return result;
 }
 
-/** App settings kept as JSON in the user data folder. */
+/** App settings kept as JSON in the user data folder (or in memory only when file is null). */
 export class SettingsStore {
   private current: AppSettings;
 
-  constructor(private readonly file: string) {
+  constructor(private readonly file: string | null) {
     this.current = this.load();
   }
 
@@ -35,6 +35,7 @@ export class SettingsStore {
   }
 
   private load(): AppSettings {
+    if (!this.file) return { ...defaultSettings };
     try {
       return sanitizeSettings(JSON.parse(readFileSync(this.file, "utf8")));
     } catch {
@@ -43,6 +44,7 @@ export class SettingsStore {
   }
 
   private save(): void {
+    if (!this.file) return;
     try {
       mkdirSync(dirname(this.file), { recursive: true });
       writeFileSync(this.file, JSON.stringify(this.current, null, 2), "utf8");

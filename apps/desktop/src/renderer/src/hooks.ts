@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import type { AuthState } from "../../shared/auth";
 import type { AppInfo, AppSettings, WindowState } from "../../shared/ipc";
 import type { LcuGameflowSession, LcuStatus, LcuSummoner } from "../../shared/lcu";
 
@@ -61,4 +62,15 @@ export function useAppInfo(): AppInfo | null {
     void window.teamgg.app.getInfo().then(setInfo);
   }, []);
   return info;
+}
+
+/** Who is signed in to team.gg, kept current from main-process pushes. */
+export function useAuth(): AuthState {
+  const [state, setState] = useState<AuthState>({ status: "loading" });
+  useEffect(() => {
+    const unsubscribe = window.teamgg.auth.onState(setState);
+    void window.teamgg.auth.getState().then(setState);
+    return unsubscribe;
+  }, []);
+  return state;
 }

@@ -27,9 +27,10 @@ describe("sanitizeSettings", () => {
 
   it("falls back to the base for non-objects", () => {
     expect(sanitizeSettings(null)).toEqual(defaultSettings);
-    expect(sanitizeSettings("closeToTray", { closeToTray: false, showOnChampSelect: false })).toEqual({
+    expect(sanitizeSettings("closeToTray", { closeToTray: false, showOnChampSelect: false, firstRunDone: true })).toEqual({
       closeToTray: false,
       showOnChampSelect: false,
+      firstRunDone: true,
     });
   });
 });
@@ -49,6 +50,12 @@ describe("SettingsStore", () => {
     expect(store.update({ closeToTray: false })).toEqual({ ...defaultSettings, closeToTray: false });
     expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ ...defaultSettings, closeToTray: false });
     expect(new SettingsStore(file).get()).toEqual({ ...defaultSettings, closeToTray: false });
+  });
+
+  it("keeps settings in memory without a file", () => {
+    const store = new SettingsStore(null);
+    expect(store.update({ firstRunDone: true })).toEqual({ ...defaultSettings, firstRunDone: true });
+    expect(new SettingsStore(null).get()).toEqual(defaultSettings);
   });
 
   it("ignores a broken file", () => {

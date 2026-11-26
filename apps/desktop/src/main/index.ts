@@ -1,9 +1,14 @@
-import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent, type Tray } from "electron";
+import { app, BrowserWindow, ipcMain, net, safeStorage, session, shell, type IpcMainInvokeEvent, type Tray } from "electron";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import windowIconPath from "../../resources/icon.png?asset";
 import { IpcChannel, type AppInfo, type WindowState } from "../shared/ipc";
+import { TeamggApi } from "./auth/api";
+import { DemoAuthApi, demoCredentials } from "./auth/demo";
+import { setupAuthIpc } from "./auth/ipc";
+import { AuthManager } from "./auth/manager";
+import { EncryptedSessionStore, MemorySessionStore } from "./auth/store";
 import { createChampSelectWatcher } from "./champSelect";
 import { DemoLcuConnector } from "./lcu/demo";
 import { setupLcu } from "./lcu/ipc";
@@ -40,6 +45,8 @@ function createMainWindow(): BrowserWindow {
       sandbox: true,
       nodeIntegration: false,
       webSecurity: true,
+      // The smoke test window stays hidden; keep it rendering so captures see every change.
+      backgroundThrottling: !isSmokeTest,
     },
   });
 
@@ -157,7 +164,60 @@ const captureDir = process.env.TEAMGG_DESKTOP_CAPTURE;
 // League Client data instead of connecting. Unpackaged builds only.
 const demoLcuPhase = app.isPackaged ? undefined : process.env.TEAMGG_DESKTOP_DEMO_LCU;
 const lcuTrace = process.env.TEAMGG_DESKTOP_LCU_TRACE === "1";
-const capturePages = ["home", "live", "custom", "stats", "settings"];
+const pages = ["home", "live", "custom", "stats", "settings"];
+
+// Walks through the login screens and every page with synthetic data and saves a PNG of each.
+async function capturePages(window: BrowserWindow, dir: string): Promise<void> {
+  mkdirSync(dir, { recursive: true });
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const run = (script: string) => window.webContents.executeJavaScript(script);
+  const click = (selector: string) => run(`document.querySelector(${JSON.stringify(selector)})?.click()`);
+  // React reads typed text from input events, so set the value through the native setter.
+  const fill = (selector: string, value: string) =>
+    run(`(() => {
+      const input = document.querySelector(${JSON.stringify(selector)});
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, ${JSON.stringify(value)});
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    })()`);
+  const capture = async (name: string, settleMs = 600) => {
+    await wait(settleMs);
+    // A hidden window can hand back its previous frame once; the second capture is current.
+    await window.webContents.capturePage(undefined, { stayHidden: true });
+    await wait(200);
+    const image = await window.webContents.capturePage(undefined, { stayHidden: true });
+    writeFileSync(join(dir, `${name}.png`), image.toPNG());
+  };
+
+  // First launch: full-window login, waiting for Riot, wrong password.
+  await capture("login-first", 1500);
+  await click(".riot-login");
+  await capture("login-first-riot");
+  await click(".riot-cancel");
+  await wait(300);
+  await fill('input[name="userId"]', demoCredentials.userId);
+  await fill('input[name="password"]', "wrong-password");
+  await click(".login-submit");
+  await capture("login-first-error");
+  await click(".skip-login");
+  for (const page of pages) {
+    await click(`[data-page="${page}"]`);
+    await capture(page);
+  }
+  // Later logins use the popup; signing in shows the account in the title bar.
+  await click('[data-page="home"]');
+  await click(".login-btn");
+  await capture("login-popup", 1500);
+  await click(".riot-login");
+  await capture("login-popup-riot");
+  await click(".riot-cancel");
+  await wait(300);
+  await fill('input[name="userId"]', demoCredentials.userId);
+  await fill('input[name="password"]', demoCredentials.password);
+  await click(".login-submit");
+  await wait(800);
+  await click(".account-btn");
+  await capture("account-menu");
+}
 
 async function runSmokeTest(window: BrowserWindow): Promise<void> {
   const errors: string[] = [];
@@ -167,12 +227,13 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
   await new Promise<void>((resolve) => window.webContents.once("did-finish-load", () => resolve()));
   await new Promise((resolve) => setTimeout(resolve, 1500));
   const result = await window.webContents.executeJavaScript(`(async () => ({
-    hasBridge: typeof window.teamgg?.app?.getInfo === "function" && typeof window.teamgg?.window?.close === "function",
+    hasBridge: typeof window.teamgg?.app?.getInfo === "function" && typeof window.teamgg?.window?.close === "function" && typeof window.teamgg?.auth?.login === "function",
     hasNode: typeof window.require !== "undefined" || typeof window.process !== "undefined",
     info: await window.teamgg?.app?.getInfo(),
     settings: await window.teamgg?.settings?.get(),
     windowState: await window.teamgg?.window?.getState(),
     fonts: [...document.fonts].filter((font) => font.status === "loaded").map((font) => font.family).filter((family, index, all) => all.indexOf(family) === index),
+    auth: await window.teamgg?.auth?.getState(),
     lcu: await (async () => {
       const status = await window.teamgg?.lcu?.getStatus();
       if (status?.state !== "connected") return { status };
@@ -183,13 +244,9 @@ async function runSmokeTest(window: BrowserWindow): Promise<void> {
     })(),
   }))()`);
   if (captureDir) {
-    mkdirSync(captureDir, { recursive: true });
-    for (const page of capturePages) {
-      await window.webContents.executeJavaScript(`document.querySelector('[data-page="${page}"]')?.click()`);
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      const image = await window.webContents.capturePage(undefined, { stayHidden: true });
-      writeFileSync(join(captureDir, `${page}.png`), image.toPNG());
-    }
+    await capturePages(window, captureDir).catch((error: unknown) => {
+      errors.push(`capture failed: ${error instanceof Error ? error.message : String(error)}`);
+    });
   }
   console.log(`TEAMGG_DESKTOP_SMOKE ${JSON.stringify({ ...result, errors })}`);
   app.exit(result.hasBridge && !result.hasNode && errors.length === 0 ? 0 : 1);
@@ -203,8 +260,19 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     // The app needs no camera, microphone, notifications or other web permissions.
     session.defaultSession.setPermissionRequestHandler((_webContents, _permission, callback) => callback(false));
-    settings = new SettingsStore(join(app.getPath("userData"), "settings.json"));
+    // Smoke tests keep settings and the login in memory and never touch the user's files.
+    settings = new SettingsStore(isSmokeTest ? null : join(app.getPath("userData"), "settings.json"));
     registerIpc();
+    const auth = new AuthManager({
+      // Captures use a synthetic account and never reach the server.
+      api: isSmokeTest && captureDir ? new DemoAuthApi() : new TeamggApi((url, init) => net.fetch(url, init)),
+      store: isSmokeTest ? new MemorySessionStore() : new EncryptedSessionStore(join(app.getPath("userData"), "login.bin"), safeStorage),
+      openBrowser: (url) => {
+        if (!isSmokeTest) void shell.openExternal(url);
+      },
+    });
+    setupAuthIpc(auth, () => mainWindow, assertTrustedSender);
+    void auth.restore();
     const useDemo = Boolean(demoLcuPhase) || (isSmokeTest && Boolean(captureDir) && !app.isPackaged);
     const lcu = setupLcu(
       () => mainWindow,

@@ -60,3 +60,50 @@ export function CloseGlyph() {
     </svg>
   );
 }
+
+export function XIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 10 10" aria-hidden="true">
+      <path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" strokeWidth="1.2" />
+    </svg>
+  );
+}
+
+export function TeamIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <circle cx="5.5" cy="5" r="2.3" />
+      <circle cx="11" cy="5.5" r="2" />
+      <path d="M1.5 13.5c.6-2.4 2-3.6 4-3.6s3.4 1.2 4 3.6M10 9.8c1.9 0 3.3 1 3.9 3.2" />
+    </svg>
+  );
+}
+
+export function SliderIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <path d="M2 4h12M2 8h12M2 12h12" />
+      <circle cx="5" cy="4" r="1.6" fill="currentColor" />
+      <circle cx="11" cy="8" r="1.6" fill="currentColor" />
+      <circle cx="7" cy="12" r="1.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+export function SyncIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <path d="M13.5 6.5A5.6 5.6 0 0 0 3 5.2M2.5 9.5A5.6 5.6 0 0 0 13 10.8" />
+      <path d="M3 2.2v3h3M13 13.8v-3h-3" />
+    </svg>
+  );
+}
+
+/** Riot Games mark (simple-icons "riotgames" path, CC0; the mark is Riot's trademark). */
+export function RiotMark({ size }: { size: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M13.458.86 0 7.093l3.353 12.761 2.552-.313-.701-8.024.838-.373 1.447 8.202 4.361-.535-.775-8.857.83-.37 1.591 9.025 4.412-.542-.849-9.708.84-.374 1.74 9.87L24 17.318V3.5Zm.316 19.356.222 1.256L24 23.14v-4.18l-10.22 1.256Z" />
+    </svg>
+  );
+}
