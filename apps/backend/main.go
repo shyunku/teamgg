@@ -65,11 +65,12 @@ func main() {
 	masteryNumericShadowOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "prepare-mastery-numeric-shadow")
 	masteryNumericShadowResetOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "reset-mastery-numeric-shadow")
 	masteryReadBenchmarkOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "benchmark-mastery-reads")
+	relationReadCompareOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "compare-relation-reads")
 	dataRetentionCleanupOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "cleanup-retention")
 	requiredEnvironment := []string{
 		"DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT", "DB_NAME",
 	}
-	if !migrationOnly && !numericKeyBackfillOnly && !masteryNumericShadowOnly && !masteryNumericShadowResetOnly && !masteryReadBenchmarkOnly && !dataRetentionCleanupOnly {
+	if !migrationOnly && !numericKeyBackfillOnly && !masteryNumericShadowOnly && !masteryNumericShadowResetOnly && !masteryReadBenchmarkOnly && !relationReadCompareOnly && !dataRetentionCleanupOnly {
 		requiredEnvironment = append(requiredEnvironment,
 			"APP_SERVER_PORT",
 			"JWT_ACCESS_SECRET",
@@ -103,6 +104,11 @@ func main() {
 		os.Exit(-4)
 	}
 	log.Infof("Database migration mode: %s", migrationMode)
+	if err := db.ConfigureRelationReads(os.Getenv(db.RelationReadSourceEnv)); err != nil {
+		log.Error(err)
+		os.Exit(-4)
+	}
+	log.Infof("Relation read source: %s", db.RelationReadSourceName())
 	if err = migrations.Run(ctx, db.Root.DB, migrationMode, core.Version); err != nil {
 		log.Error(err)
 		os.Exit(-4)
@@ -186,6 +192,24 @@ func main() {
 			os.Exit(-4)
 		}
 		log.Info("Mastery numeric shadow reset completed")
+		if err := db.Root.Close(); err != nil {
+			log.Error(err)
+			os.Exit(-4)
+		}
+		return
+	}
+	if relationReadCompareOnly {
+		options := migrations.RelationReadCompareOptionsFromEnvironment()
+		log.Infof(
+			"Relation read comparison starting: summoners=%d matches=%d iterations=%d",
+			options.SummonerSamples, options.MatchSamples, options.Iterations,
+		)
+		result, compareErr := migrations.CompareRelationReads(ctx, db.Root.DB, db.Root, options)
+		if compareErr != nil {
+			log.Error(compareErr)
+			os.Exit(-4)
+		}
+		log.Infof("Relation read comparison finished: %s", result.String())
 		if err := db.Root.Close(); err != nil {
 			log.Error(err)
 			os.Exit(-4)

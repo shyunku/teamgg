@@ -43,14 +43,29 @@ func (l *LeagueDAO) Upsert(db db.Context) error {
 	return nil
 }
 
-func GetLeagueDAO(db db.Context, puuid string, queueType string) (*LeagueDAO, bool, error) {
-	// check if league exists in db
-	var leagueEntity LeagueDAO
-	if err := db.Get(&leagueEntity, `
+// League reads (#72): by the PUUID string or by the summoner's numeric key.
+const (
+	leagueByPuuidLegacyQuery = `
 		SELECT *
 		FROM leagues
 		WHERE puuid = ? AND queue_type = ? AND updated_at IS NOT NULL
-		ORDER BY updated_at DESC`, puuid, queueType); err != nil {
+		ORDER BY updated_at DESC`
+	leagueByPuuidNumericQuery = `
+		SELECT *
+		FROM leagues
+		WHERE summoner_fk = (SELECT summoner_id FROM summoner_numeric_keys WHERE puuid = ?)
+			AND queue_type = ? AND updated_at IS NOT NULL
+		ORDER BY updated_at DESC`
+)
+
+func leagueByPuuidQuery() string {
+	return db.RelationQuery(leagueByPuuidLegacyQuery, leagueByPuuidNumericQuery)
+}
+
+func GetLeagueDAO(db db.Context, puuid string, queueType string) (*LeagueDAO, bool, error) {
+	// check if league exists in db
+	var leagueEntity LeagueDAO
+	if err := db.Get(&leagueEntity, leagueByPuuidQuery(), puuid, queueType); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, false, nil
 		}

@@ -18,6 +18,14 @@ type MasteryStatisticsTopRankersMXDAO struct {
 	ChampionPoints int `db:"champion_points" json:"championPoints"`
 }
 
+// masteryRankerSummonerJoin joins rankers to summoners by PUUID string or numeric key (#72).
+func masteryRankerSummonerJoin() string {
+	return db.RelationQuery(
+		"LEFT JOIN summoners s ON numeric_key.puuid = s.puuid",
+		"LEFT JOIN summoners s ON s.summoner_pk = numeric_key.summoner_id",
+	)
+}
+
 func GetMasteryStatisticsTopRankersMXDAOs(db db.Context, topRanks int) ([]*MasteryStatisticsTopRankersMXDAO, error) {
 	if topRanks <= 0 {
 		return make([]*MasteryStatisticsTopRankersMXDAO, 0), nil
@@ -37,6 +45,7 @@ func GetMasteryStatisticsTopRankersMXDAOs(db db.Context, topRanks int) ([]*Maste
 		return nil, err
 	}
 
+	summonerJoin := masteryRankerSummonerJoin()
 	topRankers := make([]*MasteryStatisticsTopRankersMXDAO, 0, len(championIds)*topRanks)
 	for _, championId := range championIds {
 		var championRankers []*MasteryStatisticsTopRankersMXDAO
@@ -52,7 +61,7 @@ func GetMasteryStatisticsTopRankersMXDAOs(db db.Context, topRanks int) ([]*Maste
 				FORCE INDEX (masteries_numeric_champion_points_level_covering_index)
 			INNER JOIN summoner_numeric_keys numeric_key
 				ON m.summoner_fk = numeric_key.summoner_id
-			LEFT JOIN summoners s ON numeric_key.puuid = s.puuid
+			` + summonerJoin + `
 			WHERE m.champion_id = ?
 			ORDER BY m.champion_points DESC
 			LIMIT ?

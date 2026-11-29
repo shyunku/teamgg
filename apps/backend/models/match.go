@@ -70,17 +70,32 @@ func GetMatchDAO(db db.Context, matchId string) (*MatchDAO, bool, error) {
 //	return matches, nil
 //}
 
-// GetOldestSummonerMatchDAO returns the oldest match for a summoner
-func GetOldestSummonerMatchDAO(db db.Context, puuid string) (*MatchDAO, bool, error) {
-	var matchEntity MatchDAO
-	if err := db.Get(&matchEntity, `
+// Summoner match lists (#72): the legacy read joins on the PUUID and Riot match
+// id strings, the numeric read on the backfilled numeric keys (db.RelationQuery).
+const summonerMatchesLegacyFrom = `
 		SELECT m.*
 		FROM summoner_matches sm
 		LEFT JOIN matches m ON sm.match_id = m.match_id
-		WHERE sm.puuid = ?
+		WHERE sm.puuid = ?`
+
+const summonerMatchesNumericFrom = `
+		SELECT m.*
+		FROM summoner_numeric_keys k
+		INNER JOIN summoner_matches sm ON sm.summoner_fk = k.summoner_id
+		LEFT JOIN matches m ON m.match_pk = sm.match_fk
+		WHERE k.puuid = ?`
+
+func summonerMatchesQuery(conditions string) string {
+	return db.RelationQuery(summonerMatchesLegacyFrom, summonerMatchesNumericFrom) + conditions
+}
+
+// GetOldestSummonerMatchDAO returns the oldest match for a summoner
+func GetOldestSummonerMatchDAO(db db.Context, puuid string) (*MatchDAO, bool, error) {
+	var matchEntity MatchDAO
+	if err := db.Get(&matchEntity, summonerMatchesQuery(`
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT 1;
-	`, puuid); err != nil {
+	`), puuid); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, false, nil
 		}
@@ -91,14 +106,10 @@ func GetOldestSummonerMatchDAO(db db.Context, puuid string) (*MatchDAO, bool, er
 
 func GetMatchDAOs_byPuuid(db db.Context, puuid string, count int) ([]MatchDAO, error) {
 	var matches []MatchDAO
-	if err := db.Select(&matches, `
-		SELECT m.*
-		FROM summoner_matches sm
-		LEFT JOIN matches m ON sm.match_id = m.match_id
-		WHERE sm.puuid = ?
+	if err := db.Select(&matches, summonerMatchesQuery(`
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT ?;
-	`, puuid, count); err != nil {
+	`), puuid, count); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return make([]MatchDAO, 0), nil
 		}
@@ -109,15 +120,11 @@ func GetMatchDAOs_byPuuid(db db.Context, puuid string, count int) ([]MatchDAO, e
 
 func GetMatchDAOs_byPuuid_before(db db.Context, puuid string, before int64, count int) ([]MatchDAO, error) {
 	var matches []MatchDAO
-	if err := db.Select(&matches, `
-		SELECT m.*
-		FROM summoner_matches sm
-		LEFT JOIN matches m ON sm.match_id = m.match_id
-		WHERE sm.puuid = ?
+	if err := db.Select(&matches, summonerMatchesQuery(`
 		AND m.game_end_timestamp < ?
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT ?;
-	`, puuid, before, count); err != nil {
+	`), puuid, before, count); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return make([]MatchDAO, 0), nil
 		}
@@ -128,15 +135,11 @@ func GetMatchDAOs_byPuuid_before(db db.Context, puuid string, before int64, coun
 
 func GetMatchDAOs_byQueueId(db db.Context, puuid string, queueId, count int) ([]MatchDAO, error) {
 	var matches []MatchDAO
-	if err := db.Select(&matches, `
-		SELECT m.*
-		FROM summoner_matches sm
-		LEFT JOIN matches m ON sm.match_id = m.match_id
-		WHERE sm.puuid = ?
+	if err := db.Select(&matches, summonerMatchesQuery(`
 		AND m.queue_id = ?
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT ?;
-	`, puuid, queueId, count); err != nil {
+	`), puuid, queueId, count); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return make([]MatchDAO, 0), nil
 		}
@@ -147,16 +150,12 @@ func GetMatchDAOs_byQueueId(db db.Context, puuid string, queueId, count int) ([]
 
 func GetMatchDAOs_byQueueId_before(db db.Context, puuid string, queueId int, before int64, count int) ([]MatchDAO, error) {
 	var matches []MatchDAO
-	if err := db.Select(&matches, `
-		SELECT m.*
-		FROM summoner_matches sm
-		LEFT JOIN matches m ON sm.match_id = m.match_id
-		WHERE sm.puuid = ?
+	if err := db.Select(&matches, summonerMatchesQuery(`
 		AND m.queue_id = ?
 		AND m.game_end_timestamp < ?
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT ?;
-	`, puuid, queueId, before, count); err != nil {
+	`), puuid, queueId, before, count); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return make([]MatchDAO, 0), nil
 		}

@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jmoiron/sqlx"
@@ -244,6 +245,38 @@ const populateChampionDetailBanBatchQuery = `
 		game_version = VALUES(game_version), champion_id = VALUES(champion_id)
 `
 
+// The numeric variants (#72) join matches, participants, details and bans on the
+// backfilled numeric keys. Runes still join on the participant UUID until #65.
+var (
+	populateChampionDetailParticipantBatchNumericQuery = replaceRelationFragments(
+		populateChampionDetailParticipantBatchQuery,
+		[2]string{"SELECT match_id, game_version, game_duration", "SELECT match_id, match_pk, game_version, game_duration"},
+		[2]string{"mp.match_id, mp.match_participant_id, mp.champion_id", "m.match_id, mp.match_participant_id, mp.champion_id"},
+		[2]string{"INNER JOIN match_participants mp ON mp.match_id = m.match_id", "INNER JOIN match_participants mp ON mp.match_fk = m.match_pk"},
+		[2]string{
+			"ON detail.match_id = mp.match_id\n\t\t\tAND detail.match_participant_id = mp.match_participant_id",
+			"ON detail.match_participant_fk = mp.match_participant_pk",
+		},
+	)
+	populateChampionDetailBanBatchNumericQuery = replaceRelationFragments(
+		populateChampionDetailBanBatchQuery,
+		[2]string{"SELECT match_row.game_version, ban.match_id,", "SELECT match_row.game_version, match_row.match_id,"},
+		[2]string{"ON ban.match_id = match_row.match_id", "ON ban.match_fk = match_row.match_pk"},
+	)
+)
+
+// replaceRelationFragments replaces each fragment, which must occur exactly once.
+// A mismatch is a programming error caught at package load (and by the tests).
+func replaceRelationFragments(query string, replacements ...[2]string) string {
+	for _, replacement := range replacements {
+		if count := strings.Count(query, replacement[0]); count != 1 {
+			panic(fmt.Sprintf("relation query fragment %q occurs %d times", replacement[0], count))
+		}
+		query = strings.Replace(query, replacement[0], replacement[1], 1)
+	}
+	return query
+}
+
 const markChampionDetailProcessedMatchesQuery = `
 	INSERT IGNORE INTO champion_detail_statistics_processed_matches (game_version, match_id)
 	SELECT game_version, match_id
@@ -381,7 +414,7 @@ func PrepareIncrementalChampionDetailStatisticsSource(
 
 func populateChampionDetailSourceBatch(database db.Context, version string, matchIds []string) error {
 	participantQuery, participantArgs, err := sqlx.In(
-		populateChampionDetailParticipantBatchQuery, version, matchIds,
+		db.RelationQuery(populateChampionDetailParticipantBatchQuery, populateChampionDetailParticipantBatchNumericQuery), version, matchIds,
 	)
 	if err != nil {
 		return fmt.Errorf("bind champion detail participant batch for %s: %w", version, err)
@@ -389,7 +422,7 @@ func populateChampionDetailSourceBatch(database db.Context, version string, matc
 	if _, err := database.Exec(database.Rebind(participantQuery), participantArgs...); err != nil {
 		return fmt.Errorf("populate champion detail participant batch for %s: %w", version, err)
 	}
-	banQuery, banArgs, err := sqlx.In(populateChampionDetailBanBatchQuery, version, matchIds)
+	banQuery, banArgs, err := sqlx.In(db.RelationQuery(populateChampionDetailBanBatchQuery, populateChampionDetailBanBatchNumericQuery), version, matchIds)
 	if err != nil {
 		return fmt.Errorf("bind champion detail ban batch for %s: %w", version, err)
 	}
@@ -453,4 +486,57 @@ func cleanupChampionDetailStatisticsSources(
 		return false, fmt.Errorf("clean champion detail progress: %w", err)
 	}
 	return true, nil
+}
+
+// SelectChampionDetailParticipantBatch runs only the SELECT part of the
+// participant source query for one batch, without writing, with the configured
+// relation read source. Used to compare legacy and numeric reads (#72).
+func SelectChampionDetailParticipantBatch(database *sqlx.DB, version string, matchIds []string) ([]map[string]interface{}, error) {
+	query := db.RelationQuery(populateChampionDetailParticipantBatchQuery, populateChampionDetailParticipantBatchNumericQuery)
+	return selectChampionDetailSourceRows(database, sourceSelectPart(query, "WITH BoundMatches"), version, matchIds)
+}
+
+// SelectChampionDetailBanBatch is the ban counterpart of SelectChampionDetailParticipantBatch.
+func SelectChampionDetailBanBatch(database *sqlx.DB, version string, matchIds []string) ([]map[string]interface{}, error) {
+	query := db.RelationQuery(populateChampionDetailBanBatchQuery, populateChampionDetailBanBatchNumericQuery)
+	return selectChampionDetailSourceRows(database, sourceSelectPart(query, "SELECT match_row.game_version"), version, matchIds)
+}
+
+// sourceSelectPart cuts the SELECT (with its CTEs) out of an INSERT ... SELECT ... ON DUPLICATE KEY UPDATE.
+func sourceSelectPart(query, start string) string {
+	from := strings.Index(query, start)
+	to := strings.Index(query, "ON DUPLICATE KEY UPDATE")
+	if from < 0 || to < from {
+		panic("champion detail source query has no SELECT part")
+	}
+	return query[from:to]
+}
+
+func selectChampionDetailSourceRows(database *sqlx.DB, selectQuery, version string, matchIds []string) ([]map[string]interface{}, error) {
+	if len(matchIds) == 0 {
+		return make([]map[string]interface{}, 0), nil
+	}
+	query, args, err := sqlx.In(selectQuery, version, matchIds)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := database.Queryx(database.Rebind(query), args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make([]map[string]interface{}, 0)
+	for rows.Next() {
+		row := make(map[string]interface{})
+		if err := rows.MapScan(row); err != nil {
+			return nil, err
+		}
+		for key, value := range row {
+			if raw, ok := value.([]byte); ok {
+				row[key] = string(raw)
+			}
+		}
+		result = append(result, row)
+	}
+	return result, rows.Err()
 }

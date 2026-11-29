@@ -31,6 +31,7 @@ func GetTierStatisticsTopRankersMXDAOs(db db.Context, topRanks int) ([]*TierStat
 				l.tier,
 				l.league_rank,
 				l.puuid,
+				l.summoner_fk,
 				l.league_points,
 				l.wins,
 				l.losses,
@@ -54,7 +55,7 @@ func GetTierStatisticsTopRankersMXDAOs(db db.Context, topRanks int) ([]*TierStat
 			rl.losses,
 			rl.ranks
 		FROM RankedLeagues rl
-		LEFT JOIN summoners s ON rl.puuid = s.puuid
+		`+leagueSummonerJoin("rl")+`
 		WHERE rl.ranks <= ?
 		ORDER BY rl.queue_type, rl.tier, rl.league_rank, rl.ranks ASC;
 	`, topRanks); err != nil {

@@ -200,14 +200,31 @@ func (m *MatchParticipantExtraMXDAO) GetScore() float64 {
 	return finalScore
 }
 
+// Participant reads (#72): legacy joins on the Riot match id and participant UUID
+// strings, numeric joins on the backfilled numeric keys. The selected columns are
+// the same so the column-order based mapping of m.*, mp.*, mpd.* does not change.
+const (
+	matchParticipantsLegacyJoin = `
+		LEFT JOIN match_participants mp ON mp.match_id = m.match_id
+		LEFT JOIN match_participant_details mpd ON mp.match_participant_id = mpd.match_participant_id`
+	matchParticipantsNumericJoin = `
+		LEFT JOIN match_participants mp ON mp.match_fk = m.match_pk
+		LEFT JOIN match_participant_details mpd ON mpd.match_participant_fk = mp.match_participant_pk`
+	summonerParticipationsLegacyJoin = `
+		LEFT JOIN match_participants mp ON s.puuid = mp.puuid
+		LEFT JOIN match_participant_details mpd ON mp.match_participant_id = mpd.match_participant_id
+		LEFT JOIN matches m on m.match_id = mp.match_id`
+	summonerParticipationsNumericJoin = `
+		LEFT JOIN match_participants mp ON mp.summoner_fk = s.summoner_pk
+		LEFT JOIN match_participant_details mpd ON mpd.match_participant_fk = mp.match_participant_pk
+		LEFT JOIN matches m ON m.match_pk = mp.match_fk`
+)
+
 func getRecentMatchParticipantExtraMXDAOs(puuid string, count int) ([]MatchParticipantExtraMXDAO, error) {
 	var details []MatchParticipantExtraMXDAO
 	if err := db.Root.Select(&details, `
 		SELECT m.*, mp.*, mpd.*
-		FROM summoners s
-		LEFT JOIN match_participants mp ON s.puuid = mp.puuid
-		LEFT JOIN match_participant_details mpd ON mp.match_participant_id = mpd.match_participant_id
-		LEFT JOIN matches m on m.match_id = mp.match_id
+		FROM summoners s`+db.RelationQuery(summonerParticipationsLegacyJoin, summonerParticipationsNumericJoin)+`
 		WHERE s.puuid = ?
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT ?;
@@ -240,9 +257,7 @@ func GetMatchParticipantExtraMXDAOs_byMatchId(matchId string) ([]MatchParticipan
 	var details []MatchParticipantExtraMXDAO
 	if err := db.Root.Select(&details, `
 		SELECT m.*, mp.*, mpd.*
-		FROM matches m
-		LEFT JOIN match_participants mp ON mp.match_id = m.match_id
-		LEFT JOIN match_participant_details mpd ON mp.match_participant_id = mpd.match_participant_id
+		FROM matches m`+db.RelationQuery(matchParticipantsLegacyJoin, matchParticipantsNumericJoin)+`
 		WHERE m.match_id = ?
 		ORDER BY m.game_end_timestamp DESC;
 	`, matchId); err != nil {
@@ -261,10 +276,7 @@ func GetMatchParticipantExtraMXDAOs_byQueueId(puuid string, queueId, count int) 
 	var details []MatchParticipantExtraMXDAO
 	if err := db.Root.Select(&details, `
 		SELECT m.*, mp.*, mpd.*
-		FROM summoners s
-		LEFT JOIN match_participants mp ON s.puuid = mp.puuid
-		LEFT JOIN match_participant_details mpd ON mp.match_participant_id = mpd.match_participant_id
-		LEFT JOIN matches m on m.match_id = mp.match_id
+		FROM summoners s`+db.RelationQuery(summonerParticipationsLegacyJoin, summonerParticipationsNumericJoin)+`
 		WHERE s.puuid = ? AND m.queue_id = ?
 		ORDER BY m.game_end_timestamp DESC
 		LIMIT ?;

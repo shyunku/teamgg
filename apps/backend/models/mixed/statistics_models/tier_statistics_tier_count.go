@@ -13,12 +13,20 @@ type TierStatisticsTierCountMXDAO struct {
 	Count      int    `db:"count" json:"count"`
 }
 
+// leagueSummonerJoin joins leagues to summoners by PUUID string or numeric key (#72).
+func leagueSummonerJoin(leagueAlias string) string {
+	return db.RelationQuery(
+		"LEFT JOIN summoners s ON "+leagueAlias+".puuid = s.puuid",
+		"LEFT JOIN summoners s ON s.summoner_pk = "+leagueAlias+".summoner_fk",
+	)
+}
+
 func GetTierStatisticsTierCountMXDAOs(db db.Context) ([]*TierStatisticsTierCountMXDAO, error) {
 	var tierCounts []*TierStatisticsTierCountMXDAO
 	if err := db.Select(&tierCounts, `
 		SELECT l.queue_type, l.tier, l.league_rank, COUNT(*) AS count
 		FROM leagues l
-		LEFT JOIN summoners s ON l.puuid = s.puuid
+		`+leagueSummonerJoin("l")+`
 		WHERE l.queue_type = 'RANKED_SOLO_5x5' OR l.queue_type = 'RANKED_FLEX_SR'
 		GROUP BY l.queue_type, l.tier, l.league_rank;
 	`); err != nil {
