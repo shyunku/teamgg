@@ -178,6 +178,12 @@ func migrationDefinitions() []Definition {
 				return tablesExist(ctx, database, "third_party_integrations")
 			},
 		},
+		{
+			Version:  numericReadIndexesMigrationVersion,
+			FileName: "20261129_add_numeric_read_indexes.sql",
+			Apply:    applyNumericReadIndexes,
+			Validate: validateNumericReadIndexes,
+		},
 	}
 }
 
