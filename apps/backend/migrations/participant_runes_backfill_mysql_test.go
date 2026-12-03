@@ -66,9 +66,9 @@ func TestBackfillParticipantRunesMySQL(t *testing.T) {
 	}
 
 	stats := &[3]int{5001, 5008, 5005}
-	// Picks saved out of slot order in both trees.
+	// Secondary picks in the order the player chose them, not slot order: kept as read.
 	insertParticipantRuneFixture(t, database, 10, stats,
-		participantRuneFixtureTree{"primaryStyle", 8000, [][4]int{{9111, 11, 0, 0}, {8010, -2147483648, 2147483647, 3}, {8299, 0, 0, 13}, {9104, 0, 12, 0}}},
+		participantRuneFixtureTree{"primaryStyle", 8000, [][4]int{{8010, -2147483648, 2147483647, 3}, {9111, 11, 0, 0}, {9104, 0, 12, 0}, {8299, 0, 0, 13}}},
 		participantRuneFixtureTree{"subStyle", 8400, [][4]int{{8451, 0, 0, 22}, {8444, 21, 0, 0}}},
 	)
 	// A mode without runes saves trees and picks as 0.
@@ -76,7 +76,7 @@ func TestBackfillParticipantRunesMySQL(t *testing.T) {
 		participantRuneFixtureTree{"primaryStyle", 0, [][4]int{{0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}, {0, 0, 0, 0}}},
 		participantRuneFixtureTree{"subStyle", 0, [][4]int{{0, 0, 0, 0}, {0, 0, 0, 0}}},
 	)
-	// A keystone that is no longer in the slot data keeps the read order.
+	// A keystone that is no longer in the slot data.
 	insertParticipantRuneFixture(t, database, 40, stats,
 		participantRuneFixtureTree{"primaryStyle", 8000, [][4]int{{8359, 1, 0, 0}, {9111, 2, 0, 0}, {9104, 3, 0, 0}, {8299, 4, 0, 0}}},
 		participantRuneFixtureTree{"subStyle", 8400, [][4]int{{8444, 0, 0, 0}, {8451, 0, 0, 0}}},
@@ -126,17 +126,17 @@ func TestBackfillParticipantRunesMySQL(t *testing.T) {
 	}
 
 	first := run(t, false)
-	if first.Scanned != 29 || first.Written != 28 || first.WithoutLegacy != 1 || first.Reordered != 2 || first.ReadOrder != 1 || first.Irregular != 0 || first.Cursor != 124 || batches != 3 {
+	if first.Scanned != 29 || first.Written != 28 || first.WithoutLegacy != 1 || first.NotSlotOrder != 1 || first.KeystoneNotFirst != 0 || first.Irregular != 0 || first.Cursor != 124 || batches != 3 {
 		t.Fatalf("first run (batches=%d): %s", batches, first.String())
 	}
 	want := models.MatchParticipantRuneDAO{
 		MatchParticipantFk: 10, PrimaryStyle: 8000, PrimaryPerk0: 8010, PrimaryPerk1: 9111, PrimaryPerk2: 9104, PrimaryPerk3: 8299,
-		SubStyle: 8400, SubPerk0: 8444, SubPerk1: 8451, StatPerkDefense: 5001, StatPerkFlex: 5008, StatPerkOffense: 5005,
+		SubStyle: 8400, SubPerk0: 8451, SubPerk1: 8444, StatPerkDefense: 5001, StatPerkFlex: 5008, StatPerkOffense: 5005,
 		PrimaryPerk0Var1: -2147483648, PrimaryPerk0Var2: 2147483647, PrimaryPerk0Var3: 3,
-		PrimaryPerk1Var1: 11, PrimaryPerk2Var2: 12, PrimaryPerk3Var3: 13, SubPerk0Var1: 21, SubPerk1Var3: 22,
+		PrimaryPerk1Var1: 11, PrimaryPerk2Var2: 12, PrimaryPerk3Var3: 13, SubPerk0Var3: 22, SubPerk1Var1: 21,
 	}
 	if got := stored(t, 10); got != want {
-		t.Fatalf("slot order\ngot  %+v\nwant %+v", got, want)
+		t.Fatalf("read order\ngot  %+v\nwant %+v", got, want)
 	}
 	if got := stored(t, 30); got != (models.MatchParticipantRuneDAO{MatchParticipantFk: 30}) {
 		t.Fatalf("mode without runes: %+v", got)
@@ -186,14 +186,21 @@ func TestBackfillParticipantRunesMySQL(t *testing.T) {
 	}
 }
 
-func TestOrderLegacyRunePicks(t *testing.T) {
-	tree := legacyRuneTree{Style: 8400, Picks: []legacyRunePick{{Perk: 8451}, {Perk: 8444}}}
-	picks, reordered, known := orderLegacyRunePicks(tree, participantRuneBackfillTestSlots)
-	if !known || !reordered || picks[0].Perk != 8444 || tree.Picks[0].Perk != 8451 {
-		t.Fatalf("slot order: %+v reordered=%t known=%t (input %+v)", picks, reordered, known, tree.Picks)
-	}
-	picks, reordered, known = orderLegacyRunePicks(legacyRuneTree{Style: 9999, Picks: tree.Picks}, participantRuneBackfillTestSlots)
-	if known || reordered || picks[0].Perk != 8451 {
-		t.Fatalf("unknown tree: %+v reordered=%t known=%t", picks, reordered, known)
+func TestCheckLegacyRunePickOrder(t *testing.T) {
+	for _, test := range []struct {
+		name                           string
+		tree                           legacyRuneTree
+		notSlotOrder, keystoneNotFirst bool
+	}{
+		{"slot order", legacyRuneTree{"primaryStyle", 8000, []legacyRunePick{{Perk: 8010}, {Perk: 9111}, {Perk: 9104}, {Perk: 8299}}}, false, false},
+		{"secondary in chosen order", legacyRuneTree{"subStyle", 8400, []legacyRunePick{{Perk: 8451}, {Perk: 8444}}}, true, false},
+		{"keystone not first", legacyRuneTree{"primaryStyle", 8000, []legacyRunePick{{Perk: 9111}, {Perk: 8010}, {Perk: 9104}, {Perk: 8299}}}, true, true},
+		{"unknown runes are skipped", legacyRuneTree{"primaryStyle", 8000, []legacyRunePick{{Perk: 8359}, {Perk: 9111}, {Perk: 9104}, {Perk: 8299}}}, false, false},
+		{"unknown tree", legacyRuneTree{"subStyle", 9999, []legacyRunePick{{Perk: 2}, {Perk: 1}}}, false, false},
+	} {
+		notSlotOrder, keystoneNotFirst := checkLegacyRunePickOrder(test.tree, participantRuneBackfillTestSlots)
+		if notSlotOrder != test.notSlotOrder || keystoneNotFirst != test.keystoneNotFirst {
+			t.Fatalf("%s: notSlotOrder=%t keystoneNotFirst=%t", test.name, notSlotOrder, keystoneNotFirst)
+		}
 	}
 }

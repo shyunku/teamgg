@@ -41,10 +41,12 @@ type ParticipantRuneBackfillResult struct {
 	Written int64
 	// Participants with neither a legacy perks row nor a rune tree; no row is written.
 	WithoutLegacy int64
-	// Trees put in slot order that were read in another order.
-	Reordered int64
-	// Trees with a rune missing from the slot data, kept in read order.
-	ReadOrder int64
+	// Trees whose picks are not in slot order. They are kept as read: Riot
+	// reports secondary picks in the order the player chose them.
+	NotSlotOrder int64
+	// Primary trees whose keystone (a slot-0 rune) is not the first pick.
+	// Expected 0; verify reports such rows as mismatched.
+	KeystoneNotFirst int64
 	// Trees with more picks than slots, or a duplicate or unknown description.
 	Irregular int64
 	// Verify: participants with legacy runes but no row, and rows that differ.
@@ -58,8 +60,8 @@ type ParticipantRuneBackfillResult struct {
 
 func (r ParticipantRuneBackfillResult) String() string {
 	return fmt.Sprintf(
-		"scanned=%d written=%d withoutLegacy=%d reordered=%d readOrder=%d irregular=%d missing=%d mismatched=%d firstMismatchPk=%d cursor=%d end=%d completed=%t",
-		r.Scanned, r.Written, r.WithoutLegacy, r.Reordered, r.ReadOrder, r.Irregular,
+		"scanned=%d written=%d withoutLegacy=%d notSlotOrder=%d keystoneNotFirst=%d irregular=%d missing=%d mismatched=%d firstMismatchPk=%d cursor=%d end=%d completed=%t",
+		r.Scanned, r.Written, r.WithoutLegacy, r.NotSlotOrder, r.KeystoneNotFirst, r.Irregular,
 		r.Missing, r.Mismatched, r.FirstMismatchPk, r.Cursor, r.EndPk, r.Completed,
 	)
 }
@@ -263,7 +265,7 @@ func loadLegacyParticipantRunes(ctx context.Context, database *sqlx.DB, pks []in
 
 	// The selections table has no order column. Read through its style_id index,
 	// the picks of one tree come in insertion order, which is the order Riot
-	// reported them in.
+	// reported them in and the order the match save writes to the new table.
 	var selections []struct {
 		StyleId string        `db:"style_id"`
 		Perk    sql.NullInt64 `db:"perk"`
@@ -295,27 +297,26 @@ func selectIn(ctx context.Context, database *sqlx.DB, destination interface{}, q
 	return database.SelectContext(ctx, destination, database.Rebind(query), args...)
 }
 
-// orderLegacyRunePicks puts a tree's picks in slot order when every pick is in
-// the slot data for that tree, and otherwise keeps the read order (runes that
-// were removed from the game, or 0 in modes without runes).
-func orderLegacyRunePicks(tree legacyRuneTree, slots RuneSlotIndexes) (picks []legacyRunePick, reordered, known bool) {
-	picks = append([]legacyRunePick(nil), tree.Picks...)
-	treeSlots, ok := slots[tree.Style]
-	if !ok {
-		return picks, false, false
-	}
-	for _, pick := range picks {
-		if _, ok := treeSlots[pick.Perk]; !ok {
-			return picks, false, false
+// checkLegacyRunePickOrder compares a tree's read order with the slot data:
+// whether a known rune comes after one from a later slot, and for the primary
+// tree whether a known keystone is not the first pick.
+func checkLegacyRunePickOrder(tree legacyRuneTree, slots RuneSlotIndexes) (notSlotOrder, keystoneNotFirst bool) {
+	treeSlots := slots[tree.Style]
+	previous := -1
+	for index, pick := range tree.Picks {
+		slot, known := treeSlots[pick.Perk]
+		if !known {
+			continue
+		}
+		if slot < previous {
+			notSlotOrder = true
+		}
+		previous = slot
+		if slot == 0 && index > 0 && tree.Description == types.PerkStyleDescriptionTypePrimary {
+			keystoneNotFirst = true
 		}
 	}
-	sort.SliceStable(picks, func(i, j int) bool { return treeSlots[picks[i].Perk] < treeSlots[picks[j].Perk] })
-	for index := range picks {
-		if picks[index] != tree.Picks[index] {
-			return picks, true, true
-		}
-	}
-	return picks, false, true
+	return notSlotOrder, keystoneNotFirst
 }
 
 func flattenLegacyParticipantRunes(participant *legacyParticipantRunes, slots RuneSlotIndexes, result *ParticipantRuneBackfillResult) models.MatchParticipantRuneDAO {
@@ -333,29 +334,20 @@ func flattenLegacyParticipantRunes(participant *legacyParticipantRunes, slots Ru
 			result.Irregular++
 		}
 		seen[tree.Description] = true
-		picks, reordered, known := orderLegacyRunePicks(tree, slots)
-		if reordered {
-			result.Reordered++
+		notSlotOrder, keystoneNotFirst := checkLegacyRunePickOrder(tree, slots)
+		if notSlotOrder {
+			result.NotSlotOrder++
 		}
-		if !known && hasNonZeroPerk(tree.Picks) {
-			result.ReadOrder++
+		if keystoneNotFirst {
+			result.KeystoneNotFirst++
 		}
-		inputs := make([]models.RunePickInput, 0, len(picks))
-		for _, pick := range picks {
+		inputs := make([]models.RunePickInput, 0, len(tree.Picks))
+		for _, pick := range tree.Picks {
 			inputs = append(inputs, models.RunePickInput{Perk: pick.Perk, Var1: pick.Var1, Var2: pick.Var2, Var3: pick.Var3})
 		}
 		styles = append(styles, models.RuneStyleInput{Description: tree.Description, Style: tree.Style, Selections: inputs})
 	}
 	return models.NewMatchParticipantRuneDAO(participant.StatDefense, participant.StatFlex, participant.StatOffense, styles)
-}
-
-func hasNonZeroPerk(picks []legacyRunePick) bool {
-	for _, pick := range picks {
-		if pick.Perk != 0 {
-			return true
-		}
-	}
-	return false
 }
 
 // insertParticipantRuneRows writes the rows in one statement. A row the match

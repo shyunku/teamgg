@@ -11,8 +11,10 @@ import (
 
 // MatchParticipantRuneDAO keeps one participant's runes in one row (#65),
 // keyed by the participant's numeric key: the primary and secondary rune
-// trees, their picks in slot order (PrimaryPerk0 is the keystone), the stat
-// shards, and each pick's effect values (var1..var3 as Riot reports them).
+// trees, their picks in the order Riot reports them (PrimaryPerk0 is the
+// keystone; secondary picks follow the order the player chose them, which is
+// not always slot order), the stat shards, and each pick's effect values
+// (var1..var3).
 // It replaces match_participant_perks, _perk_styles and _perk_style_selections.
 type MatchParticipantRuneDAO struct {
 	MatchParticipantFk int64 `db:"match_participant_fk" json:"-"`
@@ -94,7 +96,7 @@ func EnsureMatchParticipantRunesTable(database db.Context) error {
 }
 
 // RuneStyleInput is one rune tree as Riot reports it: the tree, whether it is
-// the primary or secondary one, and the picks in slot order.
+// the primary or secondary one, and the picks in the reported order.
 type RuneStyleInput struct {
 	Description string
 	Style       int

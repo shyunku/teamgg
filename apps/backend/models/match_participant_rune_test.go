@@ -49,7 +49,7 @@ func TestMatchParticipantRuneColumnValuesFollowTheColumns(t *testing.T) {
 	}
 }
 
-func TestNewMatchParticipantRuneDAOFlattensInSlotOrder(t *testing.T) {
+func TestNewMatchParticipantRuneDAOKeepsTheReportedOrder(t *testing.T) {
 	runes := NewMatchParticipantRuneDAO(5001, 5008, 5005, []RuneStyleInput{
 		{Description: types.PerkStyleDescriptionTypeSub, Style: 8400, Selections: []RunePickInput{
 			{Perk: 8444, Var1: 100}, {Perk: 8451, Var1: 200, Var3: 3},
