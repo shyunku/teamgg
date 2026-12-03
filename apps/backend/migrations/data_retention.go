@@ -105,6 +105,14 @@ var retentionMatchDeleteStatements = []retentionDeleteStatement{
 			WHERE participant.match_id IN (?)`,
 	},
 	{
+		Name: "match_participant_runes",
+		Query: `DELETE rune_row
+			FROM match_participants participant
+			STRAIGHT_JOIN match_participant_runes rune_row
+				ON rune_row.match_participant_fk = participant.match_participant_pk
+			WHERE participant.match_id IN (?)`,
+	},
+	{
 		Name: "match_participant_details",
 		Query: `DELETE detail_row
 			FROM match_participants participant

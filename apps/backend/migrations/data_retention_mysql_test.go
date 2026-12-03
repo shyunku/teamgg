@@ -191,11 +191,12 @@ func createDataRetentionFixture(t *testing.T, database *sqlx.DB) {
 	t.Helper()
 	statements := []string{
 		`CREATE TABLE matches (match_id VARCHAR(32) PRIMARY KEY, game_version VARCHAR(32) NOT NULL, KEY matches_game_version_index (game_version)) ENGINE=InnoDB`,
-		`CREATE TABLE match_participants (match_id VARCHAR(32), participant_id INT, match_participant_id VARCHAR(32) PRIMARY KEY, puuid VARCHAR(32), KEY match_participants_match_id_index (match_id)) ENGINE=InnoDB`,
+		`CREATE TABLE match_participants (match_id VARCHAR(32), participant_id INT, match_participant_id VARCHAR(32) PRIMARY KEY, puuid VARCHAR(32), match_participant_pk BIGINT UNSIGNED, KEY match_participants_match_id_index (match_id)) ENGINE=InnoDB`,
 		`CREATE TABLE match_participant_details (match_participant_id VARCHAR(32) PRIMARY KEY, match_id VARCHAR(32)) ENGINE=InnoDB`,
 		`CREATE TABLE match_participant_perks (match_participant_id VARCHAR(32) PRIMARY KEY) ENGINE=InnoDB`,
 		`CREATE TABLE match_participant_perk_styles (match_participant_id VARCHAR(32), style_id VARCHAR(32) PRIMARY KEY) ENGINE=InnoDB`,
 		`CREATE TABLE match_participant_perk_style_selections (style_id VARCHAR(32), perk INT) ENGINE=InnoDB`,
+		`CREATE TABLE match_participant_runes (match_participant_fk BIGINT UNSIGNED PRIMARY KEY, primary_perk0 INT) ENGINE=InnoDB`,
 		`CREATE TABLE match_participant_numeric_keys (match_participant_id BIGINT PRIMARY KEY, legacy_match_participant_id VARCHAR(32), UNIQUE KEY match_participant_numeric_keys_legacy_uindex (legacy_match_participant_id)) ENGINE=InnoDB`,
 		`CREATE TABLE match_team_bans (match_id VARCHAR(32), team_id INT) ENGINE=InnoDB`,
 		`CREATE TABLE match_teams (match_id VARCHAR(32), team_id INT) ENGINE=InnoDB`,
@@ -225,11 +226,12 @@ func insertRetentionFixtureMatch(t *testing.T, database *sqlx.DB, identity int, 
 		args  []interface{}
 	}{
 		{`INSERT INTO matches VALUES (?, ?)`, []interface{}{matchID, patch}},
-		{`INSERT INTO match_participants VALUES (?, 1, ?, 'puuid')`, []interface{}{matchID, participantID}},
+		{`INSERT INTO match_participants VALUES (?, 1, ?, 'puuid', ?)`, []interface{}{matchID, participantID, identity}},
 		{`INSERT INTO match_participant_details VALUES (?, ?)`, []interface{}{participantID, matchID}},
 		{`INSERT INTO match_participant_perks VALUES (?)`, []interface{}{participantID}},
 		{`INSERT INTO match_participant_perk_styles VALUES (?, ?)`, []interface{}{participantID, styleID}},
 		{`INSERT INTO match_participant_perk_style_selections VALUES (?, 1)`, []interface{}{styleID}},
+		{`INSERT INTO match_participant_runes VALUES (?, 8010)`, []interface{}{identity}},
 		{`INSERT INTO match_participant_numeric_keys VALUES (?, ?)`, []interface{}{identity, participantID}},
 		{`INSERT INTO match_team_bans VALUES (?, 100)`, []interface{}{matchID}},
 		{`INSERT INTO match_teams VALUES (?, 100)`, []interface{}{matchID}},
@@ -251,7 +253,7 @@ func assertRetentionFixtureCounts(t *testing.T, database *sqlx.DB, matches, chil
 	t.Helper()
 	for _, table := range []string{
 		"matches", "match_participants", "match_participant_details", "match_participant_perks",
-		"match_participant_perk_styles", "match_participant_perk_style_selections",
+		"match_participant_perk_styles", "match_participant_perk_style_selections", "match_participant_runes",
 		"match_participant_numeric_keys", "match_team_bans", "match_teams", "summoner_matches",
 		"data_explorer_match_sources", "data_explorer_match_jobs", "data_explorer_match_processing_state",
 		"champion_detail_statistics_processed_matches", "match_numeric_keys",

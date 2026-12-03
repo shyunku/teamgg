@@ -184,6 +184,12 @@ func migrationDefinitions() []Definition {
 			Apply:    applyNumericReadIndexes,
 			Validate: validateNumericReadIndexes,
 		},
+		{
+			Version:  participantRunesMigrationVersion,
+			FileName: "20261203_add_match_participant_runes.sql",
+			Apply:    applyParticipantRunes,
+			Validate: validateParticipantRunes,
+		},
 	}
 }
 

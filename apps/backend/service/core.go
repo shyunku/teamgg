@@ -473,6 +473,24 @@ func saveMatchToLocalDB(db db.Context, puuid string, match api.MatchDto) error {
 				}
 			}
 		}
+
+		// the same runes in one row per participant (#65); written next to the
+		// legacy rune tables until reads move and #75 removes those tables
+		runeStyles := make([]models.RuneStyleInput, 0, len(p.Perks.Styles))
+		for _, style := range p.Perks.Styles {
+			picks := make([]models.RunePickInput, 0, len(style.Selections))
+			for _, selection := range style.Selections {
+				picks = append(picks, models.RunePickInput{Perk: selection.Perk, Var1: selection.Var1, Var2: selection.Var2, Var3: selection.Var3})
+			}
+			runeStyles = append(runeStyles, models.RuneStyleInput{Description: style.Description, Style: style.Style, Selections: picks})
+		}
+		participantRunes := models.NewMatchParticipantRuneDAO(
+			p.Perks.StatPerks.Defense, p.Perks.StatPerks.Flex, p.Perks.StatPerks.Offense, runeStyles,
+		)
+		if err := participantRunes.UpsertForParticipant(db, matchParticipantId); err != nil {
+			logMatchPersistenceError(err)
+			return err
+		}
 	}
 
 	// insert new match team
