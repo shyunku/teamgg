@@ -67,10 +67,11 @@ func main() {
 	masteryReadBenchmarkOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "benchmark-mastery-reads")
 	relationReadCompareOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "compare-relation-reads")
 	dataRetentionCleanupOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "cleanup-retention")
+	participantRuneBackfillOnly := len(os.Args) > 1 && strings.EqualFold(os.Args[1], "backfill-participant-runes")
 	requiredEnvironment := []string{
 		"DB_USER", "DB_PASSWORD", "DB_HOST", "DB_PORT", "DB_NAME",
 	}
-	if !migrationOnly && !numericKeyBackfillOnly && !masteryNumericShadowOnly && !masteryNumericShadowResetOnly && !masteryReadBenchmarkOnly && !relationReadCompareOnly && !dataRetentionCleanupOnly {
+	if !migrationOnly && !numericKeyBackfillOnly && !masteryNumericShadowOnly && !masteryNumericShadowResetOnly && !masteryReadBenchmarkOnly && !relationReadCompareOnly && !dataRetentionCleanupOnly && !participantRuneBackfillOnly {
 		requiredEnvironment = append(requiredEnvironment,
 			"APP_SERVER_PORT",
 			"JWT_ACCESS_SECRET",
@@ -210,6 +211,38 @@ func main() {
 			os.Exit(-4)
 		}
 		log.Infof("Relation read comparison finished: %s", result.String())
+		if err := db.Root.Close(); err != nil {
+			log.Error(err)
+			os.Exit(-4)
+		}
+		return
+	}
+	if participantRuneBackfillOnly {
+		options := migrations.ParticipantRuneBackfillOptionsFromEnvironment()
+		slots, slotErr := service.LoadPerkSlotIndexes()
+		if slotErr != nil {
+			log.Error(slotErr)
+			os.Exit(-4)
+		}
+		options.Slots = slots
+		lastProgressLog := time.Now()
+		options.Progress = func(progress migrations.ParticipantRuneBackfillResult) {
+			if time.Since(lastProgressLog) >= 30*time.Second {
+				log.Infof("Participant rune backfill progress: %s", progress.String())
+				lastProgressLog = time.Now()
+			}
+		}
+		log.Infof(
+			"Participant rune backfill starting: verify=%t batchSize=%d workLimit=%s pause=%s startAfterPk=%d runeTrees=%d",
+			options.Verify, options.BatchSize, options.WorkLimit, options.Pause, options.StartAfterPk, len(slots),
+		)
+		result, backfillErr := migrations.BackfillParticipantRunes(ctx, db.Root.DB, options)
+		if backfillErr != nil {
+			log.Infof("Participant rune backfill stopped: %s", result.String())
+			log.Error(backfillErr)
+			os.Exit(-4)
+		}
+		log.Infof("Participant rune backfill finished: %s", result.String())
 		if err := db.Root.Close(); err != nil {
 			log.Error(err)
 			os.Exit(-4)

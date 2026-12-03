@@ -28,6 +28,27 @@ func TestMatchParticipantRuneColumnsMatchTheStruct(t *testing.T) {
 	}
 }
 
+func TestMatchParticipantRuneColumnValuesFollowTheColumns(t *testing.T) {
+	// Give every field a distinct value and check each column gets its own field's value.
+	var runes MatchParticipantRuneDAO
+	value := reflect.ValueOf(&runes).Elem()
+	byColumn := make(map[string]int)
+	for index := 0; index < value.NumField(); index++ {
+		value.Field(index).SetInt(int64(index + 1))
+		byColumn[value.Type().Field(index).Tag.Get("db")] = index + 1
+	}
+	values := runes.ColumnValues()
+	columns := MatchParticipantRuneColumns()
+	if len(values) != len(columns) {
+		t.Fatalf("values=%d columns=%d", len(values), len(columns))
+	}
+	for index, column := range columns {
+		if values[index] != byColumn[column] {
+			t.Fatalf("column %s got %v, want %d", column, values[index], byColumn[column])
+		}
+	}
+}
+
 func TestNewMatchParticipantRuneDAOFlattensInSlotOrder(t *testing.T) {
 	runes := NewMatchParticipantRuneDAO(5001, 5008, 5005, []RuneStyleInput{
 		{Description: types.PerkStyleDescriptionTypeSub, Style: 8400, Selections: []RunePickInput{

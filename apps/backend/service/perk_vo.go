@@ -42,3 +42,31 @@ func isKeystonePerk(styles map[int]PerkStyleInfoVO, styleId, perkId int) bool {
 	}
 	return false
 }
+
+// LoadPerkSlotIndexes reads CommunityDragon perkstyles and maps each rune tree
+// to the slot of each of its runes (0 = keystone row), for ordering saved picks.
+func LoadPerkSlotIndexes() (map[int]map[int]int, error) {
+	data, err := GetCDragonPerkStylesData()
+	if err != nil {
+		return nil, err
+	}
+	styles := make(map[int]PerkStyleInfoVO, len(data.Styles))
+	for _, style := range data.Styles {
+		styles[style.Id] = style
+	}
+	return perkSlotIndexes(styles), nil
+}
+
+func perkSlotIndexes(styles map[int]PerkStyleInfoVO) map[int]map[int]int {
+	indexes := make(map[int]map[int]int, len(styles))
+	for id, style := range styles {
+		slots := make(map[int]int)
+		for index, slot := range style.Slots {
+			for _, perk := range slot.Perks {
+				slots[perk] = index
+			}
+		}
+		indexes[id] = slots
+	}
+	return indexes
+}

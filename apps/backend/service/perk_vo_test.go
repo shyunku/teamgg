@@ -57,3 +57,10 @@ func TestParticipantPerkVOWithoutKnownKeystone(t *testing.T) {
 		t.Fatalf("no rows: %+v", empty)
 	}
 }
+
+func TestPerkSlotIndexes(t *testing.T) {
+	indexes := perkSlotIndexes(testPerkStyles(t))
+	if indexes[8000][8010] != 0 || indexes[8000][9111] != 1 || len(indexes[8000]) != 7 {
+		t.Fatalf("unexpected slot indexes: %v", indexes)
+	}
+}

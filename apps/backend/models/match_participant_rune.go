@@ -65,6 +65,21 @@ func MatchParticipantRuneColumns() []string {
 	return columns
 }
 
+// ColumnValues returns the rune values in MatchParticipantRuneColumns order.
+func (r MatchParticipantRuneDAO) ColumnValues() []interface{} {
+	return []interface{}{
+		r.PrimaryStyle, r.PrimaryPerk0, r.PrimaryPerk1, r.PrimaryPerk2, r.PrimaryPerk3,
+		r.SubStyle, r.SubPerk0, r.SubPerk1,
+		r.StatPerkDefense, r.StatPerkFlex, r.StatPerkOffense,
+		r.PrimaryPerk0Var1, r.PrimaryPerk0Var2, r.PrimaryPerk0Var3,
+		r.PrimaryPerk1Var1, r.PrimaryPerk1Var2, r.PrimaryPerk1Var3,
+		r.PrimaryPerk2Var1, r.PrimaryPerk2Var2, r.PrimaryPerk2Var3,
+		r.PrimaryPerk3Var1, r.PrimaryPerk3Var2, r.PrimaryPerk3Var3,
+		r.SubPerk0Var1, r.SubPerk0Var2, r.SubPerk0Var3,
+		r.SubPerk1Var1, r.SubPerk1Var2, r.SubPerk1Var3,
+	}
+}
+
 // EnsureMatchParticipantRunesTable creates the table (migration 20261203_001).
 func EnsureMatchParticipantRunesTable(database db.Context) error {
 	definitions := make([]string, 0, len(MatchParticipantRuneColumns())+2)
