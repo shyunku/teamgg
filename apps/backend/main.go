@@ -276,11 +276,7 @@ func main() {
 		log.Error(err)
 		os.Exit(-5)
 	}
-	// Each statistics repository holds at most one dedicated connection while
-	// collecting. Keep this analytical pool bounded instead of inheriting the
-	// general-purpose 100-connection default.
-	statistics.StatisticsDB.SetMaxIdleConns(3)
-	statistics.StatisticsDB.SetMaxOpenConns(4)
+	statistics.ConfigureStatisticsDB(statistics.StatisticsDB.DB)
 
 	// preload
 	if err := core.Preload(); err != nil {
