@@ -151,7 +151,7 @@
 
   /* coach bubble on my row */
   /* round 14: beside the row on the right (outside the team card) so it never covers other players' rows */
-  .coach { position: absolute; left: calc(100% + 37px); top: 50%; transform: translateY(-50%); z-index: 6; width: 240px; padding: 12px 14px; border-radius: 10px; background: #12352a; border: 1px solid rgba(85,255,193,.55); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; line-height: 1.6; color: #d9fff0; }
+  .coach { word-break: keep-all; position: absolute; left: calc(100% + 37px); top: 50%; transform: translateY(-50%); z-index: 6; width: 240px; padding: 12px 14px; border-radius: 10px; background: #12352a; border: 1px solid rgba(85,255,193,.55); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; line-height: 1.6; color: #d9fff0; }
   .coach::after { content: ""; position: absolute; left: -7px; top: 50%; margin-top: -6px; width: 12px; height: 12px; background: #12352a; border-left: 1px solid rgba(85,255,193,.55); border-bottom: 1px solid rgba(85,255,193,.55); transform: rotate(45deg); }
   .coach b { color: var(--own); }
   .coach .ok { margin-top: 8px; display: flex; justify-content: flex-end; }
@@ -179,7 +179,7 @@
   .veiled .vbody { filter: blur(3px); opacity: .45; pointer-events: none; }
   .sk { height: 10px; margin: 12px 12px 0; border-radius: 4px; background: #1d2846; }
   .veil { position: absolute; inset: 34px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 0 22px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--text-2); background: rgba(5,8,22,.35); }
-  .veil b { font-size: 14px; color: var(--text); }
+  .veil b { font-size: 14px; color: var(--text); word-break: keep-all; text-wrap: balance; }
   .veil .lkbig { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-2); }
 
   /* ---------- optimization running / done ---------- */
@@ -224,19 +224,18 @@
   .owner-only { margin-top: 9px; display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--text-2); }
   .owner-only i { color: var(--locked); display: grid; }
   .shot-wrap { display: flex; gap: 18px; align-items: center; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: rgba(3,7,19,.55); }
-  .shot { position: relative; flex: none; margin: 26px 0 30px; }
+  .shot { position: relative; flex: none; margin: 60px 0 46px; }
   .shot-wrap { justify-content: center; }
   .shot img { display: block; border-radius: 6px; border: 1px solid var(--border); }
-  .mk { position: absolute; width: 0; height: 0; }
   /* purple markers so the yellow "current line" dot stays visible; a thin line runs from the number to just short of the part */
-  .mk span { position: absolute; left: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
-  .mk i { position: absolute; left: -.5px; width: 1px; background: #b9a4fc; }
-  .shot-cap { position: absolute; right: 0; top: -22px; font-size: 11px; color: var(--text-3); }
-  .legend { display: grid; gap: 8px; font-size: 12px; color: var(--text-2); line-height: 1.45; }
-  .legend div { display: flex; gap: 8px; }
-  .legend em { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: var(--accent); margin-top: 1px; }
-  .legend b { color: var(--text); }
-  .how2 { display: grid; grid-template-columns: 11fr 13fr; gap: 10px; margin-top: 10px; }
+  .shot-cap { position: absolute; left: 0; bottom: -24px; font-size: 11px; color: var(--text-3); }
+  /* numbered notes: number circle, leader line to the part, and the note text right of the number */
+  .shot svg.ld { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; stroke: #b9a4fc; stroke-width: 1; }
+  .nt { position: absolute; width: 0; height: 0; }
+  .nt span { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
+  .nt p { position: absolute; left: 16px; top: 0; margin: 0; transform: translateY(-50%); white-space: nowrap; font-size: 12px; line-height: 1.35; color: var(--text-2); }
+  .nt p b { color: var(--text); font-weight: 600; }
+  .how2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .how-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: rgba(5,8,22,.35); }
   .how-card h4 { margin: 0 0 10px; font-size: 14px; }
   .samples { display: flex; justify-content: space-between; gap: 4px; padding: 10px 8px; border-radius: 8px; background: rgba(3,7,19,.7); border: 1px solid var(--border); }
@@ -255,7 +254,7 @@
   .cyc-alt .key { padding: 2px 7px 3px; border-radius: 4px; background: var(--accent-soft); color: var(--accent-light); font-size: 10px; }
   .cyc-alt .arrow { color: var(--accent-light); display: grid; }
   .cyc-alt .to { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text-2); }
-  .how-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.55; color: var(--text-2); }
+  .how-list { margin: 10px 0 0; padding: 0; list-style: none; font-size: 12px; line-height: 1.55; color: var(--text-2); word-break: keep-all; }
   .how-list li { display: flex; gap: 8px; padding: 3px 0; }
   .how-list li > span { flex: none; min-width: 54px; color: var(--text); font-weight: 700; }
   .how-list mark { background: none; color: var(--accent-light); }
@@ -329,7 +328,7 @@
 <aside class="note">
   <div class="note-top">
     <button class="copy" id="copyBtn">결과 복사</button>
-    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 누르면 화면이 바뀝니다. 오른쪽 위 계정 칸은 역할(방장 → 참여자 → 보기 전용)을, '최적의 조합 찾기' 카드는 실행 흉내(약 10초)를 바꿉니다. 지금 역할: <em id="roleNow"></em>. 이름·숫자는 합성 데이터이고, 팝업 그림은 합성 데이터로 띄운 실제 웹 화면을 잘라 쓴 것입니다.</div>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 누르면 화면이 바뀝니다. 오른쪽 위 계정 칸은 역할(방장 → 참여자 → 보기 전용)을, '최적의 조합 찾기' 카드는 실행 흉내(약 10초)를 바꿉니다. 지금 역할: <em id="roleNow"></em>. 이름·숫자는 합성 데이터입니다. 팝업의 선호도·숙련도 그림은 합성 데이터로 띄운 실제 웹 화면을, 내 줄·우클릭 메뉴 그림은 이 시안 화면을 잘라 쓴 것입니다.</div>
   </div>
   <div class="note-body" id="noteBody"></div>
   <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
@@ -375,18 +374,13 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // Round 15: champion gap back to 7px, the tier's right margin is a slider, the assigned line's name sits under the
 // left position icon, my row gets an emerald background (candidates), and while the coach is open my row's border pulses.
 // Round 16: the tier's right margin is decided (30px) and my row's whole background is emerald; its hue and lightness are open.
+// Round 17: my row is a blue emerald (hue 177, 9% lightness), and every text added in this update uses the formal -습니다 style.
+// The guide pictures (my row, right-click menu) are re-taken from this mock so they show the tier block and the new row look,
+// and the four numbered notes are written next to their numbers on the picture (4 is pulled up and to the left).
+// The preference and mastery cards go back to half and half, and each mastery step label takes its bar colour.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
-const DECISIONS = [
-  { key: "ownhue", title: "내 줄 바탕 색", options: [
-    { v: "old", name: "15차 색", cur: true, desc: "어두운 초록빛(색상 163°). 티어 빛과 섞이면 초록으로 보임" },
-    { v: "teal", name: "청록 에메랄드", rec: true, desc: "파랑을 조금 더 섞은 에메랄드(색상 172°)" },
-    { v: "blue", name: "푸른 에메랄드", desc: "더 청록 쪽(색상 177°)" },
-    { v: "mint", name: "'나' 배지 색 비침", desc: "남색 바탕 위에 '나' 배지 색을 옅게 겹침. 청록에 가깝게 보임" },
-  ] },
-  { key: "ownL", type: "range", title: "내 줄 바탕 밝기", min: 6, max: 18, step: 1, def: 11, unit: "%",
-    desc: "15차는 7%. 다른 줄 남색은 약 9%. '배지 색 비침'은 이 값만큼 겹침" },
-];
+const DECISIONS = [];
 // row layout (px): tier block fitted to the longest label, champion gap back to 7px,
 // and the tier's right margin (30px, decided in round 16) is taken from the gap before the line cells so the row still ends 20px from the edge
 function layout() {
@@ -421,7 +415,7 @@ const P = {
   "닉네임4": { icon: 12, champ: "Jinx", pts: "9만", fav: [0, -1, 1, 2, 0], mas: [1, 0, 1, 4, 2], tier: "실버 1" },
   "닉네임5": { icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, -1, 2], mas: [2, 1, 1, 0, 5], tier: "골드 4" },
   "닉네임6": { icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, -1], mas: [5, 2, 1, 1, 0], tier: "플래티넘 2" },
-  "닉네임7": { icon: 20, champ: "Viego", pts: "7만", fav: [0, 2, 1, 0, 0], mas: [1, 3, 2, 1, 1], tier: "골드 1" },
+  "닉네임7": { icon: 20, champ: "Viego", pts: "7만", fav: [1, 2, 0, 0, 0], mas: [3, 3, 1, 1, 1], tier: "골드 1" },
   "닉네임8": { icon: 15, champ: "Sylas", pts: "7만", fav: [0, -1, 2, 1, 0], mas: [1, 0, 4, 2, 1], tier: "다이아몬드 4" },
   "닉네임9": { icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, -1, 2, 1], mas: [1, 1, 0, 4, 2], tier: "실버 2" },
   "닉네임10": { icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, -1, 2], mas: [2, 1, 1, 0, 4], tier: "브론즈 1" },
@@ -454,7 +448,7 @@ function etaText(p) {
 }
 const progText = (p) => (p < 0.04 ? etaText(p) : `${Math.round(p * 100)}% · ${etaText(p)}`);
 const runLead = () => "최적의 조합을 찾는 중";
-const runSub = () => (isOwner() ? "끝나면 팀이 자동으로 바뀌어요." : "끝나면 팀이 자동으로 바뀌어요. 그동안은 선호도·숙련도를 바꿀 수 없어요.");
+const runSub = () => (isOwner() ? "끝나면 팀이 자동으로 바뀝니다." : "끝나면 팀이 자동으로 바뀝니다. 그동안은 선호도·숙련도를 바꿀 수 없습니다.");
 
 // ---------- pieces ----------
 function gnb() {
@@ -503,7 +497,7 @@ function lineCell(p, li, cur, editable) {
 }
 
 function coachBubble() {
-  return `<div class="coach is-new">여기가 <b>내 줄</b>이에요. 라인 아이콘을 누르면 <b>선호도</b>(0→1→2), 우클릭하면 기피예요. 아래 막대는 <b>숙련도</b>예요. 지금 단계 칸을 한 번 더 누르면 0칸이 돼요.<div class="ok"><span data-nav="coachOk">알겠어요</span></div></div>`;
+  return `<div class="coach is-new">여기가 <b>내 줄</b>입니다. 라인 아이콘을 누르면 <b>선호도</b>가 0→1→2로 바뀌고, 우클릭하면 기피가 됩니다. 아래 막대는 <b>숙련도</b>입니다. 지금 단계 칸을 한 번 더 누르면 0칸이 됩니다.<div class="ok"><span data-nav="coachOk">확인</span></div></div>`;
 }
 
 function prow(name, li) {
@@ -513,7 +507,7 @@ function prow(name, li) {
   const coach = own && coachOpen && !guideOpen && run == null ? coachBubble() : "";
   const cls = `prow${own ? " own" : ""}${doneShown && own ? " flash" : ""}`;
   const ring = coach ? `<i class="own-ring"></i>` : "";
-  return `<div class="${cls}" style="${tierRowBg(p, own)}"${own ? ' data-dec="ownhue"' : ""}>${ring}
+  return `<div class="${cls}" style="${tierRowBg(p, own)}"${own ? '' : ""}>${ring}
     <div class="pos"><img src="${posImg(POS[li])}" alt=""><small class="is-new">${POS_KR[li]}</small></div>
     <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
     <div class="nm short"><b>${name}</b><em>#KR1</em>${meBadge}</div>${tierMid(p)}
@@ -536,12 +530,8 @@ function tierMid(p) {
 // row color (decided in round 11): a soft light of the tier color behind the tier block only,
 // at 50% of the round 10 size. It sits behind the row content so it never covers the icons.
 // my row: dark emerald of about the same lightness as the other rows (navy about rgb(11,18,37))
-const OWN_HUE = { old: 163, teal: 172, blue: 177 };
-function ownBg() {
-  const L = state.ownL;
-  if (state.ownhue === "mint") return `linear-gradient(rgba(85,255,193,${L / 100}), rgba(85,255,193,${L / 100})), rgb(11,18,37)`;
-  return `hsl(${OWN_HUE[state.ownhue]}, 60%, ${L}%)`;
-}
+// my row (decided in round 17): a blue emerald at 9% lightness, close to the navy rows' lightness
+const ownBg = () => "hsl(177, 60%, 9%)";
 function tierRowBg(p, own) {
   const t = tierOf(p);
   const L = layout();
@@ -562,7 +552,7 @@ function side() {
   const util = `<div class="card"><div class="card-h">유틸리티</div>${items}</div>`;
   if (!owner) {
     return `<div class="side">${util}<div class="card veiled"><div class="card-h">멀티서치 · 후보</div><div class="vbody">${[90, 70, 84, 60, 76, 50, 88, 66, 72, 58, 80, 40].map(w => `<div class="sk" style="width:${w}%"></div>`).join("")}<div style="height:14px"></div></div>
-      <div class="veil"><div class="lkbig">${svgLock(18)}</div><b>후보 목록은 방장만 볼 수 있어요</b>후보 추가와 멀티서치는 방장이 해요. 팀이 정해지면 왼쪽에 바로 보여요.</div></div></div>`;
+      <div class="veil"><div class="lkbig">${svgLock(18)}</div><b>후보 목록은 방장만 볼 수 있습니다</b>후보 추가와 멀티서치는 방장이 합니다. 팀이 정해지면 왼쪽에 바로 보입니다.</div></div></div>`;
   }
   const onlyMe = `<span class="only-me">${svgEye}방장만 보임</span>`;
   const ms = `<div class="card"><div class="card-h">멀티서치<div class="rgt">${onlyMe}0명 감지됨 <span class="apply">적용</span></div></div>
@@ -578,7 +568,7 @@ function content() {
 
 function doneFeedback() {
   if (!doneShown) return "";
-  return `<div class="done-banner is-new"><span class="ck">${svgCheck(14)}</span>최적의 조합을 찾았어요</div>`;
+  return `<div class="done-banner is-new"><span class="ck">${svgCheck(14)}</span>최적의 조합을 찾았습니다</div>`;
 }
 
 // ---------- guide popup ----------
@@ -587,24 +577,33 @@ function tile(title, desc) { return `<div class="tile"><i>${svgCheck(14)}</i><di
 function canDoHtml() {
   if (role === "owner") return `<div class="m-sec"><h3><span class="n">1</span>방장이 할 수 있는 것</h3><div class="tiles">
       ${tile("후보 추가", "후보 검색, 또는 멀티서치에 로비 채팅 붙여넣기")}${tile("팀 배치", "후보를 팀 칸에 끌어다 놓기 · 10명 뽑기 · 팀 바꾸기·섞기")}${tile("최적의 조합 찾기", "가중치를 정하고 '시작하기'로 자동 배치")}
-      ${tile("모든 사람의 선호도·숙련도", "누구의 줄이든 바꿀 수 있어요")}${tile("우클릭 메뉴", "랭크 지정 · 컬러 라벨 · 제거")}${tile("리플레이 올리기", ".rofl 파일을 화면에 끌어다 놓기")}</div>
-      <div class="owner-only"><i>${svgEye}</i>다른 사람은 자기 줄의 선호도·숙련도만 바꿀 수 있고, 후보 목록과 멀티서치는 방장에게만 보여요.</div></div>`;
+      ${tile("모든 사람의 선호도·숙련도", "누구의 줄이든 바꿀 수 있습니다")}${tile("우클릭 메뉴", "랭크 지정 · 컬러 라벨 · 제거")}${tile("리플레이 올리기", ".rofl 파일을 화면에 끌어다 놓기")}</div>
+      <div class="owner-only"><i>${svgEye}</i>다른 사람은 자기 줄의 선호도·숙련도만 바꿀 수 있고, 후보 목록과 멀티서치는 방장에게만 보입니다.</div></div>`;
   return "";
 }
 
 function joinHtml() {
-  return `<div class="m-sec"><h3><span class="n">1</span>보기 전용이에요</h3><div class="m-join"><div><b>이 내전에 참여하나요?</b>로그인하고 이 내전에 들어간 Riot 계정을 연결하면 내 줄의 선호도·숙련도를 직접 정할 수 있어요.</div><div class="go" data-nav="join">로그인</div></div></div>`;
+  return `<div class="m-sec"><h3><span class="n">1</span>보기 전용입니다</h3><div class="m-join"><div><b>이 내전에 참여한다면</b>로그인하고 이 내전에 들어간 Riot 계정을 연결하면 내 줄의 선호도·숙련도를 직접 정할 수 있습니다.</div><div class="go" data-nav="join">로그인</div></div></div>`;
 }
 
 function prefHtml(n, title) {
-  const s = 1.15; // the own-row picture (792 x 62 on the real screen) is shown at 1.15x
-  // numbered marker above or below the picture; (x, y) is where its line stops, right next to the part
-  const mk = (num, x, y, dir) => {
-    const X = x * s, Y = y * s, H = 62 * s;
-    return dir === "up"
-      ? `<div class="mk up" style="left:${X}px;top:${Y}px"><i style="top:${-Y - 16}px;height:${Y + 16}px"></i><span style="top:${-Y - 26}px">${num}</span></div>`
-      : `<div class="mk dn" style="left:${X}px;top:${Y}px"><i style="top:0;height:${H - Y + 16}px"></i><span style="top:${H - Y + 6}px">${num}</span></div>`;
+  const s = 0.96; // the own-row picture (942 x 64, my row of this mock: tier, '나' badge, emerald row) is shown at 0.96x to fit the guide
+  // numbered note on the picture: (x, y) is the spot on the row, the number sits above (up) or below (dn) it,
+  // nx/cy move the number (the line then runs diagonally), and the note text sits right of the number
+  const W = 942 * s, H = 64 * s;
+  const note = (num, x, y, dir, text, nx, cy) => {
+    const X = x * s, Y = y * s, CX = (nx ?? x) * s, CY = cy ?? (dir === "up" ? -22 : H + 22);
+    // the line leaves from the bottom (up) or top (dn) of the number, so a diagonal line stays clear of the text
+    return { line: `<line x1="${X}" y1="${Y}" x2="${CX}" y2="${dir === "up" ? CY + 10 : CY - 10}"/>`,
+      html: `<div class="nt" style="left:${CX}px;top:${CY}px"><span>${num}</span><p>${text}</p></div>` };
   };
+  const notes = [
+    note(1, 138, 23, "up", "<b>에메랄드색 줄</b>이 내 계정입니다."),
+    note(2, 809, 16, "up", "<b>라인 아이콘과 숫자</b>가<br>그 라인 선호도입니다."),
+    note(3, 809, 49, "dn", "<b>아이콘 아래 막대</b>가<br>그 라인 숙련도입니다."),
+    // 4 sits higher and to the left so its line runs below its text and clear of number 2
+    note(4, 799.5, 14, "up", "<b>노란 점</b>은 지금 배정된 라인입니다.", 562, -44),
+  ];
   // the pictures already show the number, so only the meaning goes under them
   // click order picture; the pictures already show the number, so only the meaning goes under them
   const favImg = (k, w = 51) => `<img src="${SHOT}/${k}.png" style="width:${w}px" alt="">`;
@@ -615,41 +614,36 @@ function prefHtml(n, title) {
         <figure>${favImg("favor-2")}<span>가장 원함</span></figure></div>
       <div class="cyc-back"><svg width="312" height="24" viewBox="0 0 312 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M280 0V14H32V3"/><path d="M28.5 6.5L32 2.5l3.5 4"/></svg><span>한 번 더 좌클릭하면 다시 0</span></div>
       <div class="cyc-alt"><span class="key">우클릭</span><span class="arrow">${arrow}</span><span class="to">${favImg("favor-avoid", 44)}기피</span><span>한 번 더 우클릭하면 0</span></div></div>`;
-  const def = role === "viewer" ? "" : `<div class="def-wrap"><img src="${SHOT}/row-menu.png" style="width:315px" alt="내 줄 우클릭 메뉴">
-      <div><b>기본값으로 저장해 두면 다음 내전에서도 그대로</b><br>내 줄을 우클릭해 '현재 선호도·숙련도를 기본값으로 저장'을 누르면, 다른 내전에 후보로 추가될 때 이 설정으로 시작해요. '기본값으로 초기화'는 저장한 값으로 되돌려요(저장한 값이 없으면 모두 0).</div></div>`;
+  const def = role === "viewer" ? "" : `<div class="def-wrap"><img src="${SHOT}/row-menu.png" style="width:340px" alt="내 줄 우클릭 메뉴">
+      <div><b>기본값으로 저장해 두면 다음 내전에서도 그대로</b><br>내 줄을 우클릭해 '현재 선호도·숙련도를 기본값으로 저장'을 누르면, 다른 내전에 후보로 추가될 때 이 설정으로 시작합니다. '기본값으로 초기화'는 저장한 값으로 되돌립니다(저장한 값이 없으면 모두 0).</div></div>`;
   return `<div class="m-sec"><h3><span class="n">${n}</span>${title}</h3>
-    <div class="shot-wrap"><div class="shot"><span class="shot-cap">실제 화면 (합성 데이터)</span><img src="${SHOT}/own-row.png" style="width:${792 * s}px" alt="내 줄">
-      ${mk(1, 126, 26, "up")}${mk(2, 656, 18, "up")}${mk(3, 623, 49, "dn")}${mk(4, 613.5, 13, "up")}</div></div>
-    <div class="legend" style="margin-top:10px;grid-template-columns:1fr 1fr">
-      <div><em>1</em><span><b>초록색 줄</b>이 내 계정이에요. 이름 옆에 '나'가 붙어요.</span></div>
-      <div><em>2</em><span><b>라인 아이콘과 숫자</b>가 그 라인 선호도예요.</span></div>
-      <div><em>3</em><span><b>아이콘 아래 막대</b>가 그 라인 숙련도예요.</span></div>
-      <div><em>4</em><span><b>노란 점</b>은 지금 배정된 라인이에요.</span></div></div>
+    <div class="shot-wrap"><div class="shot"><span class="shot-cap">실제 화면</span><img src="${SHOT}/own-row.png" style="width:${W}px" alt="내 줄">
+      <svg class="ld" width="${W}" height="${H}">${notes.map(x => x.line).join("")}</svg>${notes.map(x => x.html).join("")}</div></div>
     <div class="how2">
       <div class="how-card"><h4>선호도 — 어느 라인을 하고 싶은지</h4>
         ${favPic}
-        <ul class="how-list"><li><span>반영</span><div>선호도가 높은 라인에 배정될수록 '라인 만족도'가 올라가요.</div></li></ul></div>
+        <ul class="how-list"><li><span>반영</span><div>선호도가 높은 라인에 배정될수록 '라인 만족도'가 올라갑니다.</div></li></ul></div>
       <div class="how-card"><h4>라인 숙련도 — 그 라인을 얼마나 잘하는지</h4>
-        <div class="samples mastery">${[0, 1, 2, 3, 4, 5].map(m => `<figure><img src="${SHOT}/mastery-${m}.png" style="width:48px" alt=""><span><b>${m}칸</b></span></figure>`).join("")}</div>
-        <ul class="how-list"><li><span>클릭</span><div>n번째 칸을 누르면 n단계. <mark>지금 단계 칸을 한 번 더 누르면 0칸</mark>으로 돌아가요.</div></li>
-          <li><span>반영</span><div>배정된 라인의 숙련도가 높을수록 그 라인에서 실력을 높게 계산해요.</div></li>
-          <li><span>주의</span><div>정하지 않은 라인은 0칸(가장 낮음)으로 계산돼요.</div></li></ul></div></div>
+        <div class="samples mastery">${[0, 1, 2, 3, 4, 5].map(m => `<figure><img src="${SHOT}/mastery-${m}.png" style="width:48px" alt=""><span><b style="color:${MASTERY[m] || "var(--text-3)"}">${m}칸</b></span></figure>`).join("")}</div>
+        <ul class="how-list"><li><span>클릭</span><div>n번째 칸을 누르면 n단계입니다. <mark>지금 단계 칸을 한 번 더 누르면 0칸</mark>으로 돌아갑니다.</div></li>
+          <li><span>반영</span><div>배정된 라인의 숙련도가 높을수록 그 라인에서 실력을 높게 계산합니다.</div></li>
+          <li><span>주의</span><div>정하지 않은 라인은 0칸(가장 낮음)으로 계산됩니다.</div></li></ul></div></div>
     ${def}</div>`;
 }
 
 function leadText() {
-  if (role === "owner") return "내가 만든 내전이에요. 후보를 모아 팀을 짜면 주소로 들어온 사람도 같은 화면을 실시간으로 봐요.";
-  if (role === "member") return "<b>닉네임7#KR1</b> 계정으로 이 내전에 들어와 있어요. 내 줄의 선호도·숙련도를 정해 두면 방장이 팀을 짤 때 반영돼요.";
-  return "이 내전을 보기만 할 수 있어요. 방장이 팀을 바꾸면 바로 반영돼요.";
+  if (role === "owner") return "내가 만든 내전입니다. 후보를 모아 팀을 짜면 주소로 들어온 사람도 같은 화면을 실시간으로 봅니다.";
+  if (role === "member") return "<b>닉네임7#KR1</b> 계정으로 이 내전에 들어와 있습니다. 내 줄의 선호도·숙련도를 정해 두면 방장이 팀을 짤 때 반영됩니다.";
+  return "이 내전을 보기만 할 수 있습니다. 방장이 팀을 바꾸면 바로 반영됩니다.";
 }
 
 function popup() {
   if (!guideOpen) return "";
   let body;
-  if (role === "viewer") body = joinHtml() + prefHtml(2, "참여자는 자기 줄에서 이렇게 정해요");
+  if (role === "viewer") body = joinHtml() + prefHtml(2, "참여자는 자기 줄에서 이렇게 정합니다");
   else if (role === "owner") body = canDoHtml() + prefHtml(2, "라인 선호도·숙련도 정하는 법");
   else body = prefHtml(1, "내 줄의 선호도·숙련도 정하는 법");
-  const foot = "처음 들어올 때와 역할이 바뀔 때 한 번씩 저절로 떠요. 제목줄 오른쪽 '사용법'으로 다시 볼 수 있어요.";
+  const foot = "처음 들어올 때와 역할이 바뀔 때 한 번씩 저절로 뜹니다. 제목줄 오른쪽 '사용법'으로 다시 볼 수 있습니다.";
   return `<div class="overlay"><div class="modal is-new"><div class="m-head"><div><h2>내전 팀 구성 사용법 <span class="role-badge ${role}">${ROLE_LABEL[role]}</span></h2><p>${leadText()}</p></div><div class="m-x" data-nav="closeGuide">${svgX}</div></div>
     <div class="m-body">${body}</div><div class="m-foot"><span>${foot}</span><div class="m-btn" data-nav="closeGuide">확인</div></div></div></div>`;
 }
@@ -782,7 +776,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (16차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (17차)]"];
   DECISIONS.forEach(d => {
     const o = d.type === "range" ? { v: "range", name: `${state[d.key]}${d.unit}` } : d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
