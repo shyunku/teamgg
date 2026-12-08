@@ -221,7 +221,7 @@ pnpm install --frozen-lockfile
 pnpm build
 ```
 
-Upload `public/`; the production bundle is generated under `public/build/production/`.
+The production bundle is generated under `public/build/production/`. The teamgg.kr CloudFront distribution reads the private S3 bucket `teamgg` (ap-northeast-2) through Origin Access Control. Upload `index.html`, `global.css`, `favicon.ico`, `fonts/`, `img/` and `build/production/`, and keep the Riot verification file `riot.txt` in the bucket; `build/dev` is only for local hosts. The bundle file names are not hashed, so invalidate `/build/production/*` (or `/*` when other files changed) after every upload.
 
 ## Management commands
 
