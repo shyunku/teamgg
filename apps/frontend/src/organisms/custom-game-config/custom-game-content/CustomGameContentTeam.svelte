@@ -99,9 +99,13 @@
     }
   };
 
+  let averageTierRequest = 0;
   const fetchAverageTierRank = async (avgRatingPoint) => {
+    const request = ++averageTierRequest;
     try {
       const resp = await getTierRankByRatingPointReq(avgRatingPoint);
+      // an earlier request that answers late must not replace the current tier
+      if (request !== averageTierRequest) return;
       avgTierRank = {
         tier: resp.tier,
         rank: resp.rank,
@@ -123,21 +127,11 @@
     window.open(`#/player/${gameName}/${tagLine ?? "KR1"}`, "_blank");
   };
 
-  $: if (team) {
-    totalRatingPoint = Object.values(team).reduce((acc, cur) => {
-      if (cur == null) return acc;
-      const pRank = [cur?.customRank, cur?.soloRank, cur?.flexRank].reduce((acc, cur) => {
-        if (cur == null) return acc;
-        if (acc != null) return acc;
-        return cur;
-      }, null);
-      return acc + (pRank?.ratingPoint ?? 0);
-    }, 0);
-    teammateCount = Object.values(team).filter((p) => p != null).length;
-  }
+  $: teammateCount = Object.values(team ?? {}).filter((p) => p != null).length;
 
   $: if (totalRatingPoint != null && teammateCount != null) {
     if (teammateCount === 0) {
+      averageTierRequest++;
       avgTierRank = null;
     } else {
       let avgRatingPoint = totalRatingPoint / teammateCount;

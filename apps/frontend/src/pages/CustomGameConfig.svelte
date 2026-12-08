@@ -203,8 +203,8 @@
   }}
   {socketConnected}
   {fetchAllData}
-  bind:team1TotalRatingPoint
-  bind:team2TotalRatingPoint
+  {team1TotalRatingPoint}
+  {team2TotalRatingPoint}
 />
 <CustomGameContent
   bind:team1TotalRatingPoint

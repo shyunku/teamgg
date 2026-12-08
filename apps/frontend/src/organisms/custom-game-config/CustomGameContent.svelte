@@ -81,6 +81,11 @@
 
   const isOwnedRiotAccount = (puuid) => puuid != null && ownedPuuids.includes(puuid);
   const canEditPreference = (puuid) => !isOptimizing && (canManage || isOwnedRiotAccount(puuid));
+  // A member counts with the custom rank if set, otherwise solo, otherwise flex; unranked counts 0.
+  const representativeRatingPoint = (member) =>
+    [member?.customRank, member?.soloRank, member?.flexRank].find((rank) => rank != null)?.ratingPoint ?? 0;
+  const teamTotalRatingPoint = (team) =>
+    Object.values(team).reduce((total, member) => (member == null ? total : total + representativeRatingPoint(member)), 0);
   const mutationErrorMessage = (err, fallback) => getCustomGameErrorMessage(err, fallback);
 
   const requireManagePermission = () => {
@@ -702,6 +707,10 @@
       acc[pos] = candidateMap[puuid] ?? null;
       return acc;
     }, {});
+    // Computed here only and passed down one way: the summary and the team cards
+    // read it, so a component's initial 0 cannot overwrite it on first load.
+    team1TotalRatingPoint = teamTotalRatingPoint(team1);
+    team2TotalRatingPoint = teamTotalRatingPoint(team2);
 
     visibleCandidates = candidates
       .filter((c) => {
@@ -722,7 +731,7 @@
       <div id="teams" class="teams">
         <CustomGameContentTeam
           {positions}
-          bind:totalRatingPoint={team1TotalRatingPoint}
+          totalRatingPoint={team1TotalRatingPoint}
           team={team1}
           teamIndex={1}
           {onParticipantDragStart}
@@ -748,7 +757,7 @@
         />
         <CustomGameContentTeam
           {positions}
-          bind:totalRatingPoint={team2TotalRatingPoint}
+          totalRatingPoint={team2TotalRatingPoint}
           team={team2}
           teamIndex={2}
           {onParticipantDragStart}
