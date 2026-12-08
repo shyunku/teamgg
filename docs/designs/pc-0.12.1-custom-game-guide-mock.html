@@ -103,24 +103,35 @@
   .me-badge { margin-left: 3px; display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 1px 6px 0; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1; color: #04140b; background: var(--own); }
   .prow.flash { animation: flash 1.2s ease-in-out 3; }
   @keyframes flash { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(67,209,122,0); } 50% { box-shadow: inset 0 0 0 2px rgba(67,209,122,.9), inset 0 0 26px rgba(67,209,122,.25); } }
-  .champs { display: flex; gap: 6px; flex: none; }
+  .champs { display: flex; gap: 7px; flex: none; }
   .champ { position: relative; width: 36px; height: 36px; border-radius: 3px; background: var(--surface-raised) center/cover; flex: none; }
   .champ span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; text-align: center; color: var(--text-2); background: rgba(0,0,0,.55); }
-  .lines { position: relative; display: flex; gap: 15px; margin-left: 44px; }
-  .lc { position: relative; width: 24px; }
-  .lc .ic { position: relative; width: 24px; height: 20px; }
-  .lc img { width: 18px; height: 18px; opacity: .28; display: block; }
-  .lc.f1 img { opacity: .62; } .lc.f2 img { opacity: 1; }
-  .lc sub { position: absolute; right: 0; bottom: -1px; font-size: 9px; color: var(--text-3); }
-  .lc.f2 sub { color: var(--text); }
-  .lc.cur .ic::before { content: ""; position: absolute; left: -3px; top: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--warning); }
-  .lc .bars { display: flex; gap: 1px; margin-top: 3px; }
-  .lc .bars i { width: 3.4px; height: 4px; background: #333d58; }
-  .lc .bars i.on { background: #ff8b3d; }
-  .lc.cur .bars i.on { background: var(--success); }
+  /* line cells: same sizes and states as the real LinePosition / LineMasteryLevel (28px cells, 5px apart) */
+  .lines { position: relative; display: flex; margin-left: 32px; }
+  .lc { width: 24px; height: 38px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-sizing: content-box; }
+  .lc + .lc { margin-left: 5px; }
+  .lpc { position: relative; width: 20px; height: 20px; }
+  .lp { position: relative; width: 20px; height: 20px; }
+  /* the real icons are masks filled with one color; the SVG filters below do the same without CORS */
+  .lp img { display: block; width: 20px; height: 20px; filter: url(#c-sec); }
+  .lp .st { position: absolute; bottom: -3px; right: -3px; width: 12px; height: 12px; display: flex; align-items: center; justify-content: center; border-radius: 50%; overflow: hidden; background: rgba(0,0,0,.7); color: var(--text); font-size: 9px; line-height: 1; }
+  .lp.sn { opacity: .7; filter: sepia(1) hue-rotate(-50deg) brightness(.64) saturate(6) contrast(1); }
+  .lp.s0 { opacity: .15; filter: grayscale(1) brightness(1); }
+  .lp.s1 { opacity: .5; filter: brightness(1); }
+  .lp.s2 { opacity: 1; filter: brightness(1) drop-shadow(0 0 5px rgba(255,255,255,.3)) contrast(1.2); }
+  /* editable: my row, or every row for the owner */
+  .lp.ed.s0 img { filter: url(#c-muted); }
+  .lp.ed.s1 { opacity: 1; filter: saturate(1.25) brightness(.68); }
+  .lp.ed.s1 img { filter: url(#c-hl); }
+  .lp.ed.s2 { filter: saturate(1.25) brightness(1.08) drop-shadow(0 0 2px rgba(79,140,255,.42)); }
+  .lp.ed.s2 img { filter: url(#c-hlh); }
+  .cur-dot { position: absolute; top: -3px; left: -3px; z-index: 2; width: 7px; height: 7px; box-sizing: border-box; border: 1px solid rgba(0,0,0,.75); border-radius: 50%; background: var(--warning); box-shadow: 0 0 4px rgba(255,199,31,.65); }
+  .lm { display: flex; align-items: flex-end; justify-content: center; gap: 1px; width: 24px; height: 12px; }
+  .lm i { width: 3px; height: 6px; border-radius: 1px 1px 0 0; background: var(--border-strong); opacity: .55; }
+  .lm i.on { background: currentColor; opacity: 1; }
   /* tier block between the name and the champion cards (position decided in round 9) */
-  .prow .nm.short { width: 136px; }
-  .tmid { display: flex; align-items: center; gap: 6px; width: 140px; margin-right: 18px; flex: none; position: relative; }
+  .prow .nm.short { width: 156px; }
+  .tmid { display: flex; align-items: center; gap: 6px; width: 140px; margin-right: 24px; flex: none; position: relative; }
   /* emblem pictures have wide margins: zoom in so the crest fills the box */
   .emb { flex: none; background-repeat: no-repeat; background-position: center 48%; background-size: 122%; }
   .tx { display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
@@ -299,6 +310,12 @@
 </head>
 <body>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="c-sec" color-interpolation-filters="sRGB"><feFlood flood-color="#adb6d1"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="c-muted" color-interpolation-filters="sRGB"><feFlood flood-color="#707b99"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="c-hl" color-interpolation-filters="sRGB"><feFlood flood-color="#4f8cff"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+  <filter id="c-hlh" color-interpolation-filters="sRGB"><feFlood flood-color="#78a7ff"/><feComposite in2="SourceAlpha" operator="in"/></filter>
+</svg>
 <div class="app" id="app"></div>
 
 <aside class="note">
@@ -340,6 +357,8 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // combinations, and its spread is a slider.
 // Round 12: the row color is decided (light behind the tier block at 50%), and the empty right end of the
 // row is spread over the gaps so the row ends about as far from the edge as it starts.
+// Round 13: the line cells copy the real LinePosition / LineMasteryLevel look, keep the real 5px gaps,
+// and the room goes to the name column and the gaps around the champion cards instead.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
 const DECISIONS = [];
@@ -365,16 +384,16 @@ let timer = null, doneTimer = null;
 
 // ---------- synthetic data ----------
 const P = {
-  "닉네임1": { icon: 29, champ: "Aatrox", pts: "12만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "골드 2" },
-  "닉네임2": { icon: 5, champ: "LeeSin", pts: "11만", fav: [0, 2, 1, 0, 0], mas: [1, 4, 2, 1, 1], tier: "플래티넘 4" },
-  "닉네임3": { icon: 9, champ: "Ahri", pts: "10만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "에메랄드 3" },
-  "닉네임4": { icon: 12, champ: "Jinx", pts: "9만", fav: [0, 0, 1, 2, 0], mas: [1, 1, 1, 4, 2], tier: "실버 1" },
-  "닉네임5": { icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "골드 4" },
-  "닉네임6": { icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "플래티넘 2" },
+  "닉네임1": { icon: 29, champ: "Aatrox", pts: "12만", fav: [2, 1, 0, -1, 0], mas: [4, 2, 0, 1, 1], tier: "골드 2" },
+  "닉네임2": { icon: 5, champ: "LeeSin", pts: "11만", fav: [0, 2, 1, 0, -1], mas: [1, 5, 2, 0, 1], tier: "플래티넘 4" },
+  "닉네임3": { icon: 9, champ: "Ahri", pts: "10만", fav: [-1, 0, 2, 1, 0], mas: [0, 1, 4, 2, 1], tier: "에메랄드 3" },
+  "닉네임4": { icon: 12, champ: "Jinx", pts: "9만", fav: [0, -1, 1, 2, 0], mas: [1, 0, 1, 4, 2], tier: "실버 1" },
+  "닉네임5": { icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, -1, 2], mas: [2, 1, 1, 0, 5], tier: "골드 4" },
+  "닉네임6": { icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, -1], mas: [5, 2, 1, 1, 0], tier: "플래티넘 2" },
   "닉네임7": { icon: 20, champ: "Viego", pts: "7만", fav: [0, 2, 1, 0, 0], mas: [1, 3, 2, 1, 1], tier: "골드 1" },
-  "닉네임8": { icon: 15, champ: "Sylas", pts: "7만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "다이아몬드 4" },
-  "닉네임9": { icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, 0, 2, 1], mas: [1, 1, 1, 4, 2], tier: "실버 2" },
-  "닉네임10": { icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "브론즈 1" },
+  "닉네임8": { icon: 15, champ: "Sylas", pts: "7만", fav: [0, -1, 2, 1, 0], mas: [1, 0, 4, 2, 1], tier: "다이아몬드 4" },
+  "닉네임9": { icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, -1, 2, 1], mas: [1, 1, 0, 4, 2], tier: "실버 2" },
+  "닉네임10": { icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, -1, 2], mas: [2, 1, 1, 0, 4], tier: "브론즈 1" },
 };
 const BEFORE = { t1: ["닉네임1", "닉네임2", "닉네임3", "닉네임4", "닉네임5"], t2: ["닉네임6", "닉네임7", "닉네임8", "닉네임9", "닉네임10"],
   total: 82, team: 91, line: 74, sat: 68, lp: 40, r1: 7585, r2: 7625, a1: "골드 1 (17 LP)", a2: "골드 1 (25 LP)" };
@@ -443,9 +462,13 @@ function summary() {
   </div><div class="helpline">선호도는 좌클릭으로 0→1→2, 우클릭으로 기피(-1)를 설정합니다. 숙련도는 막대를 눌러 0~5단계로 설정하며, 현재 배정 라인의 숙련도가 티어 RP를 보정합니다. 노란 점은 현재 적용 중인 라인입니다.</div></div></div>`;
 }
 
-function lineCell(p, li, cur) {
-  const f = p.fav[li], m = p.mas[li];
-  return `<div class="lc f${f}${cur ? " cur" : ""}"><div class="ic"><img src="${posImg(POS[li])}" alt=""><sub>${f}</sub></div><div class="bars">${[0, 1, 2, 3, 4].map(k => `<i class="${k < m ? "on" : ""}"></i>`).join("")}</div></div>`;
+const MASTERY = ["", "#eb5665", "#ea7b31", "#edc449", "#3dc06f", "#34b4ff"];
+function lineCell(p, li, cur, editable) {
+  const f = p.fav[li], m = p.mas[li], pos = POS[li];
+  // an editable 0 shows the "disabled" icon picture, like the real component
+  const src = editable && f === 0 ? `${IMG}/positions/icon-position-${pos}-disabled.png` : posImg(pos);
+  return `<div class="lc"><div class="lpc"><div class="lp s${f < 0 ? "n" : f}${editable ? " ed" : ""}"><img src="${src}" alt=""><span class="st">${f}</span></div>${cur ? '<span class="cur-dot"></span>' : ""}</div>
+    <div class="lm" style="color:${MASTERY[m]}">${[1, 2, 3, 4, 5].map(k => `<i${k <= m ? ' class="on"' : ""}></i>`).join("")}</div></div>`;
 }
 
 function coachBubble() {
@@ -463,7 +486,7 @@ function prow(name, li) {
     <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
     <div class="nm short"><b>${name}</b><em>#KR1</em>${meBadge}</div>${tierMid(p)}
     <div class="champs">${p.champs.map(c => `<div class="champ" style="background-image:url(${DD}/champion/${c.c}.png)"><span>${c.pts}</span></div>`).join("")}</div>
-    <div class="lines">${POS.map((_, k) => lineCell(p, k, k === li)).join("")}${coach}</div>
+    <div class="lines">${POS.map((_, k) => lineCell(p, k, k === li, isOwner() || own)).join("")}${coach}</div>
     </div>`;
 }
 
@@ -482,7 +505,7 @@ function tierMid(p) {
 // at 50% of the round 10 size. It sits behind the row content so it never covers the icons.
 function tierRowBg(p) {
   const t = tierOf(p);
-  return `background:radial-gradient(ellipse 115px 40px at 294px 50%, ${rgb(t.base, 0.34)}, ${rgb(t.base, 0.1)} 55%, transparent 100%)`;
+  return `background:radial-gradient(ellipse 115px 40px at 314px 50%, ${rgb(t.base, 0.34)}, ${rgb(t.base, 0.1)} 55%, transparent 100%)`;
 }
 
 function team(label, names, total, avg) {
@@ -716,7 +739,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (12차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (13차)]"];
   DECISIONS.forEach(d => {
     const o = d.type === "range" ? { v: "range", name: `${state[d.key]}${d.unit}` } : d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
