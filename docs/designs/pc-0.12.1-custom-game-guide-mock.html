@@ -200,11 +200,9 @@
   .shot-wrap { justify-content: center; }
   .shot img { display: block; border-radius: 6px; border: 1px solid var(--border); }
   .mk { position: absolute; width: 0; height: 0; }
-  /* purple markers so the yellow "current line" dot in the picture stays visible; the ring circles the point without covering it */
-  .mk span { position: absolute; left: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); box-shadow: 0 0 0 3px rgba(5,8,22,.9); }
-  .mk i { position: absolute; left: -1px; width: 2px; background: #a78bfa; }
-  .mk i::after { content: ""; position: absolute; left: -5px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid #a78bfa; box-shadow: 0 0 0 1px rgba(5,8,22,.6); }
-  .mk.up i::after { top: 100%; } .mk.dn i::after { bottom: 100%; }
+  /* purple markers so the yellow "current line" dot stays visible; a thin line runs from the number to just short of the part */
+  .mk span { position: absolute; left: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
+  .mk i { position: absolute; left: -.5px; width: 1px; background: #b9a4fc; }
   .shot-cap { position: absolute; right: 0; top: -22px; font-size: 11px; color: var(--text-3); }
   .legend { display: grid; gap: 8px; font-size: 12px; color: var(--text-2); line-height: 1.45; }
   .legend div { display: flex; gap: 8px; }
@@ -472,19 +470,19 @@ function joinHtml() {
 
 function prefHtml(n, title) {
   const s = 1.15; // the own-row picture (792 x 62 on the real screen) is shown at 1.15x
-  // numbered marker above or below the picture with a line down/up to the point it explains
+  // numbered marker above or below the picture; (x, y) is where its line stops, right next to the part
   const mk = (num, x, y, dir) => {
     const X = x * s, Y = y * s, H = 62 * s;
     return dir === "up"
-      ? `<div class="mk up" style="left:${X}px;top:${Y}px"><i style="top:${-Y - 6}px;height:${Y}px"></i><span style="top:${-Y - 26}px">${num}</span></div>`
-      : `<div class="mk dn" style="left:${X}px;top:${Y}px"><i style="top:6px;height:${H - Y}px"></i><span style="top:${H - Y + 6}px">${num}</span></div>`;
+      ? `<div class="mk up" style="left:${X}px;top:${Y}px"><i style="top:${-Y - 16}px;height:${Y + 16}px"></i><span style="top:${-Y - 26}px">${num}</span></div>`
+      : `<div class="mk dn" style="left:${X}px;top:${Y}px"><i style="top:0;height:${H - Y + 16}px"></i><span style="top:${H - Y + 6}px">${num}</span></div>`;
   };
   const fav = [["favor-2", "2", "가장 원함"], ["favor-1", "1", "괜찮음"], ["favor-0", "0", "보통"], ["favor-avoid", "-1", "기피"]];
   const def = role === "viewer" ? "" : `<div class="def-wrap"><img src="${SHOT}/row-menu.png" style="width:315px" alt="내 줄 우클릭 메뉴">
       <div><b>기본값으로 저장해 두면 다음 내전에서도 그대로</b><br>내 줄을 우클릭해 '현재 선호도·숙련도를 기본값으로 저장'을 누르면, 다른 내전에 후보로 추가될 때 이 설정으로 시작해요. '기본값으로 초기화'는 저장한 값으로 되돌려요(저장한 값이 없으면 모두 0).</div></div>`;
   return `<div class="m-sec"><h3><span class="n">${n}</span>${title}</h3>
     <div class="shot-wrap"><div class="shot"><span class="shot-cap">실제 화면 (합성 데이터)</span><img src="${SHOT}/own-row.png" style="width:${792 * s}px" alt="내 줄">
-      ${mk(1, 95, 31, "up")}${mk(2, 656, 20, "up")}${mk(3, 623, 46, "dn")}${mk(4, 614, 15, "up")}</div></div>
+      ${mk(1, 126, 26, "up")}${mk(2, 656, 18, "up")}${mk(3, 623, 49, "dn")}${mk(4, 613.5, 13, "up")}</div></div>
     <div class="legend" style="margin-top:10px;grid-template-columns:1fr 1fr">
       <div><em>1</em><span><b>초록색 줄</b>이 내 계정이에요. 이름 옆에 '나'가 붙어요.</span></div>
       <div><em>2</em><span><b>라인 아이콘과 숫자</b>가 그 라인 선호도예요.</span></div>
