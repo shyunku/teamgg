@@ -61,6 +61,10 @@
   export let ownedPuuids = [];
   export let isOptimizing = false;
   export let viewingPuuids = [];
+  // the coach bubble target (my row) and my row's flash after an optimization; see CustomGameConfig
+  export let coachPuuid = null;
+  export let flashOwn = false;
+  export let onCoachDismiss = () => {};
 
   const positions = ["TOP", "JUNGLE", "MID", "ADC", "SUPPORT"];
 
@@ -754,6 +758,9 @@
           {viewingPuuids}
           {saveDefaultFavorPosition}
           {resetFavorPositionToDefault}
+          {coachPuuid}
+          {flashOwn}
+          {onCoachDismiss}
         />
         <CustomGameContentTeam
           {positions}
@@ -780,6 +787,9 @@
           {viewingPuuids}
           {saveDefaultFavorPosition}
           {resetFavorPositionToDefault}
+          {coachPuuid}
+          {flashOwn}
+          {onCoachDismiss}
         />
       </div>
       <div class="sub-panels">
@@ -787,30 +797,33 @@
           <div class="header">유틸리티</div>
           <div class="body">
             <div class="options">
-              <div class:disabled={!canManage || isOptimizing} class="option" on:mouseup={selectMaxCandidates}>
+              <!-- other people see only the buttons they can use -->
+              {#if canManage}
+              <div class:disabled={isOptimizing} class="option" on:mouseup={selectMaxCandidates}>
                 <div class="icon"><IoIosArrowRoundBack /></div>
                 <div class="text">최대 10명 뽑기</div>
               </div>
-              <div class:disabled={!canManage || isOptimizing} class="option" on:mouseup={unselectParticipants}>
+              <div class:disabled={isOptimizing} class="option" on:mouseup={unselectParticipants}>
                 <div class="icon"><IoIosArrowRoundForward /></div>
                 <div class="text">전부 후보 리스트로 이동</div>
               </div>
-              <div class:disabled={!canManage || isOptimizing} class="option" on:mouseup={swapTeam}>
+              <div class:disabled={isOptimizing} class="option" on:mouseup={swapTeam}>
                 <div class="icon"><IoIosSwap /></div>
                 <div class="text">팀 바꾸기</div>
               </div>
-              <div class:disabled={!canManage || isOptimizing} class="option" on:mouseup={shuffleTeam}>
+              <div class:disabled={isOptimizing} class="option" on:mouseup={shuffleTeam}>
                 <div class="icon"><IoIosShuffle /></div>
                 <div class="text">팀 섞기</div>
               </div>
-              <div class:disabled={!canManage || isOptimizing} class="option" on:mouseup={renewRanks}>
+              <div class:disabled={isOptimizing} class="option" on:mouseup={renewRanks}>
                 <div class="icon"><IoIosRepeat /></div>
                 <div class="text">팀원 랭크 갱신</div>
               </div>
-              <div class:disabled={!canManage || isOptimizing} class="option" on:mouseup={clearColors}>
+              <div class:disabled={isOptimizing} class="option" on:mouseup={clearColors}>
                 <div class="icon"><IoIosCode /></div>
                 <div class="text">컬러 라벨 전체 삭제</div>
               </div>
+              {/if}
               <div class="option" on:mouseup={() => openReplayAnalysisModal({ customGameId: configId, canManage })}>
                 <div class="icon"><span class="replay-icon"><IoIosFilm /></span></div>
                 <div class="text">내전 리플레이 분석</div>
@@ -826,9 +839,10 @@
             </div>
           </div>
         </div>
+        {#if canManage}
         <div class="multi-search card">
           <div class="header">
-            <div class="label">멀티서치</div>
+            <div class="label">멀티서치<span class="owner-only icon-only" title="방장만 보임"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg></span></div>
             <div class="applier-wrapper">
               <div class="detected">{Object.keys(detectedMultiSearchSummoners).length}명 감지됨</div>
               <div
@@ -851,7 +865,7 @@
           </div>
         </div>
         <div class="candidate-list card">
-          <div class="header">후보</div>
+          <div class="header">후보<span class="owner-only"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" /><circle cx="8" cy="8" r="2" /></svg>방장만 보임</span></div>
           <div class="body">
             <div class="searcher">
               <div class:disabled={!canManage || isOptimizing} class="searcher-wrapper">
@@ -933,6 +947,24 @@
             </div>
           </div>
         </div>
+        {:else}
+        <!-- only the creator sees the candidate pool (the server does not send it to anyone else) -->
+        <div class="candidate-veil card">
+          <div class="header">멀티서치 · 후보</div>
+          <div class="veil-area">
+          <div class="veil-body" aria-hidden="true">
+            {#each [90, 70, 84, 60, 76, 50, 88, 66, 72, 58, 80, 40] as width}
+              <div class="skeleton" style={`width:${width}%`}></div>
+            {/each}
+          </div>
+          <div class="veil">
+            <div class="veil-lock"><svg class="lock-icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg></div>
+            <b>후보 목록은 방장만 볼 수 있습니다</b>
+            후보 추가와 멀티서치는 방장이 합니다. 팀이 정해지면 왼쪽에 바로 보입니다.
+          </div>
+          </div>
+        </div>
+        {/if}
       </div>
     </div>
   </MainContentLayout>

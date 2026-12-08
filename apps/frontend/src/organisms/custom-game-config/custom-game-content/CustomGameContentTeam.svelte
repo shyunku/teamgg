@@ -52,6 +52,10 @@
   export let viewingPuuids = [];
   export let saveDefaultFavorPosition = () => {};
   export let resetFavorPositionToDefault = () => {};
+  // the coach bubble opens on this player's row (my row), and my row flashes when the optimization finishes
+  export let coachPuuid = null;
+  export let flashOwn = false;
+  export let onCoachDismiss = () => {};
 
   export let totalRatingPoint = 0;
   let teammateCount = 0;
@@ -61,6 +65,15 @@
   const canEditPreference = (puuid) => !isOptimizing && (canManage || isOwnedRiotAccount(puuid));
 
   const isMobile = /Mobi|Android/i.test(navigator.userAgent);
+
+  const positionNames = { TOP: "탑", JUNGLE: "정글", MID: "미드", ADC: "원딜", SUPPORT: "서폿" };
+  const apexTiers = ["MASTER", "GRANDMASTER", "CHALLENGER"];
+  const tierLabel = (tierRank) =>
+    apexTiers.includes(tierRank?.tier) ? formatTierKr(tierRank?.tier) : `${formatTierKr(tierRank?.tier)} ${formatRankKr(tierRank?.rank)}`;
+  const tierEmblemUrl = (tier) => {
+    const name = tier?.toLowerCase() ?? "";
+    return `/img/tier/Rank=${name.charAt(0).toUpperCase()}${name.slice(1)}.png`;
+  };
 
   const setParticipantColorLabel = async (puuid, color) => {
     if (!canManage || isOptimizing) return;
@@ -128,6 +141,7 @@
   };
 
   $: teammateCount = Object.values(team ?? {}).filter((p) => p != null).length;
+  $: coachInTeam = coachPuuid != null && Object.values(team ?? {}).some((p) => p?.summary?.puuid === coachPuuid);
 
   $: if (totalRatingPoint != null && teammateCount != null) {
     if (teammateCount === 0) {
@@ -140,7 +154,7 @@
   }
 </script>
 
-<div class={`team team${teamIndex} card`}>
+<div class={`team team${teamIndex} card`} class:coach-open={coachInTeam}>
   <div class="header">
     <div class="title">팀 {teamIndex}</div>
     <div class="rating">
@@ -179,13 +193,14 @@
           if (acc != null) return acc;
           return cur;
         }, null)}
-        {@const customRank = p?.customRank}
-        {@const soloRank = p?.soloRank}
-        {@const flexRank = p?.flexRank}
+        {@const ownRow = isOwnedRiotAccount(puuid)}
+        {@const coachHere = puuid != null && puuid === coachPuuid}
         <ContextDiv
           class={"summoner" +
             JsxUtil.class(CustomGameTeammateColorLabelKeys[p?.colorCode]?.toLowerCase() ?? "") +
-            JsxUtil.classByCondition(isOwnedRiotAccount(puuid), "own-account")}
+            JsxUtil.class(p != null && pRank != null ? `tier-${pRank.tierRank?.tier?.toLowerCase()}` : "") +
+            JsxUtil.classByCondition(ownRow, "own-account") +
+            JsxUtil.classByCondition(ownRow && flashOwn, "flash")}
           draggable={canManage && !isOptimizing}
           onDragStart={(e) => onParticipantDragStart(e, puuid, pos, teamIndex)}
           onDragEnd={onParticipantDragEnd}
@@ -261,14 +276,18 @@
               {/if}
             </div>
           {/if}
+          {#if coachHere}
+            <i class="own-ring"></i>
+          {/if}
           <div class="position">
             <LinePosition
               position={pos?.toLowerCase()}
               interactive={false}
               strength={1}
               size={20}
-              highlightColor={isOwnedRiotAccount(puuid) ? "var(--color-own-account)" : null}
+              highlightColor={ownRow ? "var(--color-own-account)" : null}
             />
+            <span class="position-name">{positionNames[pos]}</span>
           </div>
           {#if p != null}
             <div class="profile-icon img" class:viewing={viewingPuuids.includes(puuid)}>
@@ -288,14 +307,19 @@
                     <div class="game-name">-</div>
                   {/if}
                 </div>
-              </div>
-              <!-- <div class="tier-ranks">
-                {#if pRank != null}
-                  <div class="tier-rank-item">
-                    <TierRank label={pRank.key} tier={pRank.tierRank?.tier} rank={pRank.tierRank?.rank} />
-                  </div>
+                {#if ownRow}
+                  <span class="me-badge" title="내 Riot 계정">나</span>
                 {/if}
-              </div> -->
+              </div>
+              <div class="tier-block" class:unranked={pRank == null}>
+                {#if pRank != null}
+                  <i class="emblem" style={`background-image:url('${tierEmblemUrl(pRank.tierRank?.tier)}')`}></i>
+                  <span class="tier-text"><b>{tierLabel(pRank.tierRank)}</b><small>{pRank.key}</small></span>
+                {:else}
+                  <i class="emblem"></i>
+                  <span class="tier-text"><b>언랭</b></span>
+                {/if}
+              </div>
               <div class="most-champions">
                 {#each masteries as m}
                   <div class="most-champion">
@@ -335,19 +359,16 @@
                   />
                 </div>
               {/each}
-            </div>
-            <!-- <div class="rating">{pRank?.tierRank?.ratingPoint ?? 0} RP</div> -->
-            <div class={"representative-tier-rank" + JsxUtil.class(pRank?.tierRank?.tier?.toLowerCase())}>
-              {#if pRank != null}
-                <div class="rank-type">{pRank.key}</div>
-                <div class="tier">{formatTierKr(pRank.tierRank?.tier)} {formatRankKr(pRank.tierRank?.rank)}</div>
-              {:else}
-                <div class="tier unranked">Unranked</div>
+              {#if coachHere}
+                <div class="coach" role="dialog" aria-label="내 줄 안내">
+                  라인 아이콘을 누르면 <b>선호도</b>가 0→1→2로 바뀌고, 우클릭하면 기피가 됩니다. 아래 막대는 <b>숙련도</b>입니다.
+                  지금 단계 칸을 한 번 더 누르면 0칸이 됩니다.
+                  <div class="ok"><button type="button" on:click|stopPropagation={onCoachDismiss}>확인</button></div>
+                </div>
               {/if}
             </div>
           {:else}
             <div class="empty-placeholder">배정된 소환사가 없습니다.</div>
-            <div class={"representative-tier-rank null"}></div>
           {/if}
         </ContextDiv>
       {/each}

@@ -1,0 +1,538 @@
+@import "../../styles/variables.scss";
+
+.custom-game-guide-overlay {
+  display: grid;
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  place-items: center;
+  background-color: rgba(2, 6, 20, 0.72);
+  backdrop-filter: blur(3px);
+}
+
+.custom-game-guide {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  width: min(1000px, calc(100vw - 40px));
+  max-height: min(900px, calc(100vh - 40px));
+  box-sizing: border-box;
+  border: 1px solid $color-border-strong;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(17, 27, 51, 0.99), rgba(12, 20, 40, 0.99));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+  color: $color-text-primary;
+  white-space: normal;
+  word-break: keep-all;
+
+  // the width/height attributes only reserve the space before the picture loads
+  img {
+    height: auto;
+  }
+
+  // global.scss keeps every div on one line; the guide text wraps
+  div {
+    white-space: normal;
+  }
+
+  // reset.scss clears the default weights
+  h2,
+  h3,
+  h4,
+  b {
+    font-weight: 700;
+  }
+
+  .role-badge {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    box-sizing: border-box;
+    border: 1px solid;
+    border-radius: 13px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+
+    &.owner {
+      border-color: rgba(139, 92, 246, 0.5);
+      background-color: $color-accent-soft;
+      color: $color-accent-light;
+    }
+
+    &.member {
+      border-color: rgba(85, 255, 193, 0.4);
+      background-color: rgba(85, 255, 193, 0.1);
+      color: $color-own-account;
+    }
+
+    &.viewer {
+      border-color: $color-border-strong;
+      background-color: $color-surface-raised;
+      color: $color-text-secondary;
+    }
+  }
+
+  .guide-head {
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 24px 16px;
+    border-bottom: 1px solid $color-border;
+
+    h2 {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      font-size: 20px;
+    }
+
+    p {
+      margin: 8px 0 0;
+      color: $color-text-secondary;
+      font-size: 13px;
+      line-height: 1.55;
+
+      b {
+        color: $color-own-account;
+        font-weight: 400;
+      }
+    }
+  }
+
+  .guide-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    margin-left: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: $color-text-muted;
+    cursor: pointer;
+
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.08);
+      color: $color-text-primary;
+    }
+  }
+
+  .guide-body {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 24px 18px;
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: $color-border-strong transparent;
+
+    h3 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 16px 0 10px;
+      font-size: 14px;
+
+      .n {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background-color: $color-accent-soft;
+        color: $color-accent-light;
+        font-size: 11px;
+      }
+    }
+  }
+
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+
+    .tile {
+      display: flex;
+      gap: 9px;
+      padding: 10px 12px;
+      border: 1px solid $color-border;
+      border-radius: 8px;
+      background-color: rgba(5, 8, 22, 0.35);
+      font-size: 13px;
+      line-height: 1.4;
+
+      > i {
+        display: grid;
+        flex: none;
+        margin-top: 1px;
+        color: $color-success;
+      }
+
+      small {
+        display: block;
+        margin-top: 3px;
+        color: $color-text-muted;
+        font-size: 12px;
+      }
+    }
+  }
+
+  .owner-only-note {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 9px;
+    color: $color-text-secondary;
+    font-size: 12px;
+
+    i {
+      display: grid;
+      color: $color-locked;
+    }
+  }
+
+  .join {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid rgba(85, 255, 193, 0.3);
+    border-radius: 10px;
+    background-color: rgba(85, 255, 193, 0.06);
+    color: $color-text-secondary;
+    font-size: 12px;
+    line-height: 1.55;
+
+    b {
+      display: block;
+      color: $color-text-primary;
+      font-size: 13px;
+    }
+
+    .go {
+      display: flex;
+      flex: none;
+      align-items: center;
+      height: 32px;
+      margin-left: auto;
+      padding: 0 14px 1px;
+      box-sizing: border-box;
+      border: 1px solid rgba(85, 255, 193, 0.5);
+      border-radius: 8px;
+      background-color: rgba(85, 255, 193, 0.12);
+      color: $color-own-account;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+  }
+
+  // my row picture with leader-line notes
+  .shot-wrap {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 14px 16px;
+    border: 1px solid $color-border;
+    border-radius: 10px;
+    background-color: rgba(3, 7, 19, 0.55);
+  }
+
+  .shot {
+    position: relative;
+    flex: none;
+    margin: 60px 0 46px;
+
+    img {
+      display: block;
+      border: 1px solid $color-border;
+      border-radius: 6px;
+    }
+
+    svg.leader {
+      position: absolute;
+      left: 0;
+      top: 0;
+      overflow: visible;
+      pointer-events: none;
+      fill: none;
+      stroke: #b9a4fc;
+      stroke-width: 1;
+    }
+
+    .note {
+      display: flex;
+      position: absolute;
+      align-items: center;
+      transform: translateY(-50%);
+      white-space: nowrap;
+
+      p {
+        margin: 0;
+        color: $color-text-secondary;
+        font-size: 12px;
+        line-height: 1.35;
+
+        b {
+          color: $color-text-primary;
+          font-weight: 600;
+        }
+      }
+    }
+  }
+
+  .how {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .how-card {
+    padding: 14px 16px;
+    border: 1px solid $color-border;
+    border-radius: 10px;
+    background-color: rgba(5, 8, 22, 0.35);
+
+    h4 {
+      margin: 0 0 10px;
+      font-size: 14px;
+    }
+  }
+
+  .samples {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    padding: 10px 8px;
+    border: 1px solid $color-border;
+    border-radius: 8px;
+    background-color: rgba(3, 7, 19, 0.7);
+
+    figure {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      color: $color-text-secondary;
+      font-size: 11px;
+      line-height: 1.3;
+      text-align: center;
+
+      b {
+        display: block;
+        color: $color-text-primary;
+        font-size: 12px;
+      }
+    }
+
+    &.mastery {
+      justify-content: center;
+      gap: 18px;
+    }
+
+    // click order: 0 -> 1 -> 2 -> back to 0, right click -> avoid
+    &.cycle {
+      display: block;
+      padding: 12px 10px 10px;
+
+      figure {
+        width: 64px;
+      }
+    }
+  }
+
+  .cycle-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .cycle-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    width: 60px;
+    margin-top: 12px;
+    color: $color-accent-light;
+    font-size: 10px;
+  }
+
+  .cycle-back {
+    position: relative;
+    width: 312px;
+    height: 24px;
+    margin: 2px auto 0;
+    color: #8f7ad8;
+
+    svg {
+      position: absolute;
+      inset: 0;
+    }
+
+    span {
+      position: absolute;
+      left: 50%;
+      top: 7px;
+      padding: 0 6px;
+      transform: translateX(-50%);
+      background-color: #080d1d;
+      color: $color-accent-light;
+      font-size: 10px;
+      white-space: nowrap;
+    }
+  }
+
+  .cycle-alt {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed $color-border;
+    color: $color-text-muted;
+    font-size: 11px;
+
+    .key {
+      padding: 2px 7px 3px;
+      border-radius: 4px;
+      background-color: $color-accent-soft;
+      color: $color-accent-light;
+      font-size: 10px;
+    }
+
+    .arrow {
+      display: grid;
+      color: $color-accent-light;
+    }
+
+    .to {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: $color-text-secondary;
+      font-size: 11px;
+    }
+  }
+
+  .how-list {
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    color: $color-text-secondary;
+    font-size: 12px;
+    line-height: 1.55;
+    word-break: keep-all;
+
+    li {
+      display: flex;
+      gap: 8px;
+      padding: 3px 0;
+
+      > span {
+        flex: none;
+        min-width: 54px;
+        color: $color-text-primary;
+        font-weight: 700;
+      }
+    }
+
+    mark {
+      background: none;
+      color: $color-accent-light;
+    }
+  }
+
+  .default-value {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 10px;
+    padding: 12px 14px;
+    border: 1px solid $color-border;
+    border-radius: 10px;
+    background-color: rgba(5, 8, 22, 0.35);
+    color: $color-text-secondary;
+    font-size: 12px;
+    line-height: 1.6;
+
+    img {
+      display: block;
+      flex: none;
+      border: 1px solid $color-border;
+      border-radius: 6px;
+    }
+
+    b {
+      color: $color-text-primary;
+    }
+  }
+
+  .guide-foot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 24px 18px;
+    border-top: 1px solid $color-border;
+    color: $color-text-muted;
+    font-size: 12px;
+  }
+
+  .guide-ok {
+    display: flex;
+    align-items: center;
+    height: 36px;
+    margin-left: auto;
+    padding: 0 22px 1px;
+    border: 0;
+    border-radius: 8px;
+    background-color: $color-accent;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: $color-accent-hover;
+    }
+  }
+}
+
+// the row picture needs about 940px; narrower windows scroll it sideways
+@media screen and (max-width: 1040px) {
+  .custom-game-guide .shot-wrap {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .custom-game-guide {
+    .tiles,
+    .how {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .samples {
+      overflow-x: auto;
+    }
+
+    .default-value {
+      flex-direction: column;
+      align-items: flex-start;
+
+      img {
+        max-width: 100%;
+      }
+    }
+  }
+}

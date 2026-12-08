@@ -20,6 +20,8 @@
   export let canManage = false;
   export let isOptimizing = false;
   export let onOptimizingChanged = () => {};
+  // reports the run to the page (top strip, screen glow, done banner)
+  export let onProgressChanged = () => {};
 
   let rpDifference = 0;
   let rpDifferenceRate = 0;
@@ -34,6 +36,10 @@
   let processCurrent = 0;
   let processTotal = 0;
   let initializedWeightConfigId = null;
+  let lastRunFailed = false;
+  // time left comes from the speed since the first progress report of this run
+  let firstProgressSample = null;
+  let etaText = "초기화 중…";
   let scoreWeights = {
     team: 40,
     line: 20,
@@ -66,8 +72,21 @@
     scoreWeights = nextWeights;
   };
 
+  const describeTimeLeft = (rate) => {
+    if (processType == null) return "초기화 중…";
+    const now = Date.now();
+    if (firstProgressSample == null) firstProgressSample = { rate, time: now };
+    const elapsedSeconds = (now - firstProgressSample.time) / 1000;
+    const gained = rate - firstProgressSample.rate;
+    if (elapsedSeconds < 1.5 || gained < 0.02) return "남은 시간 계산 중";
+    const secondsLeft = ((1 - rate) * elapsedSeconds) / gained;
+    if (secondsLeft < 60) return `약 ${Math.max(1, Math.ceil(secondsLeft))}초 남음`;
+    return `약 ${Math.ceil(secondsLeft / 60)}분 남음`;
+  };
+
   const findMostBalancedCombination = async () => {
     if (!canManage || calculatingOptimization) return;
+    lastRunFailed = false;
     try {
       localCalculating = true;
       onOptimizingChanged(true);
@@ -81,6 +100,7 @@
       onOptimizingChanged(false);
     } catch (err) {
       console.error(err);
+      lastRunFailed = true;
       await fetchAllData();
       toasts.add({
         title: "최적의 조합 찾기 오류",
@@ -142,6 +162,21 @@
 
   $: calculatingOptimization = localCalculating || isOptimizing;
 
+  $: if (!calculatingOptimization) {
+    firstProgressSample = null;
+    etaText = "초기화 중…";
+  } else {
+    etaText = describeTimeLeft(processRate);
+  }
+
+  $: onProgressChanged({
+    calculating: calculatingOptimization,
+    type: processType,
+    rate: processRate,
+    etaText,
+    failed: lastRunFailed,
+  });
+
   $: if (dataIndex != null && !isOptimizing) {
     localCalculating = false;
   }
@@ -178,22 +213,21 @@
               조합 대기 중
             {/if}
           </div> -->
-          <button
-            class="find-optimized"
-            disabled={!canManage || calculatingOptimization}
-            on:click={findMostBalancedCombination}
-          >
-            {calculatingOptimization
-              ? processType != null
-                ? `${formatStdEn(processCurrent)}/${formatStdEn(processTotal)}`
-                : "계산 중"
-              : "시작하기"}
-          </button>
+          {#if calculatingOptimization}
+            <div class="find-optimized running">{etaText}</div>
+          {:else if !canManage}
+            <div class="find-optimized locked"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>방장만 실행</div>
+          {:else}
+            <button class="find-optimized" on:click={findMostBalancedCombination}>시작하기</button>
+          {/if}
         </div>
         <div class="options">
           <div class="options-header">
             <span>밸런스 가중치</span>
             <button on:click={resetScoreWeights} disabled={!canManage || calculatingOptimization}>기본값</button>
+            {#if !canManage}
+              <span class="lock-note"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="3" y="7" width="10" height="7.5" rx="1.5" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>방장만 조절</span>
+            {/if}
           </div>
           <div class="option">
             <div class="label">팀 밸런스</div>

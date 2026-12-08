@@ -14,6 +14,11 @@
   export let onNameChanged = () => {};
   export let canEdit = false;
   export let locked = false;
+  // owner | member | viewer (null while loading); shown as a badge next to the guide button
+  export let role = null;
+  export let onOpenGuide = () => {};
+
+  const roleLabels = { owner: "방장", member: "참여자", viewer: "보기 전용" };
 
   let editing = false;
   let draftName = "";
@@ -106,6 +111,19 @@
           >
             <FaPencilAlt />
           </button>
+        {/if}
+        {#if role != null}
+          <div class="ends">
+            <span class={`role-badge ${role}`}>{roleLabels[role]}</span>
+            <button class="guide-button" type="button" on:click={onOpenGuide}>
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.5" />
+                <path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" stroke-linecap="round" />
+                <circle cx="8" cy="11.7" r=".6" fill="currentColor" stroke="none" />
+              </svg>
+              사용법
+            </button>
+          </div>
         {/if}
       </div>
       <div class="last-update-time">최종 수정: {lastUpdateTimeText}</div>

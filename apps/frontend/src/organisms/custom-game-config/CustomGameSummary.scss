@@ -80,7 +80,7 @@
         color: $color-text-muted;
       }
 
-      button.find-optimized {
+      .find-optimized {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -102,6 +102,30 @@
           background: rgba(139, 92, 246, 0.3);
           color: rgba(255, 255, 255, 0.55);
           cursor: not-allowed;
+        }
+
+        // only the creator can start it
+        &.locked {
+          gap: 5px;
+          box-sizing: border-box;
+          border: 1px solid $color-border-strong;
+          background: transparent;
+          color: $color-locked;
+          cursor: default;
+        }
+
+        // while running: time left only
+        &.running {
+          background: rgba(139, 92, 246, 0.22);
+          color: $color-accent-light;
+          cursor: default;
+          white-space: nowrap;
+        }
+
+        &.locked:hover,
+        &.running:hover {
+          filter: none;
+          box-shadow: none;
         }
       }
     }
@@ -141,6 +165,16 @@
             opacity: 0.45;
             cursor: not-allowed;
           }
+        }
+
+        .lock-note {
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          margin-left: auto;
+          color: $color-locked;
+          font-size: 11px;
+          font-weight: normal;
         }
       }
 
