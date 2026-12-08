@@ -233,9 +233,6 @@
   .ntr { position: absolute; display: flex; align-items: center; gap: 6px; transform: translateY(-50%); white-space: nowrap; }
   .ntr p { margin: 0; font-size: 12px; line-height: 1.35; color: var(--text-2); }
   .ntr p b { color: var(--text); font-weight: 600; }
-  .nt { position: absolute; width: 0; height: 0; }
-  .nt p { position: absolute; left: 6px; top: 0; margin: 0; transform: translateY(-50%); white-space: nowrap; font-size: 12px; line-height: 1.35; color: var(--text-2); }
-  .nt p b { color: var(--text); font-weight: 600; }
   .how2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .how-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: rgba(5,8,22,.35); }
   .how-card h4 { margin: 0 0 10px; font-size: 14px; }
@@ -383,7 +380,7 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // Round 18: mastery samples sit together in the middle, the picture caption is gone, the right-click menu picture uses the
 // real menu sizes, and the note layout on the guide picture gets an elbow-line candidate (2 points at the mid icon there).
 // Round 19: the elbow layout is kept, the notes lose their numbers and become short names, and mastery points at mid too.
-// The coach bubble drops its first sentence ('여기가 내 줄입니다.').
+// The coach bubble drops its first sentence ('여기가 내 줄입니다.'). The emerald-row note uses an elbow line like the others.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
 const DECISIONS = [];
@@ -597,21 +594,17 @@ function prefHtml(n, title) {
   // numbered note on the picture: (x, y) is the spot on the row, the number sits above (up) or below (dn) it,
   // nx/cy move the number (the line then runs diagonally), and the note text sits right of the number
   const W = 942 * s, H = 64 * s;
-  // notes on the picture (no numbers since round 19). up: a line from the part straight up, the text starts right of its end
-  const up = (x, y, ty, text) => {
-    const X = x * s, Y = y * s;
-    return { line: `<line x1="${X}" y1="${Y}" x2="${X}" y2="${ty}"/>`,
-      html: `<div class="nt" style="left:${X}px;top:${ty}px"><p>${text}</p></div>` };
-  };
+  // notes on the picture (no numbers since round 19)
   // elbow note: text right-aligned so it ends at E, then the line runs on to above/below the part and turns into it
   const E = 748;
-  const elbow = (x, y, ty, text) => {
+  const elbow = (x, y, ty, text, e = E) => {
     const X = x * s, Y = y * s;
-    return { line: `<polyline points="${E + 6},${ty} ${X},${ty} ${X},${Y}"/>`,
-      html: `<div class="ntr" style="right:${W - E}px;top:${ty}px"><p>${text}</p></div>` };
+    return { line: `<polyline points="${e + 6},${ty} ${X},${ty} ${X},${Y}"/>`,
+      html: `<div class="ntr" style="right:${W - e}px;top:${ty}px"><p>${text}</p></div>` };
   };
   const notes = [
-    up(138, 23, -20, "<b>에메랄드색 줄</b>이 내 계정입니다."),
+    // the emerald row: the line ends on the row's top border, above the gap between the '나' badge and the tier
+    elbow(244, 0, -20, "<b>에메랄드색 줄</b>이 내 계정입니다.", 204),
     // preference on the upper level and the assigned-line dot on the lower one, so the two lines never cross
     elbow(842, 16, -46, "<b>라인 선호도</b>"),       // mid icon (preference 1)
     elbow(799.5, 14, -20, "<b>현재 배정된 라인 표시</b>"), // yellow dot on the jungle icon
