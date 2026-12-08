@@ -121,6 +121,18 @@
   .rk { margin-left: auto; padding-right: 14px; display: flex; flex-direction: column; align-items: flex-end; }
   .rk small { font-size: 11px; color: rgba(255,255,255,.4); margin-bottom: 3px; }
   .rk b { font-size: 13px; font-weight: 400; }
+  /* tier display candidates: an overlay over the whole row like the real .representative-tier-rank */
+  .tier-ov { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; padding: 0 12px; border-radius: inherit; pointer-events: none; overflow: hidden; }
+  .tier-ov .rk { margin: 0; padding: 0; pointer-events: auto; position: relative; }
+  .tier-ov.old { border: 1px solid; border-top: 0; border-left: 0; }
+  .tier-ov.stripe .rk b, .tier-ov.mark .rk b { color: var(--tc); font-weight: 500; }
+  .tier-ov.mark img { position: absolute; right: -14px; top: 50%; width: 132px; height: 132px; transform: translateY(-50%); opacity: .3; }
+  .tier-ov.mark .rk b { text-shadow: 0 1px 6px rgba(0,0,0,.8); }
+  .rk.badge { flex-direction: row; align-items: center; gap: 4px; min-width: 128px; margin-right: 12px; padding: 0 12px 0 2px; height: 38px; border: 1px solid; border-radius: 8px; }
+  .rk.badge img { width: 40px; height: 40px; margin: -4px -2px -4px -4px; }
+  .rk.badge span { display: flex; flex-direction: column; align-items: flex-start; }
+  .rk.badge small { font-size: 10px; margin-bottom: 1px; }
+  .rk.badge b { color: var(--tc); font-weight: 500; }
 
   /* coach bubble on my row */
   .coach { position: absolute; left: -36px; bottom: calc(100% + 12px); z-index: 6; width: 300px; padding: 12px 14px; border-radius: 10px; background: #12352a; border: 1px solid rgba(85,255,193,.55); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; line-height: 1.6; color: #d9fff0; }
@@ -301,14 +313,29 @@ const SHOT = "assets/pc-0.12.1-custom-game-guide";
 const DD = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img";
 const POS = ["top", "jungle", "middle", "bottom", "utility"];
 const posImg = (p) => `${IMG}/positions/icon-position-${p}.png`;
-const TIER = { 브론즈: "rgb(108,78,56)", 실버: "rgb(97,97,97)", 골드: "rgb(165,126,54)", 플래티넘: "rgb(38,115,114)", 에메랄드: "rgb(42,136,95)", 다이아몬드: "rgb(98,84,180)" };
-const tierColor = (t) => TIER[t.split(" ")[0]];
+// tier colors: base/base2/hi/text are the real CustomGameContentTeam.scss values; light is a readable text tint
+const TIER = {
+  브론즈: { en: "Bronze", base: [108, 78, 56], hi: [163, 109, 71], light: [214, 152, 108], text: "var(--text-2)" },
+  실버: { en: "Silver", base: [97, 97, 97], hi: [171, 171, 171], light: [196, 204, 214] },
+  골드: { en: "Gold", base: [165, 126, 54], hi: [255, 213, 134], light: [255, 213, 134] },
+  플래티넘: { en: "Platinum", base: [38, 115, 114], hi: [129, 202, 255], light: [110, 214, 206] },
+  에메랄드: { en: "Emerald", base: [42, 136, 95], hi: [172, 255, 214], light: [120, 230, 170] },
+  다이아몬드: { en: "Diamond", base: [55, 68, 115], base2: [147, 107, 196], hi: [198, 182, 255], light: [190, 175, 255], text: "rgb(233,233,233)" },
+};
+const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},${a})`);
 
-// #93 round 6: everything is decided. The preference card shows the click order as a picture
-// (0 -> 1 -> 2 -> 0 by left click, right click -> -1), cards split 11:13, no number line under
-// the pictures (they show it), and transparent sample pictures. From round 3: no champion-card note, the preference effect
-// without numbers, purple markers that leave the yellow dot visible, and "닉네임N" sample names.
-const DECISIONS = [];
+// #93 round 7: the member guide drops its "할 수 있는 것" section, and the utility card shows
+// non-owners only the buttons they can use. New: how the player rows show the tier.
+// Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
+// run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
+const DECISIONS = [
+  { key: "tier", title: "참여자 줄 티어 색 표시", options: [
+    { v: "old", name: "대각선 그라데이션", cur: true, desc: "지금 모습. 줄 오른쪽 끝을 티어 색으로 비스듬히 칠하고 오른쪽·아래 테두리를 밝힘" },
+    { v: "badge", name: "티어 배지", rec: true, desc: "줄은 칠하지 않고 오른쪽에 티어 엠블럼 + 티어 색 글자 배지. 한눈에 티어가 보이고 줄이 깔끔함" },
+    { v: "stripe", name: "오른쪽 색 띠", desc: "오른쪽 끝에 얇은 티어 색 띠와 옅은 가로 그라데이션, 티어 글자에 색" },
+    { v: "mark", name: "엠블럼 워터마크", desc: "오른쪽 끝에 큰 티어 엠블럼을 흐리게 깔고 그 위에 티어 색 글자" },
+  ] },
+];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
@@ -424,13 +451,26 @@ function prow(name, li) {
   const meBadge = own ? `<span class="me-badge is-new">나</span>` : "";
   const coach = own && coachOpen && !guideOpen && run == null ? coachBubble() : "";
   const cls = `prow${own ? " own" : ""}${doneShown && own ? " flash" : ""}`;
-  return `<div class="${cls}" style="background:linear-gradient(115deg, transparent 85%, ${tierColor(p.tier)})">
+  return `<div class="${cls}">
     <div class="pos"><img src="${posImg(POS[li])}" alt=""></div>
     <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
     <div class="nm"><b>${name}</b><em>#KR1</em>${meBadge}</div>
     <div class="champs">${p.champs.map(c => `<div class="champ" style="background-image:url(${DD}/champion/${c.c}.png)"><span>${c.pts}</span></div>`).join("")}</div>
     <div class="lines">${POS.map((_, k) => lineCell(p, k, k === li)).join("")}${coach}</div>
-    <div class="rk"><small>솔랭</small><b>${p.tier}</b></div></div>`;
+    ${tierHtml(p)}</div>`;
+}
+
+// the tier at the right end of a player row, per the "tier" candidate
+function tierHtml(p) {
+  const t = TIER[p.tier.split(" ")[0]];
+  const emblem = `<img src="${IMG}/tier/Rank=${t.en}.png" alt="">`;
+  const label = `<small>솔랭</small><b>${p.tier}</b>`;
+  if (state.tier === "badge") return `<div class="rk badge" data-dec="tier" style="--tc:${rgb(t.light)};background:${rgb(t.base, 0.2)};border-color:${rgb(t.light, 0.3)}">${emblem}<span>${label}</span></div>`;
+  if (state.tier === "stripe") return `<div class="tier-ov stripe" style="--tc:${rgb(t.light)};background:linear-gradient(90deg, transparent 70%, ${rgb(t.base, 0.3)});box-shadow:inset -3px 0 0 ${rgb(t.light)}"><div class="rk" data-dec="tier">${label}</div></div>`;
+  if (state.tier === "mark") return `<div class="tier-ov mark" style="--tc:${rgb(t.light)};background:linear-gradient(90deg, transparent 78%, ${rgb(t.base, 0.16)})">${emblem}<div class="rk" data-dec="tier">${label}</div></div>`;
+  // current look: diagonal fill plus the right/bottom border lit toward the tier color
+  const fill = t.base2 ? `${rgb(t.base)} 95%, ${rgb(t.base2)}` : rgb(t.base);
+  return `<div class="tier-ov old" style="background:linear-gradient(115deg, transparent 85%, ${fill});border-image:linear-gradient(160deg, var(--border) 75%, ${rgb(t.hi)} 100%) 1"><div class="rk" data-dec="tier" style="color:${t.text || "var(--text)"}">${label}</div></div>`;
 }
 
 function team(label, names, total, avg) {
@@ -440,8 +480,8 @@ function team(label, names, total, avg) {
 function side() {
   const owner = isOwner();
   const UTIL = [["←", "최대 10명 뽑기", true], ["→", "전부 후보 리스트로 이동", true], ["⇄", "팀 바꾸기", true], ["⤨", "팀 섞기", true], ["↻", "팀원 랭크 갱신", true], ["‹›", "컬러 라벨 전체 삭제", true], ["▣", "내전 리플레이 분석", false], ["⧉", "텍스트로 복사", false]];
-  const items = UTIL.map(u => owner || !u[2] ? `<div class="uopt"><span class="ico">${u[0]}</span>${u[1]}</div>`
-    : `<div class="uopt locked"><span class="ico">${u[0]}</span>${u[1]}<span class="lk">${svgLock(12)}</span></div>`).join("");
+  // non-owners see only the buttons they can use (replay analysis and copy)
+  const items = UTIL.filter(u => owner || !u[2]).map(u => `<div class="uopt"><span class="ico">${u[0]}</span>${u[1]}</div>`).join("");
   const util = `<div class="card"><div class="card-h">유틸리티</div>${items}</div>`;
   if (!owner) {
     return `<div class="side">${util}<div class="card veiled"><div class="card-h">멀티서치 · 후보</div><div class="vbody">${[90, 70, 84, 60, 76, 50, 88, 66, 72, 58, 80, 40].map(w => `<div class="sk" style="width:${w}%"></div>`).join("")}<div style="height:14px"></div></div>
@@ -472,9 +512,6 @@ function canDoHtml() {
       ${tile("후보 추가", "후보 검색, 또는 멀티서치에 로비 채팅 붙여넣기")}${tile("팀 배치", "후보를 팀 칸에 끌어다 놓기 · 10명 뽑기 · 팀 바꾸기·섞기")}${tile("최적의 조합 찾기", "가중치를 정하고 '시작하기'로 자동 배치")}
       ${tile("모든 사람의 선호도·숙련도", "누구의 줄이든 바꿀 수 있어요")}${tile("우클릭 메뉴", "랭크 지정 · 컬러 라벨 · 제거")}${tile("리플레이 올리기", ".rofl 파일을 화면에 끌어다 놓기")}</div>
       <div class="owner-only"><i>${svgEye}</i>다른 사람은 자기 줄의 선호도·숙련도만 바꿀 수 있고, 후보 목록과 멀티서치는 방장에게만 보여요.</div></div>`;
-  if (role === "member") return `<div class="m-sec"><h3><span class="n">1</span>참여자가 할 수 있는 것</h3><div class="tiles">
-      ${tile("내 줄의 선호도·숙련도", "초록색 '나' 줄에서만 바꿀 수 있어요")}${tile("기본값 저장·되돌리기", "내 줄을 우클릭")}${tile("보기·복사", "팀과 밸런스 보기 · 텍스트로 복사 · 리플레이 분석 보기")}</div>
-      <div class="owner-only"><i>${svgLock(13)}</i>후보 보기·추가, 팀 배치, 최적의 조합 찾기는 방장만 할 수 있어요.</div></div>`;
   return "";
 }
 
@@ -533,7 +570,8 @@ function popup() {
   if (!guideOpen) return "";
   let body;
   if (role === "viewer") body = joinHtml() + prefHtml(2, "참여자는 자기 줄에서 이렇게 정해요");
-  else body = canDoHtml() + prefHtml(2, role === "owner" ? "라인 선호도·숙련도 정하는 법" : "내 줄의 선호도·숙련도 정하는 법");
+  else if (role === "owner") body = canDoHtml() + prefHtml(2, "라인 선호도·숙련도 정하는 법");
+  else body = prefHtml(1, "내 줄의 선호도·숙련도 정하는 법");
   const foot = "처음 들어올 때와 역할이 바뀔 때 한 번씩 저절로 떠요. 제목줄 오른쪽 '사용법'으로 다시 볼 수 있어요.";
   return `<div class="overlay"><div class="modal is-new"><div class="m-head"><div><h2>내전 팀 구성 사용법 <span class="role-badge ${role}">${ROLE_LABEL[role]}</span></h2><p>${leadText()}</p></div><div class="m-x" data-nav="closeGuide">${svgX}</div></div>
     <div class="m-body">${body}</div><div class="m-foot"><span>${foot}</span><div class="m-btn" data-nav="closeGuide">확인</div></div></div></div>`;
@@ -627,10 +665,14 @@ function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").r
 function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
 function choose(key, v, focus) {
   state[key] = v;
-  // both choices live in the guide popup: open it at the part that changed
-  clearInterval(timer); clearTimeout(doneTimer); run = null; doneShown = false; guideOpen = true;
+  // the tier display lives on the team rows: close the guide and bring the rows into view
+  clearInterval(timer); clearTimeout(doneTimer); run = null; doneShown = false; guideOpen = false;
   render();
-  document.querySelector(`.m-body [data-dec="${key}"]`)?.scrollIntoView({ block: "center" });
+  const page = document.querySelector(".page"), first = document.querySelector(`.teams [data-dec="${key}"]`);
+  if (page && first) {
+    const pr = page.getBoundingClientRect(), r = first.getBoundingClientRect();
+    if (r.top < pr.top || r.bottom > pr.bottom) page.scrollTop += r.top - pr.top - 80;
+  }
   if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
 }
 document.getElementById("noteBody").addEventListener("click", (e) => {
@@ -643,7 +685,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (6차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (7차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
