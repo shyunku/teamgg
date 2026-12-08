@@ -103,11 +103,11 @@
   .me-badge { margin-left: 3px; display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 1px 6px 0; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1; color: #04140b; background: var(--own); }
   .prow.flash { animation: flash 1.2s ease-in-out 3; }
   @keyframes flash { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(67,209,122,0); } 50% { box-shadow: inset 0 0 0 2px rgba(67,209,122,.9), inset 0 0 26px rgba(67,209,122,.25); } }
-  .champs { display: flex; gap: 7px; flex: none; }
-  .champ { position: relative; width: 36px; height: 36px; border-radius: 3px; background: var(--surface-raised) center/cover; flex: none; }
+  .champs { display: flex; gap: var(--chg, 7px); flex: none; }
+  .champ { position: relative; width: var(--chw, 36px); height: var(--chw, 36px); border-radius: 3px; background: var(--surface-raised) center/cover; flex: none; }
   .champ span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; text-align: center; color: var(--text-2); background: rgba(0,0,0,.55); }
   /* line cells: same sizes and states as the real LinePosition / LineMasteryLevel (28px cells, 5px apart) */
-  .lines { position: relative; display: flex; margin-left: 32px; }
+  .lines { position: relative; display: flex; margin-left: var(--lnml, 32px); }
   .lc { width: 24px; height: 38px; padding: 0 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; box-sizing: content-box; }
   .lc + .lc { margin-left: 5px; }
   .lpc { position: relative; width: 20px; height: 20px; }
@@ -130,21 +130,22 @@
   .lm i { width: 3px; height: 6px; border-radius: 1px 1px 0 0; background: var(--border-strong); opacity: .55; }
   .lm i.on { background: currentColor; opacity: 1; }
   /* tier block between the name and the champion cards (position decided in round 9) */
-  .prow .nm.short { width: 156px; }
-  .tmid { display: flex; align-items: center; gap: 6px; width: 140px; margin-right: 24px; flex: none; position: relative; }
+  .prow .nm.short { width: var(--nm, 156px); }
+  .tmid { display: flex; align-items: center; gap: var(--tgap, 6px); width: var(--tw, 140px); margin-right: var(--tmr, 24px); flex: none; position: relative; }
   /* emblem pictures have wide margins: zoom in so the crest fills the box */
   .emb { flex: none; background-repeat: no-repeat; background-position: center 48%; background-size: 122%; }
   .tx { display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
   .tx small { font-size: 10px; color: rgba(255,255,255,.4); margin-bottom: 1px; }
   .tx b { color: var(--tc); font-size: 13px; font-weight: 600; }
   /* emblem + one line (decided in round 10) */
-  .tmid .emb { width: 30px; height: 30px; }
+  .tmid .emb { width: var(--emb, 30px); height: var(--emb, 30px); }
   .tmid .tx { flex-direction: row; align-items: baseline; gap: 5px; }
   .tmid .tx small { margin: 0; }
 
   /* coach bubble on my row */
-  .coach { position: absolute; left: -36px; bottom: calc(100% + 12px); z-index: 6; width: 300px; padding: 12px 14px; border-radius: 10px; background: #12352a; border: 1px solid rgba(85,255,193,.55); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; line-height: 1.6; color: #d9fff0; }
-  .coach::after { content: ""; position: absolute; left: 52px; bottom: -7px; width: 12px; height: 12px; background: #12352a; border-right: 1px solid rgba(85,255,193,.55); border-bottom: 1px solid rgba(85,255,193,.55); transform: rotate(45deg); }
+  /* round 14: beside the row on the right (outside the team card) so it never covers other players' rows */
+  .coach { position: absolute; left: calc(100% + 37px); top: 50%; transform: translateY(-50%); z-index: 6; width: 240px; padding: 12px 14px; border-radius: 10px; background: #12352a; border: 1px solid rgba(85,255,193,.55); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; line-height: 1.6; color: #d9fff0; }
+  .coach::after { content: ""; position: absolute; left: -7px; top: 50%; margin-top: -6px; width: 12px; height: 12px; background: #12352a; border-left: 1px solid rgba(85,255,193,.55); border-bottom: 1px solid rgba(85,255,193,.55); transform: rotate(45deg); }
   .coach b { color: var(--own); }
   .coach .ok { margin-top: 8px; display: flex; justify-content: flex-end; }
   .coach .ok span { padding: 3px 12px 4px; border-radius: 6px; background: var(--own); color: #04140b; font-weight: 700; cursor: pointer; }
@@ -361,9 +362,23 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // row is spread over the gaps so the row ends about as far from the edge as it starts.
 // Round 13: tier text and glow colors are evened out by luminance. The line cells copy the real LinePosition / LineMasteryLevel look, keep the real 5px gaps,
 // and the room goes to the name column and the gaps around the champion cards instead.
+// Round 14: the tier block is fitted to the longest label ('다이아몬드 4 솔랭', '그랜드마스터 솔랭') and the room it frees
+// goes to the champion cards and the gap before the line cells. The coach bubble moves to the right of the row.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
-const DECISIONS = [];
+const DECISIONS = [
+  { key: "layout", title: "티어 칸 너비와 남는 자리", options: [
+    { v: "old", name: "13차 모습", cur: true, desc: "이름 칸 156 · 티어 칸 140(+여백 24) · 챔피언 간격 7 · 라인 칸 앞 32" },
+    { v: "fit", name: "티어 칸 꼭 맞게 + 챔피언 간격 넓게", rec: true, desc: "티어 칸을 가장 긴 '다이아몬드 4 솔랭'에 맞춰 128로 줄이고(엠블럼 28, 여백 16), 이름 칸 140. 남는 자리는 챔피언 간격 10, 라인 칸 앞 50으로" },
+    { v: "big", name: "티어 칸 꼭 맞게 + 챔피언 카드 크게", desc: "티어·이름 칸은 위 후보와 같고, 남는 자리로 챔피언 카드를 36→40으로 키움(간격 7, 라인 칸 앞 40)" },
+  ] },
+];
+// row layout per candidate (px); every candidate ends the line cells 20px from the right edge
+const LAYOUT = {
+  old: { nm: 156, tw: 140, tmr: 24, emb: 30, tgap: 6, chg: 7, chw: 36, lnml: 32 },
+  fit: { nm: 140, tw: 128, tmr: 16, emb: 28, tgap: 5, chg: 10, chw: 36, lnml: 50 },
+  big: { nm: 140, tw: 128, tmr: 16, emb: 28, tgap: 5, chg: 7, chw: 40, lnml: 40 },
+};
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = d.type === "range" ? d.def : (d.options.find(o => o.rec) || d.options[0]).v; });
@@ -500,14 +515,15 @@ const tierEmb = (t) => `<i class="emb" style="background-image:url('${IMG}/tier/
 function tierMid(p) {
   const t = tierOf(p);
   // decided: emblem + one line ("골드 2" in the tier color, small "솔랭")
-  return `<div class="tmid" style="--tc:${rgb(t.light)}">${tierEmb(t)}<span class="tx"><b>${p.tier}</b><small>솔랭</small></span></div>`;
+  return `<div class="tmid" data-dec="layout" style="--tc:${rgb(t.light)}">${tierEmb(t)}<span class="tx"><b>${p.tier}</b><small>솔랭</small></span></div>`;
 }
 
 // row color (decided in round 11): a soft light of the tier color behind the tier block only,
 // at 50% of the round 10 size. It sits behind the row content so it never covers the icons.
 function tierRowBg(p) {
   const t = tierOf(p);
-  return `background:radial-gradient(ellipse 115px 40px at 314px 50%, ${rgb(t.glow, 0.34)}, ${rgb(t.glow, 0.1)} 55%, transparent 100%)`;
+  const L = LAYOUT[state.layout];
+  return `background:radial-gradient(ellipse 115px 40px at ${116 + L.nm + Math.round(L.tw * 0.3)}px 50%, ${rgb(t.glow, 0.34)}, ${rgb(t.glow, 0.1)} 55%, transparent 100%)`;
 }
 
 function team(label, names, total, avg) {
@@ -619,6 +635,7 @@ function renderApp() {
   const app = document.getElementById("app");
   const scroll = app.querySelector(".page")?.scrollTop ?? 0;
   app.classList.toggle("glow", run != null);
+  Object.entries(LAYOUT[state.layout]).forEach(([k, v]) => app.style.setProperty(`--${k}`, `${v}px`));
   app.innerHTML = gnb() + `<div class="page">${band()}${runBanner()}${summary()}${content()}</div>` + doneFeedback() + popup();
   app.querySelector(".page").scrollTop = scroll;
   document.getElementById("roleNow").textContent = ROLE_LABEL[role];
@@ -741,7 +758,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (13차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (14차)]"];
   DECISIONS.forEach(d => {
     const o = d.type === "range" ? { v: "range", name: `${state[d.key]}${d.unit}` } : d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
