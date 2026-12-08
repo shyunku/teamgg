@@ -126,26 +126,10 @@
   .tx { display: flex; flex-direction: column; align-items: flex-start; white-space: nowrap; }
   .tx small { font-size: 10px; color: rgba(255,255,255,.4); margin-bottom: 1px; }
   .tx b { color: var(--tc); font-size: 13px; font-weight: 600; }
-  .tmid .emb { width: 34px; height: 34px; }
-  /* text only: the current look of the tier text */
-  .tmid.s-text .tx small { font-size: 11px; margin-bottom: 3px; }
-  .tmid.s-text .tx b { color: var(--tt); font-weight: 400; }
-  /* emblem + one line */
-  .tmid.s-one .emb { width: 30px; height: 30px; }
-  .tmid.s-one .tx { flex-direction: row; align-items: baseline; gap: 5px; }
-  .tmid.s-one .tx small { margin: 0; }
-  /* emblem on top, tier under it */
-  .tmid.s-stack { width: 112px; flex-direction: column; gap: 0; justify-content: center; }
-  .tmid.s-stack .emb { width: 36px; height: 36px; margin: -6px 0 -3px; }
-  .tmid.s-stack .tx { flex-direction: row; align-items: baseline; gap: 4px; }
-  .tmid.s-stack .tx b { font-size: 12px; }
-  .tmid.s-stack .tx small { margin: 0; }
-  /* pill */
-  .tmid .pill { display: flex; align-items: center; gap: 4px; width: 100%; height: 28px; padding: 0 10px 0 0; border-radius: 14px; }
-  .tmid.s-pill .emb { width: 34px; height: 34px; margin: -3px -2px -3px -4px; }
-  .tmid.s-pill .tx { flex-direction: row; align-items: baseline; gap: 5px; }
-  .tmid.s-pill .tx small { margin: 0 0 0 auto; }
-  .tmid.s-pill .tx { flex: 1; }
+  /* emblem + one line (decided in round 10) */
+  .tmid .emb { width: 30px; height: 30px; }
+  .tmid .tx { flex-direction: row; align-items: baseline; gap: 5px; }
+  .tmid .tx small { margin: 0; }
   /* row color: an overlay for the edges only (the fills sit behind the row content) */
   .tier-ov { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; }
   .tier-ov.old { border: 1px solid; border-top: 0; border-left: 0; }
@@ -303,6 +287,14 @@
   .badge.rec { background: rgba(67,209,122,.18); color: #8ce8b0; }
   .opt textarea { display: none; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "Noto Sans KR", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
   .opt.sel textarea { display: block; }
+  /* range item (the glow spread) */
+  .rng { padding: 4px 8px 2px; font-size: 12px; }
+  .rng .rowx { display: flex; align-items: center; gap: 10px; }
+  .rng input[type=range] { flex: 1; accent-color: var(--accent); }
+  .rng .val { width: 44px; text-align: right; color: var(--accent-light); font-weight: 700; }
+  .rng .d { color: var(--text-3); margin-top: 4px; line-height: 1.4; }
+  .rng textarea { display: block; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "Noto Sans KR", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
+  .tip .rng { padding: 4px 4px 6px; }
   .note-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
   .toggle { width: 34px; height: 18px; border-radius: 9px; background: var(--surface-raised); border: 1px solid var(--border-strong); position: relative; cursor: pointer; }
   .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-3); transition: left .15s; }
@@ -349,27 +341,24 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // Round 9: stripe + emblem gets a second layout with the tier between the name and the champion cards,
 // and both stripe + emblem rows are tinted softly across the whole row (behind the row content).
 // Round 10: the tier sits next to the name (decided). Its shape and the row color are now two separate choices.
+// Round 11: the shape is decided (emblem + one line). The glow row color gets stripe and short-gradient
+// combinations, and its spread is a slider.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
 const DECISIONS = [
-  { key: "tshape", title: "이름 옆 티어 모양", options: [
-    { v: "text", name: "글자만", cur: true, desc: "지금 줄 오른쪽 끝에 있는 '솔랭 / 골드 2' 글자를 그대로 옮긴 모습. 엠블럼 없음" },
-    { v: "two", name: "엠블럼 + 두 줄", desc: "9차 모습. 엠블럼 옆에 '솔랭'과 티어 색 티어를 두 줄로" },
-    { v: "one", name: "엠블럼 + 한 줄", rec: true, desc: "엠블럼 옆에 티어 색 '골드 2'와 작은 '솔랭'을 한 줄로. 덜 빽빽함" },
-    { v: "stack", name: "엠블럼 위, 글자 아래", desc: "엠블럼을 위에 두고 그 아래에 '골드 2 솔랭'. 폭이 좁아 칸이 가장 작음" },
-    { v: "pill", name: "알약", desc: "엠블럼이 왼쪽으로 살짝 튀어나온 둥근 알약에 티어를 담음. 티어 색이 왼쪽에서 오른쪽으로 옅어짐" },
-  ] },
   { key: "tint", title: "줄 색", options: [
     { v: "old", name: "대각선 그라데이션", cur: true, desc: "지금 모습. 줄 오른쪽 끝을 티어 색으로 비스듬히 칠하고 오른쪽·아래 테두리를 밝힘" },
-    { v: "soft", name: "줄 전체 은은하게 + 오른쪽 띠", desc: "9차 모습. 줄 전체에 티어 색을 옅게 깔고 오른쪽으로 갈수록 조금 진하게, 오른쪽 끝에 3px 색 띠" },
-    { v: "glow", name: "티어 주변만 빛", rec: true, desc: "티어 칸 뒤에만 티어 색이 옅게 번지고 나머지 줄은 그대로. 색이 티어와 붙어 있어 무슨 색인지 바로 읽힘" },
-    { v: "stripe", name: "오른쪽 띠만", desc: "줄은 칠하지 않고 오른쪽 끝 3px 색 띠만" },
-    { v: "none", name: "색 없음", desc: "줄에 티어 색을 쓰지 않음. 티어는 이름 옆 칸으로만 보임" },
+    { v: "glow", name: "티어 주변만 빛", desc: "10차에서 고른 모습. 티어 칸 뒤에만 티어 색이 옅게 번짐" },
+    { v: "glowStripe", name: "빛 + 오른쪽 색 띠", rec: true, desc: "티어 주변 빛에 오른쪽 끝 3px 색 띠를 더함. 줄 끝에서도 티어 색이 보임" },
+    { v: "glowShort", name: "빛 + 짧은 그라데이션", desc: "티어 주변 빛에 오른쪽 끝 30%만 옅게 칠하는 짧은 그라데이션을 더함. 띠는 없음" },
+    { v: "glowBoth", name: "빛 + 색 띠 + 짧은 그라데이션", desc: "티어 주변 빛, 오른쪽 짧은 그라데이션, 3px 색 띠를 모두 넣음" },
   ] },
+  { key: "spread", title: "티어 주변 빛 퍼짐", type: "range", min: 40, max: 220, step: 5, def: 100, unit: "%",
+    desc: "티어 칸 뒤 빛이 퍼지는 크기. 100%가 10차 크기. 끌면 시안이 바로 바뀜" },
 ];
 
 const state = {}; const comments = {};
-DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
+DECISIONS.forEach(d => { state[d.key] = d.type === "range" ? d.def : (d.options.find(o => o.rec) || d.options[0]).v; });
 
 // owner | member | viewer
 let role = "member";
@@ -495,18 +484,11 @@ const tierOf = (p) => TIER[p.tier.split(" ")[0]];
 // zoomed crest
 const tierEmb = (t) => `<i class="emb" style="background-image:url('${IMG}/tier/Rank=${t.en}.png')"></i>`;
 
-// tier block between the name and the champion cards, per the "tshape" candidate
+// tier block between the name and the champion cards
 function tierMid(p) {
   const t = tierOf(p);
-  const vars = `--tc:${rgb(t.light)};--tt:${t.text || "var(--text)"}`;
-  const two = `<span class="tx"><small>솔랭</small><b>${p.tier}</b></span>`;
-  const one = `<span class="tx"><b>${p.tier}</b><small>솔랭</small></span>`;
-  const box = (shape, inner) => `<div class="tmid s-${shape}" data-dec="tshape" style="${vars}">${inner}</div>`;
-  if (state.tshape === "text") return box("text", two);
-  if (state.tshape === "one") return box("one", tierEmb(t) + one);
-  if (state.tshape === "stack") return box("stack", tierEmb(t) + one);
-  if (state.tshape === "pill") return box("pill", `<div class="pill" style="background:linear-gradient(90deg, ${rgb(t.base, 0.5)}, ${rgb(t.base, 0.12)});box-shadow:inset 0 0 0 1px ${rgb(t.light, 0.22)}">${tierEmb(t)}${one}</div>`);
-  return box("two", tierEmb(t) + two);
+  // decided: emblem + one line ("골드 2" in the tier color, small "솔랭")
+  return `<div class="tmid" data-dec="spread" style="--tc:${rgb(t.light)}">${tierEmb(t)}<span class="tx"><b>${p.tier}</b><small>솔랭</small></span></div>`;
 }
 
 // row color, per the "tint" candidate. Fills sit behind the row content so they never cover the icons.
@@ -516,17 +498,19 @@ function tierRowBg(p) {
     const fill = t.base2 ? `${rgb(t.base)} 95%, ${rgb(t.base2)}` : rgb(t.base);
     return `background:linear-gradient(115deg, transparent 85%, ${fill})`;
   }
-  // the whole row softly, a little stronger toward the right stripe
-  if (state.tint === "soft") return `background:linear-gradient(90deg, ${rgb(t.base, 0.08)}, ${rgb(t.base, 0.14)} 55%, ${rgb(t.base, 0.26)})`;
-  // light around the tier block only
-  if (state.tint === "glow") return `background:radial-gradient(ellipse 230px 80px at 285px 50%, ${rgb(t.base, 0.34)}, ${rgb(t.base, 0.1)} 55%, transparent 100%)`;
-  return "";
+  // light around the tier block; its size follows the "spread" slider (100% = round 10)
+  const k = state.spread / 100;
+  const glow = `radial-gradient(ellipse ${Math.round(230 * k)}px ${Math.round(80 * k)}px at 290px 50%, ${rgb(t.base, 0.34)}, ${rgb(t.base, 0.1)} 55%, transparent 100%)`;
+  // the short gradient: only the right 30% of the row
+  const short = `linear-gradient(90deg, transparent 70%, ${rgb(t.base, 0.3)})`;
+  if (state.tint === "glowShort" || state.tint === "glowBoth") return `background:${glow}, ${short}`;
+  return `background:${glow}`;
 }
 // edges over the row: the current right/bottom border, or the 3px stripe at the right end
 function tierEdge(p) {
   const t = tierOf(p);
   if (state.tint === "old") return `<div class="tier-ov old" style="border-image:linear-gradient(160deg, var(--border) 75%, ${rgb(t.hi)} 100%) 1"></div>`;
-  if (state.tint === "soft" || state.tint === "stripe") return `<div class="tier-ov" style="box-shadow:inset -3px 0 0 ${rgb(t.light)}"></div>`;
+  if (state.tint === "glowStripe" || state.tint === "glowBoth") return `<div class="tier-ov" style="box-shadow:inset -3px 0 0 ${rgb(t.light)}"></div>`;
   return "";
 }
 
@@ -711,12 +695,34 @@ function renderNote() {
   const body = document.getElementById("noteBody");
   const focused = document.activeElement?.dataset?.ck;
   if (!DECISIONS.length) { body.innerHTML = `<div class="item"><div class="h">정할 것 없음</div><div class="opt" style="cursor:default"><div class="d">지금까지 고른 모습과 의견을 모두 반영한 최종 시안입니다. 이대로 확정하면 구현으로 넘어갑니다.</div></div></div>`; return; }
-  body.innerHTML = DECISIONS.map(d => `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
+  body.innerHTML = DECISIONS.map(d => d.type === "range" ? `<div class="item"><div class="h">${d.title}</div>${rangeHtml(d, false)}</div>` : `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
     const ck = `${d.key}:${o.v}`;
     return `<div class="opt${state[d.key] === o.v ? " sel" : ""}" data-k="${d.key}" data-v="${o.v}"><div class="rowx">${o.name}${o.cur ? '<span class="badge cur">기존</span>' : ""}${o.rec ? '<span class="badge rec">추천</span>' : ""}</div><div class="d">${o.desc}</div><textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea></div>`;
   }).join("")}</div>`).join("");
   body.querySelectorAll("textarea").forEach(autoGrow);
   if (focused) { const t = body.querySelector(`textarea[data-ck="${focused}"]`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+}
+// slider item: value label, description, and (in the note) a comment box like the option rows
+function rangeHtml(d, inTip) {
+  const ck = `${d.key}:range`;
+  const memo = inTip ? "" : `<textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea>`;
+  return `<div class="rng"><div class="rowx"><input type="range" min="${d.min}" max="${d.max}" step="${d.step}" value="${state[d.key]}" data-range="${d.key}"><span class="val">${state[d.key]}${d.unit}</span></div><div class="d">${d.desc}</div>${memo}</div>`;
+}
+function setRange(key, v) {
+  const d = DECISIONS.find(x => x.key === key);
+  state[key] = v;
+  const fromGuide = guideOpen;
+  clearInterval(timer); clearTimeout(doneTimer); run = null; doneShown = false; guideOpen = false;
+  renderApp(); // the note and the tooltip keep their slider while dragging
+  document.querySelectorAll(`input[data-range="${key}"]`).forEach(r => { if (Number(r.value) !== v) r.value = v; r.nextElementSibling.textContent = v + d.unit; });
+  if (fromGuide) showRows(key);
+}
+// bring the rows with this decision into view
+function showRows(key) {
+  const page = document.querySelector(".page"), first = document.querySelector(`.teams [data-dec="${key}"]`);
+  if (!page || !first) return;
+  const pr = page.getBoundingClientRect(), r = first.getBoundingClientRect();
+  if (r.top < pr.top || r.bottom > pr.bottom) page.scrollTop += r.top - pr.top - 80;
 }
 function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
@@ -725,11 +731,7 @@ function choose(key, v, focus) {
   // the tier display lives on the team rows: close the guide and bring the rows into view
   clearInterval(timer); clearTimeout(doneTimer); run = null; doneShown = false; guideOpen = false;
   render();
-  const page = document.querySelector(".page"), first = document.querySelector(`.teams [data-dec="${key}"]`);
-  if (page && first) {
-    const pr = page.getBoundingClientRect(), r = first.getBoundingClientRect();
-    if (r.top < pr.top || r.bottom > pr.bottom) page.scrollTop += r.top - pr.top - 80;
-  }
+  showRows(key);
   if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
 }
 document.getElementById("noteBody").addEventListener("click", (e) => {
@@ -738,13 +740,14 @@ document.getElementById("noteBody").addEventListener("click", (e) => {
   choose(opt.dataset.k, opt.dataset.v, true);
 });
 document.getElementById("noteBody").addEventListener("input", (e) => {
+  if (e.target.dataset.range) { setRange(e.target.dataset.range, Number(e.target.value)); return; }
   if (e.target.tagName !== "TEXTAREA") return;
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (10차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (11차)]"];
   DECISIONS.forEach(d => {
-    const o = d.options.find(x => x.v === state[d.key]);
+    const o = d.type === "range" ? { v: "range", name: `${state[d.key]}${d.unit}` } : d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
     const c = (comments[`${d.key}:${o.v}`] || "").trim();
     if (c) lines.push(`  의견: ${c.replace(/\n/g, "\n  ")}`);
@@ -776,13 +779,15 @@ document.getElementById("app").addEventListener("mousemove", (e) => {
 });
 function showTip(key, x, y) {
   const d = DECISIONS.find(v => v.key === key); tipKey = key;
-  tip.innerHTML = `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
+  if (d.type === "range") tip.innerHTML = `<div class="tt">${d.title}</div>` + rangeHtml(d, true);
+  else tip.innerHTML = `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
   tip.classList.remove("hidden");
   const w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.max(8, Math.min(x + 6, innerWidth - w - 8)) + "px";
   tip.style.top = Math.max(8, Math.min(y + 6, innerHeight - h - 8)) + "px";
 }
 function hideTip() { tip.classList.add("hidden"); tipKey = null; }
+tip.addEventListener("input", (e) => { if (e.target.dataset.range) setRange(e.target.dataset.range, Number(e.target.value)); });
 tip.addEventListener("click", (e) => {
   const op = e.target.closest(".op"); if (!op) return;
   const key = tipKey, left = parseFloat(tip.style.left), top = parseFloat(tip.style.top);
@@ -798,7 +803,7 @@ hash.forEach((v, k) => {
   if (k === "role") { role = v; seen[v] = true; }
   else if (k === "open") guideOpen = v === "1";
   else if (k === "coach") coachOpen = v === "1";
-  else if (k in state) state[k] = v;
+  else if (k in state) state[k] = typeof state[k] === "number" ? Number(v) : v;
 });
 render();
 if (hash.get("scroll")) document.querySelector(".page").scrollTop = Number(hash.get("scroll"));
