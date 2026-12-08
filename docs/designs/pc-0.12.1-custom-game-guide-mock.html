@@ -139,6 +139,11 @@
   /* stripe + emblem */
   .tier-ov.stripe-emb .rk { flex-direction: row; align-items: center; gap: 7px; width: 118px; }
   .tier-ov.stripe-emb .emb { width: 34px; height: 34px; }
+  /* stripe + emblem next to the name: the tier block sits between the name and the champion cards */
+  .prow .nm.short { width: 140px; }
+  .tmid { display: flex; align-items: center; gap: 6px; width: 128px; margin-right: 12px; flex: none; }
+  .tmid .tx b, .tier-ov .tx b { white-space: nowrap; }
+  .tmid .emb { width: 34px; height: 34px; }
   /* one-line pill */
   .rk.tb-pill { flex-direction: row; align-items: center; gap: 7px; padding: 0; margin-right: 12px; }
   .tb-pill small { font-size: 10px; margin: 0; }
@@ -347,13 +352,16 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // non-owners only the buttons they can use. New: how the player rows show the tier.
 // Round 8: the single tier badge is replaced by four emblem designs (stripe + emblem, emblem + text,
 // one-line pill, rank card).
+// Round 9: stripe + emblem gets a second layout with the tier between the name and the champion cards,
+// and both stripe + emblem rows are tinted softly across the whole row (behind the row content).
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
 const DECISIONS = [
   { key: "tier", title: "참여자 줄 티어 색 표시", options: [
     { v: "old", name: "대각선 그라데이션", cur: true, desc: "지금 모습. 줄 오른쪽 끝을 티어 색으로 비스듬히 칠하고 오른쪽·아래 테두리를 밝힘" },
     { v: "stripe", name: "오른쪽 색 띠", desc: "오른쪽 끝에 얇은 티어 색 띠와 옅은 가로 그라데이션, 티어 글자에 색" },
-    { v: "stripeEmb", name: "색 띠 + 엠블럼", rec: true, desc: "오른쪽 색 띠에 작은 티어 엠블럼을 더함. 줄 끝 색은 은은하게 두고 티어는 엠블럼으로 바로 알아봄" },
+    { v: "stripeEmb", name: "색 띠 + 엠블럼 (오른쪽 끝)", desc: "오른쪽 색 띠 옆에 엠블럼과 티어. 줄 전체에 티어 색이 은은하게 깔리고 오른쪽으로 갈수록 조금 진해짐" },
+    { v: "stripeName", name: "색 띠 + 엠블럼 (이름 옆)", rec: true, desc: "엠블럼과 티어를 닉네임과 챔피언 카드 사이로 옮김. 누구인지와 티어를 한 번에 읽고, 오른쪽 끝에는 색 띠만 남음. 줄 색은 왼쪽과 같음" },
     { v: "emb", name: "엠블럼 + 글자", desc: "칸·줄 색 없이 엠블럼(뒤에 티어 색 옅은 빛)과 티어 색 글자만. 가장 가벼움" },
     { v: "pill", name: "한 줄 알약", desc: "작은 엠블럼과 티어를 둥근 알약 하나에 담고, 티어 색이 왼쪽에서 오른쪽으로 옅어짐" },
     { v: "card", name: "랭크 카드", desc: "엠블럼 + 티어 이름 + 큰 단계 숫자. 게임 랭크 화면처럼 티어가 가장 눈에 띔" },
@@ -475,32 +483,53 @@ function prow(name, li) {
   const meBadge = own ? `<span class="me-badge is-new">나</span>` : "";
   const coach = own && coachOpen && !guideOpen && run == null ? coachBubble() : "";
   const cls = `prow${own ? " own" : ""}${doneShown && own ? " flash" : ""}`;
-  return `<div class="${cls}">
+  const mid = state.tier === "stripeName" ? tierMid(p) : "";
+  return `<div class="${cls}" style="${tierRowBg(p)}">
     <div class="pos"><img src="${posImg(POS[li])}" alt=""></div>
     <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
-    <div class="nm"><b>${name}</b><em>#KR1</em>${meBadge}</div>
+    <div class="nm${mid ? " short" : ""}"><b>${name}</b><em>#KR1</em>${meBadge}</div>${mid}
     <div class="champs">${p.champs.map(c => `<div class="champ" style="background-image:url(${DD}/champion/${c.c}.png)"><span>${c.pts}</span></div>`).join("")}</div>
     <div class="lines">${POS.map((_, k) => lineCell(p, k, k === li)).join("")}${coach}</div>
     ${tierHtml(p)}</div>`;
 }
 
+const tierOf = (p) => TIER[p.tier.split(" ")[0]];
+// zoomed crest, optionally over a soft glow of the tier color
+const tierEmb = (t, glow) => `<i class="emb" style="background-image:url('${IMG}/tier/Rank=${t.en}.png')${glow ? `, radial-gradient(circle, ${rgb(t.base, glow)} 0, transparent 66%)` : ""}"></i>`;
+
+// row background for the stripe candidates: it sits behind the row content, so the tint never covers the icons
+function tierRowBg(p) {
+  const t = tierOf(p);
+  if (state.tier === "stripe") return `background:linear-gradient(90deg, transparent 70%, ${rgb(t.base, 0.3)})`;
+  // the whole row is tinted softly, a little stronger toward the stripe
+  if (state.tier === "stripeEmb" || state.tier === "stripeName") return `background:linear-gradient(90deg, ${rgb(t.base, 0.08)}, ${rgb(t.base, 0.14)} 55%, ${rgb(t.base, 0.26)})`;
+  return "";
+}
+
+// tier block between the name and the champion cards ("stripeName")
+function tierMid(p) {
+  const t = tierOf(p);
+  return `<div class="tmid" data-dec="tier" style="--tc:${rgb(t.light)}">${tierEmb(t, 0)}<span class="tx"><small>솔랭</small><b>${p.tier}</b></span></div>`;
+}
+
 // the tier at the right end of a player row, per the "tier" candidate
 function tierHtml(p) {
-  const t = TIER[p.tier.split(" ")[0]];
+  const t = tierOf(p);
   const emblem = `<img src="${IMG}/tier/Rank=${t.en}.png" alt="">`;
   const label = `<small>솔랭</small><b>${p.tier}</b>`;
-  const src = `url('${IMG}/tier/Rank=${t.en}.png')`;
-  // zoomed crest, optionally over a soft glow of the tier color
-  const emb = (glow) => `<i class="emb" style="background-image:${src}${glow ? `, radial-gradient(circle, ${rgb(t.base, glow)} 0, transparent 66%)` : ""}"></i>`;
+  const emb = (glow) => tierEmb(t, glow);
   const tc = `--tc:${rgb(t.light)}`;
+  const stripe = `box-shadow:inset -3px 0 0 ${rgb(t.light)}`;
   if (state.tier === "emb") return `<div class="rk tb-emb" data-dec="tier" style="${tc}">${emb(0.55)}<span class="tx">${label}</span></div>`;
-  if (state.tier === "stripeEmb") return `<div class="tier-ov stripe-emb" style="${tc};background:linear-gradient(90deg, transparent 68%, ${rgb(t.base, 0.3)});box-shadow:inset -3px 0 0 ${rgb(t.light)}"><div class="rk" data-dec="tier">${emb(0)}<span class="tx">${label}</span></div></div>`;
+  if (state.tier === "stripeEmb") return `<div class="tier-ov stripe-emb" style="${tc};${stripe}"><div class="rk" data-dec="tier">${emb(0)}<span class="tx">${label}</span></div></div>`;
+  // only the stripe stays at the right end; the tier moved next to the name
+  if (state.tier === "stripeName") return `<div class="tier-ov" style="${stripe}"></div>`;
   if (state.tier === "pill") return `<div class="rk tb-pill" data-dec="tier" style="${tc}"><small>솔랭</small><div class="pill" style="background:linear-gradient(90deg, ${rgb(t.base, 0.55)}, ${rgb(t.base, 0.12)});box-shadow:inset 0 0 0 1px ${rgb(t.light, 0.25)}">${emb(0)}<b>${p.tier}</b></div></div>`;
   if (state.tier === "card") {
     const [word, div] = p.tier.split(" ");
     return `<div class="rk tb-card" data-dec="tier" style="${tc};background:linear-gradient(100deg, ${rgb(t.base, 0.5)}, ${rgb(t.base, 0.1)} 75%);box-shadow:inset 0 1px 0 ${rgb(t.light, 0.28)}, inset 0 0 0 1px ${rgb(t.light, 0.12)}">${emb(0)}<span class="tx"><b>${word}</b><small>솔랭</small></span><span class="div">${div}</span></div>`;
   }
-  if (state.tier === "stripe") return `<div class="tier-ov stripe" style="--tc:${rgb(t.light)};background:linear-gradient(90deg, transparent 70%, ${rgb(t.base, 0.3)});box-shadow:inset -3px 0 0 ${rgb(t.light)}"><div class="rk" data-dec="tier">${label}</div></div>`;
+  if (state.tier === "stripe") return `<div class="tier-ov stripe" style="${tc};${stripe}"><div class="rk" data-dec="tier">${label}</div></div>`;
   if (state.tier === "mark") return `<div class="tier-ov mark" style="--tc:${rgb(t.light)};background:linear-gradient(90deg, transparent 78%, ${rgb(t.base, 0.16)})">${emblem}<div class="rk" data-dec="tier">${label}</div></div>`;
   // current look: diagonal fill plus the right/bottom border lit toward the tier color
   const fill = t.base2 ? `${rgb(t.base)} 95%, ${rgb(t.base2)}` : rgb(t.base);
@@ -719,7 +748,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (8차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (9차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
