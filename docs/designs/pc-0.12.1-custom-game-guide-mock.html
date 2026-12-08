@@ -228,15 +228,13 @@
   .shot-wrap { justify-content: center; }
   .shot img { display: block; border-radius: 6px; border: 1px solid var(--border); }
   /* purple markers so the yellow "current line" dot stays visible; a thin line runs from the number to just short of the part */
-  /* numbered notes: number circle, leader line to the part, and the note text right of the number */
+  /* notes on the guide picture: a leader line to the part and the note text at its end */
   .shot svg.ld { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; fill: none; stroke: #b9a4fc; stroke-width: 1; }
   .ntr { position: absolute; display: flex; align-items: center; gap: 6px; transform: translateY(-50%); white-space: nowrap; }
-  .ntr span { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
   .ntr p { margin: 0; font-size: 12px; line-height: 1.35; color: var(--text-2); }
   .ntr p b { color: var(--text); font-weight: 600; }
   .nt { position: absolute; width: 0; height: 0; }
-  .nt span { position: absolute; left: -10px; top: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); }
-  .nt p { position: absolute; left: 16px; top: 0; margin: 0; transform: translateY(-50%); white-space: nowrap; font-size: 12px; line-height: 1.35; color: var(--text-2); }
+  .nt p { position: absolute; left: 6px; top: 0; margin: 0; transform: translateY(-50%); white-space: nowrap; font-size: 12px; line-height: 1.35; color: var(--text-2); }
   .nt p b { color: var(--text); font-weight: 600; }
   .how2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .how-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: rgba(5,8,22,.35); }
@@ -384,14 +382,11 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // The preference and mastery cards go back to half and half, and each mastery step label takes its bar colour.
 // Round 18: mastery samples sit together in the middle, the picture caption is gone, the right-click menu picture uses the
 // real menu sizes, and the note layout on the guide picture gets an elbow-line candidate (2 points at the mid icon there).
+// Round 19: the elbow layout is kept, the notes lose their numbers and become short names, and mastery points at mid too.
+// The coach bubble drops its first sentence ('여기가 내 줄입니다.').
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
-const DECISIONS = [
-  { key: "notes", inGuide: true, title: "사용법 그림 설명 배치", options: [
-    { v: "old", name: "17차 모습", cur: true, desc: "2·3은 칸 바로 위·아래에 두 줄로, 4는 왼쪽 위로 비스듬히" },
-    { v: "elbow", name: "왼쪽에 모으고 꺾은 선으로 연결", rec: true, desc: "2·4는 위, 3은 아래에 오른쪽 끝을 맞춰 한 줄씩 두고, 선을 ㄱ자로 꺾어 연결. 2는 미드 아이콘(선호도 1), 3·4는 정글 칸" },
-  ] },
-];
+const DECISIONS = [];
 // row layout (px): tier block fitted to the longest label, champion gap back to 7px,
 // and the tier's right margin (30px, decided in round 16) is taken from the gap before the line cells so the row still ends 20px from the edge
 function layout() {
@@ -508,7 +503,7 @@ function lineCell(p, li, cur, editable) {
 }
 
 function coachBubble() {
-  return `<div class="coach is-new">여기가 <b>내 줄</b>입니다. 라인 아이콘을 누르면 <b>선호도</b>가 0→1→2로 바뀌고, 우클릭하면 기피가 됩니다. 아래 막대는 <b>숙련도</b>입니다. 지금 단계 칸을 한 번 더 누르면 0칸이 됩니다.<div class="ok"><span data-nav="coachOk">확인</span></div></div>`;
+  return `<div class="coach is-new">라인 아이콘을 누르면 <b>선호도</b>가 0→1→2로 바뀌고, 우클릭하면 기피가 됩니다. 아래 막대는 <b>숙련도</b>입니다. 지금 단계 칸을 한 번 더 누르면 0칸이 됩니다.<div class="ok"><span data-nav="coachOk">확인</span></div></div>`;
 }
 
 function prow(name, li) {
@@ -602,32 +597,25 @@ function prefHtml(n, title) {
   // numbered note on the picture: (x, y) is the spot on the row, the number sits above (up) or below (dn) it,
   // nx/cy move the number (the line then runs diagonally), and the note text sits right of the number
   const W = 942 * s, H = 64 * s;
-  const note = (num, x, y, dir, text, nx, cy) => {
-    const X = x * s, Y = y * s, CX = (nx ?? x) * s, CY = cy ?? (dir === "up" ? -22 : H + 22);
-    // the line leaves from the bottom (up) or top (dn) of the number, so a diagonal line stays clear of the text
-    return { line: `<line x1="${X}" y1="${Y}" x2="${CX}" y2="${dir === "up" ? CY + 10 : CY - 10}"/>`,
-      html: `<div class="nt" style="left:${CX}px;top:${CY}px"><span>${num}</span><p>${text}</p></div>` };
+  // notes on the picture (no numbers since round 19). up: a line from the part straight up, the text starts right of its end
+  const up = (x, y, ty, text) => {
+    const X = x * s, Y = y * s;
+    return { line: `<line x1="${X}" y1="${Y}" x2="${X}" y2="${ty}"/>`,
+      html: `<div class="nt" style="left:${X}px;top:${ty}px"><p>${text}</p></div>` };
   };
-  // elbow note: number + text right-aligned so the text ends at E, then the line runs on to above/below the part and turns into it
+  // elbow note: text right-aligned so it ends at E, then the line runs on to above/below the part and turns into it
   const E = 748;
-  const elbow = (num, x, y, ty, text) => {
+  const elbow = (x, y, ty, text) => {
     const X = x * s, Y = y * s;
     return { line: `<polyline points="${E + 6},${ty} ${X},${ty} ${X},${Y}"/>`,
-      html: `<div class="ntr" style="right:${W - E}px;top:${ty}px"><span>${num}</span><p>${text}</p></div>` };
+      html: `<div class="ntr" style="right:${W - E}px;top:${ty}px"><p>${text}</p></div>` };
   };
-  const note1 = note(1, 138, 23, "up", "<b>에메랄드색 줄</b>이 내 계정입니다.");
-  const notes = state.notes === "elbow" ? [
-    note(1, 138, 23, "up", "<b>에메랄드색 줄</b>이 내 계정입니다.", undefined, -20),
-    // 2 runs on the upper line and 4 on the lower one, so their lines never cross
-    elbow(2, 842, 16, -46, "<b>라인 아이콘과 숫자</b>가 그 라인 선호도입니다."), // mid icon (preference 1)
-    elbow(4, 799.5, 14, -20, "<b>노란 점</b>은 지금 배정된 라인입니다."),
-    elbow(3, 809, 49, H + 22, "<b>아이콘 아래 막대</b>가 그 라인 숙련도입니다."),
-  ] : [
-    note1,
-    note(2, 809, 16, "up", "<b>라인 아이콘과 숫자</b>가<br>그 라인 선호도입니다."),
-    note(3, 809, 49, "dn", "<b>아이콘 아래 막대</b>가<br>그 라인 숙련도입니다."),
-    // 4 sits higher and to the left so its line runs below its text and clear of number 2
-    note(4, 799.5, 14, "up", "<b>노란 점</b>은 지금 배정된 라인입니다.", 562, -44),
+  const notes = [
+    up(138, 23, -20, "<b>에메랄드색 줄</b>이 내 계정입니다."),
+    // preference on the upper level and the assigned-line dot on the lower one, so the two lines never cross
+    elbow(842, 16, -46, "<b>라인 선호도</b>"),       // mid icon (preference 1)
+    elbow(799.5, 14, -20, "<b>현재 배정된 라인 표시</b>"), // yellow dot on the jungle icon
+    elbow(842, 49, H + 22, "<b>라인 숙련도</b>"),     // mid mastery bar
   ];
   // the pictures already show the number, so only the meaning goes under them
   // click order picture; the pictures already show the number, so only the meaning goes under them
@@ -804,7 +792,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (18차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (19차)]"];
   DECISIONS.forEach(d => {
     const o = d.type === "range" ? { v: "range", name: `${state[d.key]}${d.unit}` } : d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
