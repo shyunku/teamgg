@@ -216,6 +216,10 @@ func GetCustomGameConfiguration(c *gin.Context) {
 	}
 	uid := c.GetString("uid")
 	resp.CanManage = resp.CreatorUid == uid
+	if !resp.CanManage {
+		// only the creator sees the candidate pool; everyone else gets the players on the teams
+		resp.Candidates = service.CandidatesOnTeams(resp.Candidates, resp.Team1, resp.Team2)
+	}
 	ownedPuuids, err := getUserRiotPuuids(db.Root, uid)
 	if err != nil {
 		log.Error(err)
