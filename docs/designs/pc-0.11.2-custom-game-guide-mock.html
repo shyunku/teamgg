@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>team.gg 내전 팀 구성 사용법·역할별 화면 시안</title>
+<style>
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOL.TTF") format("truetype"); font-weight: 100; }
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOM.TTF") format("truetype"); font-weight: 400; }
+  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOB.TTF") format("truetype"); font-weight: 700; }
+  :root {
+    --bg-base: #050816; --bg-deep: #030713; --bg-elevated: #080d20; --surface: #0c1428; --surface-raised: #111b33;
+    --surface-hover: #182440; --border: #202d49; --border-strong: #334260; --text: #f0f3ff; --text-2: #adb6d1;
+    --text-3: #707b99; --accent: #8b5cf6; --accent-light: #c4b5fd; --accent-soft: rgba(139,92,246,.18);
+    --success: #43d17a; --warning: #ffbe33; --danger: #ff5d6c; --own: #55ffc1; --locked: #4f5a7a;
+    --nav-dash: #3cc8e8; --cand-dash: #ffbe33; --new-mark: #43d17a;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: #01020a; color: var(--text); font-family: "rix", "Malgun Gothic", sans-serif; display: flex; gap: 20px; padding: 16px; align-items: flex-start; }
+  button { font-family: inherit; }
+
+  /* ---------- browser viewport (real size 1440x960) ---------- */
+  .app { width: 1440px; height: 960px; flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; border: 1px solid var(--border); background: var(--bg-base); }
+  .page { flex: 1; overflow: auto; scrollbar-width: thin; scrollbar-color: #26304c transparent; }
+  .inner { width: 1200px; margin: 0 auto; position: relative; }
+
+  /* global navigation */
+  .gnb { height: 60px; flex: none; background: var(--bg-deep); border-bottom: 1px solid var(--border); }
+  .gnb .inner { height: 100%; display: flex; align-items: center; }
+  .gnb .logo { height: 22px; width: auto; }
+  .gnb nav { display: flex; height: 100%; margin-left: 38px; }
+  .gnb nav span { position: relative; display: flex; align-items: center; padding: 0 18px; font-size: 20px; font-weight: 700; color: var(--text-3); }
+  .gnb nav span.on { color: var(--text); }
+  .gnb nav span.on::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); }
+  .acct { margin-left: auto; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 8px; font-size: 20px; font-weight: 700; color: var(--text-2); }
+  .acct .pi { width: 26px; height: 26px; border-radius: 50%; background: var(--surface-raised) center/cover; }
+  .acct small { font-size: 15px; }
+
+  /* title band */
+  .band { background: linear-gradient(90deg, rgba(139,92,246,.16), rgba(79,140,255,.06) 55%, transparent 80%), var(--bg-elevated); border-bottom: 1px solid var(--border); }
+  .band .inner { padding: 22px 0 18px; }
+  .title-row { display: inline-flex; align-items: center; gap: 10px; padding-right: 6px; }
+  .title-row h1 { margin: 0; font-size: 30px; font-weight: 700; }
+  .pencil { color: var(--text-3); display: grid; place-items: center; width: 24px; height: 24px; }
+  .pencil.dim { opacity: .45; }
+  .updated { font-size: 13px; color: var(--text-2); margin-top: 6px; }
+  .role-badge { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px 1px; border-radius: 12px; font-size: 12px; font-weight: 700; border: 1px solid; }
+  .role-badge.owner { background: var(--accent-soft); color: var(--accent-light); border-color: rgba(139,92,246,.5); }
+  .role-badge.member { background: rgba(85,255,193,.10); color: var(--own); border-color: rgba(85,255,193,.4); }
+  .role-badge.viewer { background: var(--surface-raised); color: var(--text-2); border-color: var(--border-strong); }
+  .help-btn { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 11px 1px 9px; border-radius: 13px; border: 1px solid var(--border-strong); background: rgba(12,20,40,.8); color: var(--text-2); font-size: 12px; cursor: pointer; }
+  .help-btn:hover { color: var(--text); background: var(--surface-hover); }
+
+  /* summary */
+  .sum { border-bottom: 1px solid var(--border); }
+  .sum .inner { padding-top: 20px; }
+  .sum-row { display: flex; gap: 10px; height: 168px; }
+  .scard { background: rgba(12,20,40,.82); border: 1px solid var(--border); border-radius: 10px; }
+  .opt-card { width: 140px; display: flex; flex-direction: column; align-items: center; padding: 10px 12px 11px; }
+  .opt-card h4 { margin: 0 0 8px; font-size: 12px; font-weight: 700; }
+  .ring0 { width: 82px; height: 82px; border-radius: 50%; border: 8px solid #18223c; display: grid; place-items: center; font-size: 19px; font-weight: 700; }
+  .start { margin-top: auto; width: 100%; height: 26px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-size: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+  .start.dim { opacity: .45; }
+  .start.locked { background: transparent; border: 1px solid var(--border-strong); color: var(--locked); }
+  .opt-card .watch { margin-top: auto; font-size: 11px; color: var(--text-3); text-align: center; line-height: 1.4; }
+  .w-card { width: 340px; padding: 13px 16px; }
+  .w-card .wh { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+  .chip { font-size: 11px; font-weight: 400; color: var(--text-2); background: var(--surface-raised); border: 1px solid var(--border-strong); border-radius: 4px; padding: 1px 6px 2px; }
+  .chip.dim { opacity: .5; }
+  .w-card .wh .lk-note { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 400; color: var(--locked); }
+  .w-row { display: grid; grid-template-columns: 95px 1fr 44px; align-items: center; height: 28px; font-size: 13px; color: var(--text-2); }
+  .w-row .v { text-align: right; }
+  .slider { position: relative; height: 4px; border-radius: 2px; background: #26304c; margin-right: 18px; }
+  .slider i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--accent); }
+  .slider b { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #e7e3ff; box-shadow: 0 0 0 3px rgba(139,92,246,.35); }
+  .w-card.locked .slider i { background: #3b3a66; } .w-card.locked .slider b { background: #59607a; box-shadow: none; }
+  .w-card.readonly .slider b { display: none; } .w-card.readonly .slider i { background: #4b3f86; }
+  .d-card { width: 132px; display: flex; flex-direction: column; align-items: center; padding-top: 19px; font-size: 13px; color: var(--text-2); }
+  .d-card.total { background: linear-gradient(180deg, rgba(139,92,246,.30), rgba(139,92,246,.12)); border-color: var(--accent); color: var(--text); font-weight: 700; }
+  .donut { width: 100px; height: 100px; margin-top: 15px; border-radius: 50%; display: grid; place-items: center; }
+  .donut span { width: 82px; height: 82px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font-size: 20px; font-weight: 700; color: var(--text); }
+  .d-card.total .donut span { background: #1b1640; }
+  .helpline { padding: 10px 0 18px; font-size: 11px; color: var(--text-3); }
+  .helpline a { margin-left: 6px; color: var(--accent-light); text-decoration: none; cursor: pointer; }
+
+  /* main grid */
+  .main { display: grid; grid-template-columns: 944px 240px; gap: 16px; padding: 18px 0 48px; }
+  .team { background: rgba(12,20,40,.82); border: 1px solid var(--border); border-radius: 10px; }
+  .team + .team { margin-top: 16px; }
+  .team-h { height: 44px; display: flex; align-items: center; padding: 0 14px; font-size: 14px; font-weight: 700; border-bottom: 1px solid var(--border); }
+  .team-h .r { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 400; color: var(--text-2); }
+  .team-h .r b { color: var(--text); font-weight: 400; margin-right: 8px; }
+  .avg { padding: 3px 8px 4px; border-radius: 4px; background: linear-gradient(90deg, #c27c16, #d99a35); color: #fff3d0; }
+  .prow { position: relative; height: 64px; display: flex; align-items: center; padding-left: 16px; border-left: 4px solid #1a2442; }
+  .prow + .prow { border-top: 1px solid var(--border); }
+  .team .prow:last-child { border-bottom-left-radius: 10px; border-bottom-right-radius: 10px; }
+  .prow .pos img { width: 20px; height: 20px; opacity: .5; display: block; }
+  .prow .pi { width: 36px; height: 36px; margin-left: 26px; border-radius: 4px; background: var(--surface-raised) center/cover; flex: none; }
+  .prow .nm { width: 194px; margin-left: 14px; display: flex; align-items: center; gap: 5px; font-size: 13px; }
+  .prow .nm em { font-style: normal; color: var(--text-3); }
+  .prow.own .nm b, .prow.own .nm em { color: var(--own); }
+  .prow.own .pos img { opacity: 1; filter: brightness(0) saturate(100%) invert(87%) sepia(36%) saturate(661%) hue-rotate(92deg) brightness(103%); }
+  .me-badge { margin-left: 3px; display: inline-flex; align-items: center; height: 18px; padding: 0 6px 1px; border-radius: 9px; font-size: 11px; font-weight: 700; color: #04140b; background: var(--own); }
+  .champ { position: relative; width: 36px; height: 36px; border-radius: 3px; background: var(--surface-raised) center/cover; flex: none; }
+  .champ span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; text-align: center; color: var(--text-2); background: rgba(0,0,0,.55); }
+  .lines { position: relative; display: flex; gap: 9px; margin-left: 32px; }
+  .lc { position: relative; width: 24px; }
+  .lc .ic { position: relative; width: 24px; height: 20px; }
+  .lc img { width: 18px; height: 18px; opacity: .28; display: block; }
+  .lc.f1 img { opacity: .62; } .lc.f2 img { opacity: 1; }
+  .lc sub { position: absolute; right: 0; bottom: -1px; font-size: 9px; color: var(--text-3); }
+  .lc.f2 sub { color: var(--text); }
+  .lc.cur .ic::before { content: ""; position: absolute; left: -3px; top: -3px; width: 5px; height: 5px; border-radius: 50%; background: var(--warning); }
+  .lc .bars { display: flex; gap: 1px; margin-top: 3px; }
+  .lc .bars i { width: 3.4px; height: 4px; background: #333d58; }
+  .lc .bars i.on { background: #ff8b3d; }
+  .lc.cur .bars i.on { background: var(--success); }
+  .lc.big { width: 54px; } .lc.big .ic { width: 54px; height: 42px; } .lc.big img { width: 38px; height: 38px; }
+  .lc.big sub { font-size: 15px; bottom: -2px; } .lc.big .ic::before { width: 9px; height: 9px; left: -4px; top: -4px; }
+  .lc.big .bars { gap: 2px; margin-top: 6px; } .lc.big .bars i { width: 8.8px; height: 7px; }
+  .rk { margin-left: auto; padding-right: 14px; display: flex; flex-direction: column; align-items: flex-end; }
+  .rk small { font-size: 11px; color: rgba(255,255,255,.4); margin-bottom: 3px; }
+  .rk b { font-size: 13px; font-weight: 400; }
+
+  /* coach bubble on my row */
+  .coach { position: absolute; left: -36px; bottom: calc(100% + 12px); z-index: 6; width: 290px; padding: 12px 14px; border-radius: 10px; background: #12352a; border: 1px solid rgba(85,255,193,.55); box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; line-height: 1.55; color: #d9fff0; }
+  .coach::after { content: ""; position: absolute; left: 52px; bottom: -7px; width: 12px; height: 12px; background: #12352a; border-right: 1px solid rgba(85,255,193,.55); border-bottom: 1px solid rgba(85,255,193,.55); transform: rotate(45deg); }
+  .coach b { color: var(--own); }
+  .coach .ok { margin-top: 8px; display: flex; justify-content: flex-end; }
+  .coach .ok span { padding: 3px 12px 4px; border-radius: 6px; background: var(--own); color: #04140b; font-weight: 700; cursor: pointer; }
+
+  /* side column */
+  .side .card + .card { margin-top: 16px; }
+  .card { background: rgba(12,20,40,.82); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .card-h { height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 14px; font-size: 13px; font-weight: 700; border-bottom: 1px solid var(--border); }
+  .card-h .rgt { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 400; color: var(--text-2); }
+  .only-me { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 400; color: var(--accent-light); background: var(--accent-soft); border-radius: 4px; padding: 1px 6px 2px; }
+  .uopt { height: 31px; display: flex; align-items: center; gap: 12px; padding: 0 14px; font-size: 13px; color: var(--text-2); }
+  .uopt + .uopt { border-top: 1px solid rgba(32,45,73,.6); }
+  .uopt .ico { width: 16px; text-align: center; color: var(--text-2); }
+  .uopt.dis { color: #8a93b0; }
+  .uopt.locked { color: var(--locked); } .uopt.locked .ico { color: var(--locked); }
+  .uopt .lk { margin-left: auto; color: var(--locked); display: grid; }
+  .apply { font-size: 11px; padding: 1px 6px 2px; border-radius: 4px; background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-2); }
+  .apply.dim { opacity: .5; }
+  .ms-body { height: 160px; padding: 10px; font-size: 11px; line-height: 1.5; color: var(--text-3); }
+  .ms-body.dim { opacity: .6; }
+  .search-in { margin: 10px; height: 32px; display: flex; align-items: center; padding: 0 10px; border-radius: 4px; border: 1px solid var(--border-strong); background: rgba(3,7,19,.6); font-size: 13px; color: var(--text-3); }
+  .search-in.dim { opacity: .5; }
+  .crow { height: 34px; display: flex; align-items: center; gap: 8px; padding: 0 10px; font-size: 12px; border-top: 1px solid rgba(32,45,73,.6); }
+  .crow .pi { width: 22px; height: 22px; border-radius: 3px; background: var(--surface-raised) center/cover; }
+  .crow em { font-style: normal; color: var(--text-3); }
+  .crow .t { margin-left: auto; color: #43d17a; font-weight: 700; }
+  .cand-foot { height: 40px; }
+  /* veil over the candidate panel */
+  .veiled { position: relative; }
+  .veiled .vbody { filter: blur(3px); opacity: .45; pointer-events: none; }
+  .sk { height: 10px; margin: 12px 12px 0; border-radius: 4px; background: #1d2846; }
+  .veil { position: absolute; inset: 34px 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; padding: 0 22px; text-align: center; font-size: 12px; line-height: 1.5; color: var(--text-2); background: rgba(5,8,22,.35); }
+  .veil b { font-size: 14px; color: var(--text); }
+  .veil .lkbig { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-2); }
+
+  /* floating help button */
+  .fab { position: absolute; right: 26px; bottom: 26px; z-index: 8; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-size: 20px; font-weight: 700; box-shadow: 0 10px 26px rgba(139,92,246,.45); cursor: pointer; }
+
+  /* guide popup */
+  .overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(2,6,20,.72); backdrop-filter: blur(3px); }
+  .modal { width: 720px; background: linear-gradient(180deg, rgba(17,27,51,.99), rgba(12,20,40,.99)); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.55); position: relative; }
+  .m-head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 24px 0; }
+  .m-head h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; }
+  .m-head p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
+  .m-head p b { color: var(--own); font-weight: 400; }
+  .m-x { margin-left: auto; flex: none; width: 30px; height: 30px; border-radius: 6px; display: grid; place-items: center; color: var(--text-3); cursor: pointer; }
+  .m-x:hover { background: rgba(255,255,255,.08); color: var(--text); }
+  .dots { display: flex; gap: 5px; margin: 11px 4px 0 auto; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--border-strong); }
+  .dots i.on { background: var(--accent-light); width: 18px; border-radius: 4px; }
+  .m-step-t { padding: 18px 24px 0; font-size: 12px; color: var(--accent-light); }
+  .m-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 18px 24px 0; }
+  .m-col { border: 1px solid var(--border); border-radius: 10px; padding: 14px 14px 8px; background: rgba(5,8,22,.35); }
+  .m-col h3 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .m-col.can h3 { color: var(--success); }
+  .m-col.cant h3 { color: var(--text-2); }
+  .m-col ul { list-style: none; margin: 0; padding: 0; }
+  .m-col li { display: flex; gap: 8px; padding: 5px 0; font-size: 13px; line-height: 1.45; }
+  .m-col li > i { flex: none; margin-top: 2px; display: grid; }
+  .m-col.can li > i { color: var(--success); }
+  .m-col.cant li > i { color: var(--locked); }
+  .m-col.cant li { color: var(--text-2); }
+  .m-col li small { display: block; font-size: 12px; color: var(--text-3); }
+  .m-how { margin: 12px 24px 0; padding: 14px 16px; display: flex; align-items: center; gap: 22px; border-radius: 10px; background: rgba(139,92,246,.07); border: 1px solid rgba(139,92,246,.28); }
+  .m-how .cellbox { flex: none; width: 96px; height: 86px; display: grid; place-items: center; border-radius: 8px; background: rgba(3,7,19,.6); border: 1px solid var(--border); }
+  .m-how .legend { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 9px 18px; font-size: 12px; color: var(--text-2); line-height: 1.45; }
+  .m-how .legend b { display: block; color: var(--text); font-size: 12px; }
+  .m-how h4 { margin: 0 0 8px; font-size: 13px; }
+  .m-join { margin: 12px 24px 0; padding: 14px 16px; display: flex; align-items: center; gap: 16px; border-radius: 10px; background: rgba(85,255,193,.06); border: 1px solid rgba(85,255,193,.3); font-size: 12px; line-height: 1.55; color: var(--text-2); }
+  .m-join b { display: block; font-size: 13px; color: var(--text); }
+  .m-join .go { margin-left: auto; flex: none; height: 32px; padding: 0 14px 1px; border-radius: 8px; border: 1px solid rgba(85,255,193,.5); background: rgba(85,255,193,.12); color: var(--own); font-size: 13px; display: flex; align-items: center; cursor: pointer; }
+  .m-steps { padding: 16px 24px 0; }
+  .m-steps .st { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--border); font-size: 13px; line-height: 1.5; }
+  .m-steps .st:first-child { border-top: 0; }
+  .m-steps .st .n { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-light); font-size: 12px; font-weight: 700; }
+  .m-steps .st .ring { flex: none; width: 24px; height: 24px; border-radius: 50%; }
+  .m-steps .st small { display: block; color: var(--text-3); font-size: 12px; }
+  .m-foot { display: flex; align-items: center; gap: 12px; padding: 18px 24px 20px; font-size: 12px; color: var(--text-3); }
+  .m-foot .btns { margin-left: auto; display: flex; gap: 8px; }
+  .m-btn { height: 36px; padding: 0 20px 1px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-size: 14px; display: flex; align-items: center; cursor: pointer; }
+  .m-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* ---------- mock helpers ---------- */
+  .hidden { display: none !important; }
+  body.shift [data-nav] { outline: 2px dashed var(--nav-dash); outline-offset: 2px; cursor: pointer; }
+  body.shift [data-dec] { outline: 2px dashed var(--cand-dash); outline-offset: -2px; cursor: help; }
+  body.show-new .is-new { box-shadow: 0 0 0 2px var(--new-mark) !important; position: relative; }
+  body.show-new .is-new::after { content: "NEW"; position: absolute; top: -8px; right: 6px; background: var(--new-mark); color: #04140b; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 4px; z-index: 3; }
+  .tip { position: fixed; z-index: 50; background: #0e1730; border: 1px solid var(--cand-dash); border-radius: 8px; padding: 8px; width: 330px; box-shadow: 0 12px 30px rgba(0,0,0,.5); font-size: 12px; }
+  .tip .tt { color: var(--cand-dash); font-weight: 700; margin: 2px 4px 6px; }
+  .tip .op { padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+  .tip .op:hover { background: var(--surface-hover); }
+  .tip .op.sel { background: var(--accent-soft); }
+  .tip .op small { display: block; color: var(--text-3); margin-top: 2px; }
+
+  /* ---------- side note ---------- */
+  .note { width: 380px; flex: none; position: sticky; top: 16px; height: calc(100vh - 32px); background: #0a1020; border: 1px solid var(--border); border-radius: 10px; display: flex; flex-direction: column; }
+  .note-top { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+  .copy { width: 100%; background: #8b5cf6; color: #fff; border: 0; border-radius: 6px; padding: 9px; font-size: 13px; cursor: pointer; }
+  .copy.done { background: var(--success); color: #04140b; }
+  .guide { font-size: 11px; color: var(--text-3); margin-top: 8px; line-height: 1.5; }
+  .guide b { font-weight: 400; color: var(--nav-dash); } .guide u { text-decoration: none; color: var(--cand-dash); } .guide em { font-style: normal; color: var(--text); }
+  .note-body { flex: 1; overflow: auto; padding: 12px 14px; }
+  .item { border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 10px; background: var(--surface); }
+  .item .h { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  .opt { padding: 7px 8px; border-radius: 6px; cursor: pointer; font-size: 12px; }
+  .opt:hover { background: var(--surface-hover); }
+  .opt.sel { background: rgba(139,92,246,.18); }
+  .opt .rowx { display: flex; align-items: center; gap: 6px; }
+  .opt .d { color: var(--text-3); margin-top: 3px; line-height: 1.4; }
+  .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; }
+  .badge.cur { background: var(--surface-raised); color: var(--text-2); border: 1px solid var(--border-strong); }
+  .badge.rec { background: rgba(67,209,122,.18); color: #8ce8b0; }
+  .opt textarea { display: none; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "rix", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
+  .opt.sel textarea { display: block; }
+  .note-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+  .toggle { width: 34px; height: 18px; border-radius: 9px; background: var(--surface-raised); border: 1px solid var(--border-strong); position: relative; cursor: pointer; }
+  .toggle::after { content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--text-3); transition: left .15s; }
+  .toggle.on { background: var(--new-mark); border-color: var(--new-mark); }
+  .toggle.on::after { left: 18px; background: #04140b; }
+</style>
+</head>
+<body>
+
+<div class="app" id="app"></div>
+
+<aside class="note">
+  <div class="note-top">
+    <button class="copy" id="copyBtn">결과 복사</button>
+    <div class="guide">Shift를 누른 채 <u>노란 점선</u>에 마우스를 올리면 후보가 뜨고, <b>하늘색 점선</b>은 누르면 화면이 바뀝니다. 오른쪽 위 계정 칸을 누르면 역할이 방장 → 참여자 → 보기 전용 순으로 바뀝니다(지금: <em id="roleNow"></em>). 이름·숫자는 합성 데이터입니다.</div>
+  </div>
+  <div class="note-body" id="noteBody"></div>
+  <div class="note-foot"><span>새로 생기는 부분 표시</span><div class="toggle" id="newToggle"></div></div>
+</aside>
+
+<div class="tip hidden" id="tip"></div>
+
+<script>
+const IMG = "../../apps/frontend/public/img";
+const DD = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img";
+const POS = ["top", "jungle", "middle", "bottom", "utility"];
+const posImg = (p) => `${IMG}/positions/icon-position-${p}.png`;
+const TIER = { 브론즈: "rgb(108,78,56)", 실버: "rgb(97,97,97)", 골드: "rgb(165,126,54)", 플래티넘: "rgb(38,115,114)", 에메랄드: "rgb(42,136,95)", 다이아몬드: "rgb(98,84,180)" };
+const tierColor = (t) => TIER[t.split(" ")[0]];
+
+// #93 usage guide and role-based panels on the custom game page.
+const DECISIONS = [
+  { key: "guide", title: "사용법 안내 팝업", options: [
+    { v: "none", name: "기능 없음", desc: "안내 없이 지금처럼 화면만 보임", cur: true },
+    { v: "single", name: "한 장 팝업", desc: "내 역할, '할 수 있는 것 / 방장만 할 수 있는 것' 두 칸, 선호도·숙련도 조작법을 한 장에 모음", rec: true },
+    { v: "steps", name: "3장 넘기기", desc: "① 내 역할과 할 수 있는 것 ② 선호도·숙련도 조작법 ③ 방장은 팀 짜는 순서, 다른 사람은 밸런스 지표 보는 법. 이전·다음으로 넘김" },
+  ]},
+  { key: "when", title: "안내가 저절로 뜨는 때", options: [
+    { v: "none", name: "기능 없음", desc: "저절로 뜨지 않고 '사용법'을 눌러야 열림", cur: true },
+    { v: "role", name: "역할마다 처음 한 번", desc: "처음 들어올 때 한 번. 역할이 바뀌면(보기 전용 → 참여자 등) 바뀐 역할의 안내가 한 번 더 뜸. 이 브라우저에 기억함", rec: true },
+    { v: "once", name: "처음 한 번만", desc: "역할과 상관없이 처음 한 번만. 다른 내전에 들어가도 다시 안 뜸" },
+  ]},
+  { key: "entry", title: "사용법 다시 보기", options: [
+    { v: "none", name: "기능 없음", desc: "닫은 안내를 다시 열 방법 없음", cur: true },
+    { v: "title", name: "제목 옆 '사용법' 버튼", desc: "내전 이름 옆(역할 배지 다음)에 작은 버튼", rec: true },
+    { v: "helpline", name: "도움말 줄 끝 링크", desc: "요약 아래 '선호도는 좌클릭으로…' 줄 끝에 '사용법 보기'" },
+    { v: "fab", name: "오른쪽 아래 ? 버튼", desc: "스크롤해도 화면 오른쪽 아래에 떠 있는 둥근 버튼" },
+  ]},
+  { key: "badge", title: "내 역할 표시", options: [
+    { v: "none", name: "기능 없음", desc: "화면에 역할을 따로 표시하지 않음", cur: true },
+    { v: "badge", name: "제목 옆 배지", desc: "내전 이름 옆에 '방장' / '참여자' / '보기 전용' 배지", rec: true },
+  ]},
+  { key: "cand", title: "후보·멀티서치 칸 (방장이 아닐 때)", options: [
+    { v: "old", name: "지금처럼 보임", desc: "다른 사람도 후보 목록을 보고, 검색·멀티서치 칸만 막혀 있음", cur: true },
+    { v: "veil", name: "가림막", desc: "두 칸을 한 칸으로 합쳐 흐리게 가리고 '후보 목록은 방장만 볼 수 있어요'. 방장 화면에는 '방장만 보임' 표시", rec: true },
+    { v: "remove", name: "없앰", desc: "두 칸을 아예 없애고 유틸리티만 남김. 방장 화면에는 '방장만 보임' 표시" },
+  ]},
+  { key: "lock", title: "방장 전용 버튼 (방장이 아닐 때)", options: [
+    { v: "old", name: "지금처럼 흐리게", desc: "유틸리티·최적의 조합·가중치가 살짝 흐리기만 해서 잘 구분되지 않음. 누르면 '권한 없음' 알림", cur: true },
+    { v: "lock", name: "자물쇠 표시", desc: "더 흐리게 하고 자물쇠를 붙임. '시작하기'는 '방장만 실행'으로 바뀜", rec: true },
+    { v: "hide", name: "숨김", desc: "방장 전용 버튼을 숨기고 쓸 수 있는 것(리플레이 분석·텍스트로 복사)만 남김. 가중치는 값만 보임" },
+  ]},
+  { key: "me", title: "내 줄 표시 (내 계정이 팀에 있을 때)", options: [
+    { v: "old", name: "초록색 이름", desc: "지금처럼 이름·태그·라인 아이콘이 초록색", cur: true },
+    { v: "badge", name: "+ '나' 배지", desc: "초록색에 더해 이름 옆에 '나' 배지", rec: true },
+    { v: "coach", name: "+ '나' 배지와 말풍선", desc: "'나' 배지에 더해, 안내를 닫은 뒤 처음 한 번 내 줄에 '여기서 선호도·숙련도를 바꿔요' 말풍선" },
+  ]},
+];
+
+const state = {}; const comments = {};
+DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
+
+// owner | member | viewer
+let role = "member";
+let guideOpen = true;
+let step = 0;
+let coachOpen = true;
+const seen = { member: true };
+const ROLES = ["owner", "member", "viewer"];
+const ROLE_LABEL = { owner: "방장", member: "참여자", viewer: "보기 전용" };
+const ownName = () => (role === "owner" ? "테스트1" : role === "member" ? "테스트7" : null);
+
+// ---------- synthetic data ----------
+const TEAM1 = [
+  { n: "테스트1", icon: 29, champ: "Aatrox", pts: "12만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "골드 2" },
+  { n: "테스트2", icon: 5, champ: "LeeSin", pts: "11만", fav: [0, 2, 1, 0, 0], mas: [1, 4, 2, 1, 1], tier: "플래티넘 4" },
+  { n: "테스트3", icon: 9, champ: "Ahri", pts: "10만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "에메랄드 3" },
+  { n: "테스트4", icon: 12, champ: "Jinx", pts: "9만", fav: [0, 0, 1, 2, 0], mas: [1, 1, 1, 4, 2], tier: "실버 1" },
+  { n: "테스트5", icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "골드 4" },
+];
+const TEAM2 = [
+  { n: "테스트6", icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "플래티넘 2" },
+  { n: "테스트7", icon: 20, champ: "Viego", pts: "7만", fav: [0, 2, 1, 0, 0], mas: [1, 3, 2, 1, 1], tier: "골드 1" },
+  { n: "테스트8", icon: 15, champ: "Sylas", pts: "7만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "다이아몬드 4" },
+  { n: "테스트9", icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, 0, 2, 1], mas: [1, 1, 1, 4, 2], tier: "실버 2" },
+  { n: "테스트10", icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "브론즈 1" },
+];
+const CANDS = [{ n: "테스트11", icon: 18, tier: "에메랄드 4" }, { n: "테스트12", icon: 22, tier: null }];
+
+// ---------- icons ----------
+const svgLock = (s = 12) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`;
+const svgCheck = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>`;
+const svgQ = `<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="6.5"/><path d="M6.2 6.3a1.9 1.9 0 1 1 2.6 1.8c-.5.2-.8.6-.8 1.1v.4" stroke-linecap="round"/><circle cx="8" cy="11.7" r=".6" fill="currentColor" stroke="none"/></svg>`;
+const svgEye = `<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></svg>`;
+const svgPencil = `<svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor"><path d="M11.8 1.6l2.6 2.6-8.6 8.6-3.3.7.7-3.3z"/></svg>`;
+const svgX = `<svg width="12" height="12" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.3"/></svg>`;
+
+// ---------- pieces ----------
+function gnb() {
+  const who = role === "viewer" ? "로그인" : `<div class="pi" style="background-image:url(${DD}/profileicon/${role === "owner" ? 29 : 20}.png)"></div><small>내 계정</small>`;
+  return `<div class="gnb"><div class="inner"><img class="logo" src="${IMG}/common/app_logo.png" alt="team.gg">
+    <nav><span>전적</span><span>통계</span><span>커뮤니티</span><span class="on">내전 팀 구성</span></nav>
+    <div class="acct" data-nav="role" title="역할 바꾸기(시안)">${who}</div></div></div>`;
+}
+
+function band() {
+  const badge = state.badge === "badge" ? `<span class="role-badge ${role} is-new">${ROLE_LABEL[role]}</span>` : "";
+  const help = state.entry === "title" ? `<span class="help-btn is-new" data-nav="openGuide" data-dec="entry">${svgQ}사용법</span>` : "";
+  const pencil = role !== "owner" && state.lock === "hide" ? "" : `<span class="pencil${role === "owner" ? "" : " dim"}">${svgPencil}</span>`;
+  return `<div class="band" data-dec="entry"><div class="inner"><div class="title-row" data-dec="badge"><h1>목요일 내전</h1>${pencil}${badge}${help}</div>
+    <div class="updated">최종 수정: 4분 전</div></div></div>`;
+}
+
+function summary() {
+  const owner = role === "owner";
+  let start = `<button class="start">시작하기</button>`;
+  if (!owner && state.lock === "old") start = `<button class="start dim">시작하기</button>`;
+  if (!owner && state.lock === "lock") start = `<div class="start locked is-new">${svgLock(11)}방장만 실행</div>`;
+  if (!owner && state.lock === "hide") start = `<div class="watch">방장이 실행하면<br>진행률이 보여요</div>`;
+  const weights = [["팀 밸런스", 40], ["라인 밸런스", 20], ["라인 선호도", 40], ["숙련도 반영률", 50]];
+  const wcls = owner ? "" : state.lock === "lock" ? " locked" : state.lock === "hide" ? " readonly" : "";
+  let wright = "";
+  if (!owner && state.lock === "lock") wright = `<span class="lk-note is-new">${svgLock(11)}방장만 조절</span>`;
+  if (!owner && state.lock === "hide") wright = `<span class="lk-note">방장이 정한 값</span>`;
+  const chip = !owner && state.lock === "hide" ? "" : `<span class="chip${owner ? "" : " dim"}">기본값</span>`;
+  const lockDec = owner ? "" : ' data-dec="lock"';
+  const donut = (label, v, color, main, text) => `<div class="scard d-card${main ? " total" : ""}">${label}<div class="donut" style="background:conic-gradient(${color} 0 ${v}%, #1b2540 ${v}% 100%)"><span>${text ?? v + "%"}</span></div></div>`;
+  const link = state.entry === "helpline" ? `<a class="is-new" data-nav="openGuide" data-dec="entry">사용법 보기 →</a>` : "";
+  return `<div class="sum"><div class="inner"><div class="sum-row">
+    <div class="scard opt-card"${lockDec}><h4>최적의 조합 찾기</h4><div class="ring0">0%</div>${start}</div>
+    <div class="scard w-card${wcls}"${lockDec}><div class="wh">밸런스 가중치${chip}${wright}</div>${weights.map(w => `<div class="w-row"><span>${w[0]}</span><div class="slider"><i style="width:${w[1] * 0.8}%"></i><b style="left:${w[1] * 0.8}%"></b></div><span class="v">${w[1]}%</span></div>`).join("")}</div>
+    ${donut("총 밸런스", 82, "#8b5cf6", true)}${donut("팀 전력 균형", 91, "#43d17a")}${donut("라인별 전력 균형", 74, "#ffbe33")}${donut("라인 만족도", 68, "#ff5d6c")}${donut("LP 차이", 0, "#1b2540", false, "40")}
+  </div><div class="helpline">선호도는 좌클릭으로 0→1→2, 우클릭으로 기피(-1)를 설정합니다. 숙련도는 막대를 눌러 0~5단계로 설정하며, 현재 배정 라인의 숙련도가 티어 RP를 보정합니다. 노란 점은 현재 적용 중인 라인입니다.${link}</div></div></div>`;
+}
+
+function lineCell(p, li, cur, big) {
+  const f = p.fav[li], m = p.mas[li];
+  return `<div class="lc f${f}${cur ? " cur" : ""}${big ? " big" : ""}"><div class="ic"><img src="${posImg(POS[li])}" alt=""><sub>${f}</sub></div><div class="bars">${[0, 1, 2, 3, 4].map(k => `<i class="${k < m ? "on" : ""}"></i>`).join("")}</div></div>`;
+}
+
+function coachBubble() {
+  return `<div class="coach is-new">여기가 <b>내 줄</b>이에요. 라인 아이콘을 눌러 <b>선호도</b>를, 아래 막대를 눌러 <b>숙련도</b>를 바꿀 수 있어요. 방장이 팀을 짤 때 반영돼요.<div class="ok"><span data-nav="coachOk">알겠어요</span></div></div>`;
+}
+
+function prow(p, li) {
+  const own = ownName() === p.n;
+  const meBadge = own && state.me !== "old" ? `<span class="me-badge is-new">나</span>` : "";
+  const coach = own && state.me === "coach" && coachOpen && !guideOpen ? coachBubble() : "";
+  return `<div class="prow${own ? " own" : ""}"${own ? ' data-dec="me"' : ""} style="background:linear-gradient(115deg, transparent 85%, ${tierColor(p.tier)})">
+    <div class="pos"><img src="${posImg(POS[li])}" alt=""></div>
+    <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
+    <div class="nm"><b>${p.n}</b><em>#KR1</em>${meBadge}</div>
+    <div class="champ" style="background-image:url(${DD}/champion/${p.champ}.png)"><span>${p.pts}</span></div>
+    <div class="lines">${POS.map((_, k) => lineCell(p, k, k === li)).join("")}${coach}</div>
+    <div class="rk"><small>솔랭</small><b>${p.tier}</b></div></div>`;
+}
+
+function team(label, members, total, avg) {
+  return `<div class="team"><div class="team-h">${label}<div class="r">총 레이팅 <b>${total} RP</b>평균 티어 <span class="avg">${avg}</span></div></div>${members.map((p, i) => prow(p, i)).join("")}</div>`;
+}
+
+function side() {
+  const owner = role === "owner";
+  const UTIL = [["←", "최대 10명 뽑기", true], ["→", "전부 후보 리스트로 이동", true], ["⇄", "팀 바꾸기", true], ["⤨", "팀 섞기", true], ["↻", "팀원 랭크 갱신", true], ["‹›", "컬러 라벨 전체 삭제", true], ["▣", "내전 리플레이 분석", false], ["⧉", "텍스트로 복사", false]];
+  const items = UTIL.filter(u => owner || state.lock !== "hide" || !u[2]).map(u => {
+    if (owner || !u[2]) return `<div class="uopt"><span class="ico">${u[0]}</span>${u[1]}</div>`;
+    if (state.lock === "lock") return `<div class="uopt locked"><span class="ico">${u[0]}</span>${u[1]}<span class="lk is-new">${svgLock(12)}</span></div>`;
+    return `<div class="uopt dis"><span class="ico">${u[0]}</span>${u[1]}</div>`;
+  }).join("");
+  const util = `<div class="card"${owner ? "" : ' data-dec="lock"'}><div class="card-h">유틸리티</div>${items}</div>`;
+  const onlyMe = owner && state.cand !== "old" ? `<span class="only-me is-new">${svgEye}방장만 보임</span>` : "";
+  const dimIn = owner ? "" : " dim";
+  const ms = `<div class="card"><div class="card-h">멀티서치<div class="rgt">${onlyMe}0명 감지됨 <span class="apply dim">적용</span></div></div>
+    <div class="ms-body${dimIn}">채팅창 복사 후#KR1 님이 로비에 참가하셨습니다.<br>이곳에 #KR1 님이 로비에 참가하셨습니다.<br>붙여넣기 #KR1 님이 로비에 참가하셨습니다.<br>하면 됩니다 #KR1 님이 로비에 참가하셨습니다.<br>참 쉽죠 #션 쿠 님이 로비에 참가하셨습니다.</div></div>`;
+  const cands = CANDS.map(c => `<div class="crow"><div class="pi" style="background-image:url(${DD}/profileicon/${c.icon}.png)"></div>${c.n} <em>#KR1</em><span class="t"${c.tier ? "" : ' style="color:var(--text-3);font-weight:400"'}>${c.tier ?? "-"}</span></div>`).join("");
+  const cand = `<div class="card"><div class="card-h">후보<div class="rgt">${onlyMe}</div></div><div class="search-in${dimIn}">Riot ID + #태그 검색</div>${cands}<div class="cand-foot"></div></div>`;
+  let rest = ms + cand;
+  if (!owner && state.cand === "veil") {
+    rest = `<div class="card veiled is-new"><div class="card-h">멀티서치 · 후보</div><div class="vbody">${[90, 70, 84, 60, 76, 50, 88, 66, 72, 58, 80, 40].map(w => `<div class="sk" style="width:${w}%"></div>`).join("")}<div style="height:14px"></div></div>
+      <div class="veil"><div class="lkbig">${svgLock(18)}</div><b>후보 목록은 방장만 볼 수 있어요</b>후보 추가와 멀티서치는 방장이 해요. 팀이 정해지면 왼쪽에 바로 보여요.</div></div>`;
+  }
+  if (!owner && state.cand === "remove") rest = "";
+  return `<div class="side" data-dec="cand">${util}${rest}</div>`;
+}
+
+function main() {
+  return `<div class="inner main"><div>${team("팀 1", TEAM1, 7585, "골드 1 (17 LP)")}${team("팀 2", TEAM2, 7625, "골드 1 (25 LP)")}</div>${side()}</div>`;
+}
+
+function fab() {
+  return state.entry === "fab" ? `<div class="fab is-new" data-nav="openGuide" data-dec="entry" title="사용법">?</div>` : "";
+}
+
+// ---------- guide popup ----------
+function guideLists() {
+  const hidden = state.cand !== "old";
+  if (role === "owner") return {
+    canTitle: "방장이라 모두 할 수 있어요",
+    can: [
+      ["후보 추가", "후보 검색, 또는 멀티서치에 로비 채팅 붙여넣기"],
+      ["팀 배치", "후보를 팀 칸에 끌어다 놓기 · 10명 뽑기 · 팀 바꾸기·섞기"],
+      ["최적의 조합 찾기", "밸런스 가중치를 정하고 '시작하기'로 자동 배치"],
+      ["모든 사람의 선호도·숙련도 수정", ""],
+      ["우클릭 메뉴", "랭크 지정 · 컬러 라벨 · 제거"],
+      ["리플레이 올리기", ".rofl 파일을 화면에 끌어다 놓기"],
+    ],
+    otherTitle: "다른 사람은",
+    other: [
+      ["참여자", "이 내전에 자기 Riot 계정이 있는 사람. 자기 줄의 선호도·숙련도만 바꿀 수 있어요"],
+      ["보기 전용", "주소로 들어와 팀과 밸런스를 보기만 해요"],
+      hidden ? ["후보 목록", "후보와 멀티서치는 방장에게만 보여요"] : ["후보 목록", "다른 사람도 볼 수 있지만 바꿀 수는 없어요"],
+    ],
+  };
+  const view = [["팀 구성 · 밸런스 · 평균 티어 보기", ""], ["텍스트로 복사 · 리플레이 분석 보기", "유틸리티에서"]];
+  const cant = [
+    [hidden ? "후보 보기·추가" : "후보 추가", "후보 검색 · 멀티서치"],
+    ["팀 배치 바꾸기", "끌어다 놓기 · 10명 뽑기 · 팀 바꾸기·섞기"],
+    ["최적의 조합 찾기 · 가중치 조절", ""],
+    ["다른 사람 설정 바꾸기", "선호도·숙련도 · 랭크 지정 · 컬러 라벨"],
+    ["리플레이 올리기", ""],
+  ];
+  if (role === "member") return {
+    canTitle: "할 수 있는 것",
+    can: [["내 줄의 선호도·숙련도 바꾸기", "초록색 '테스트7' 줄의 라인 아이콘과 막대"], ["기본값으로 저장·되돌리기", "내 줄을 우클릭"], ...view],
+    otherTitle: "방장만 할 수 있는 것", other: cant,
+  };
+  return {
+    canTitle: "할 수 있는 것", can: view,
+    otherTitle: "할 수 없는 것", other: [["라인 선호도·숙련도 바꾸기", "이 내전에 내 Riot 계정이 없어요"], ...cant.slice(0, 3)],
+  };
+}
+
+function leadText() {
+  if (role === "owner") return "내가 만든 내전이에요. 후보를 모아 팀을 짜면 주소를 받은 사람이 같은 화면을 실시간으로 봐요.";
+  if (role === "member") return "<b>테스트7#KR1</b> 계정으로 이 내전에 들어와 있어요. 내 줄의 선호도·숙련도를 정해 두면 방장이 팀을 짤 때 반영돼요.";
+  return "이 내전을 보기만 할 수 있어요. 팀 구성과 밸런스는 방장이 바꿀 때마다 바로 반영돼요.";
+}
+
+function colsHtml() {
+  const g = guideLists();
+  const li = (it, icon) => `<li><i>${icon}</i><div>${it[0]}${it[1] ? `<small>${it[1]}</small>` : ""}</div></li>`;
+  return `<div class="m-cols"><div class="m-col can"><h3>${svgCheck}${g.canTitle}</h3><ul>${g.can.map(it => li(it, svgCheck)).join("")}</ul></div>
+    <div class="m-col cant"><h3>${role === "owner" ? svgEye : svgLock(13)}${g.otherTitle}</h3><ul>${g.other.map(it => li(it, role === "owner" ? "·" : svgLock(13))).join("")}</ul></div></div>`;
+}
+
+function howHtml(title) {
+  const sample = { fav: [0, 2, 0, 0, 0], mas: [0, 3, 0, 0, 0] };
+  return `<div class="m-how"><div class="cellbox">${lineCell(sample, 1, true, true)}</div><div style="flex:1">${title ? `<h4>${title}</h4>` : ""}<div class="legend">
+    <div><b>라인 아이콘 좌클릭</b>선호도 0 → 1 → 2</div><div><b>라인 아이콘 우클릭</b>기피 (-1)</div>
+    <div><b>아래 막대</b>숙련도 0~5단계. 배정된 라인 숙련도가 티어 RP를 보정</div><div><b>노란 점</b>지금 배정된 라인</div></div></div></div>`;
+}
+
+function joinHtml() {
+  return `<div class="m-join"><div><b>이 내전에 참여하나요?</b>로그인하고 내전에 들어간 Riot 계정을 연결하면 내 줄의 선호도·숙련도를 직접 정할 수 있어요.</div><div class="go" data-nav="join">로그인</div></div>`;
+}
+
+function footText() {
+  const auto = state.when === "role" ? "처음 들어올 때와 역할이 바뀔 때 한 번씩 저절로 떠요." : state.when === "once" ? "처음 한 번만 저절로 떠요." : "";
+  const again = state.entry === "title" ? "제목 옆 '사용법'으로 다시 볼 수 있어요." : state.entry === "helpline" ? "요약 아래 '사용법 보기'로 다시 볼 수 있어요." : state.entry === "fab" ? "오른쪽 아래 ? 버튼으로 다시 볼 수 있어요." : "";
+  return [auto, again].filter(Boolean).join(" ");
+}
+
+function popup() {
+  if (!guideOpen || state.guide === "none") return "";
+  const head = (extra) => `<div class="m-head"><div><h2>내전 팀 구성 사용법 <span class="role-badge ${role}">${ROLE_LABEL[role]}</span></h2><p>${leadText()}</p></div>${extra}<div class="m-x" data-nav="closeGuide">${svgX}</div></div>`;
+  let body, btns;
+  if (state.guide === "single") {
+    body = head("") + colsHtml() + (role === "viewer" ? joinHtml() : howHtml(role === "owner" ? "선호도·숙련도 조작법" : "내 줄에서 이렇게 바꿔요"));
+    btns = `<div class="m-btn primary" data-nav="closeGuide">확인</div>`;
+  } else {
+    const dots = `<div class="dots">${[0, 1, 2].map(i => `<i class="${i === step ? "on" : ""}"></i>`).join("")}</div>`;
+    const titles = ["1. 내 역할과 할 수 있는 것", "2. 라인 선호도·숙련도", role === "owner" ? "3. 팀 짜는 순서" : "3. 밸런스 보는 법"];
+    let page = "";
+    if (step === 0) page = colsHtml();
+    else if (step === 1) page = role === "viewer" ? howHtml("참여자는 자기 줄에서 이렇게 바꿔요") + joinHtml() : howHtml(role === "owner" ? "모든 사람의 줄에서 바꿀 수 있어요" : "초록색 내 줄에서만 바꿀 수 있어요");
+    else page = role === "owner"
+      ? `<div class="m-steps">${[["후보 모으기", "후보 검색, 또는 로비 채팅을 복사해 멀티서치에 붙여넣고 '적용'"], ["팀에 넣기", "후보를 팀 칸에 끌어다 놓거나 '최대 10명 뽑기'"], ["균형 맞추기", "가중치를 정하고 '최적의 조합 찾기' → '시작하기'. 결과는 모두에게 바로 보여요"], ["공유하기", "'텍스트로 복사'로 채팅에 붙여넣기"]].map((s, i) => `<div class="st"><span class="n">${i + 1}</span><div>${s[0]}<small>${s[1]}</small></div></div>`).join("")}</div>`
+      : `<div class="m-steps">${[["#8b5cf6", "총 밸런스", "아래 지표를 방장이 정한 가중치대로 합친 점수"], ["#43d17a", "팀 전력 균형", "두 팀 총 레이팅이 얼마나 비슷한지"], ["#ffbe33", "라인별 전력 균형", "맞라인끼리 실력이 얼마나 비슷한지"], ["#ff5d6c", "라인 만족도", "선호하는 라인에 배정된 정도"], ["#334260", "LP 차이", "두 팀 총 레이팅 차이"]].map(s => `<div class="st"><span class="ring" style="border:4px solid ${s[0]}"></span><div>${s[1]}<small>${s[2]}</small></div></div>`).join("")}</div>`;
+    body = head(dots) + `<div class="m-step-t">${titles[step]}</div>` + page;
+    btns = (step > 0 ? `<div class="m-btn" data-nav="prev">이전</div>` : "") + (step < 2 ? `<div class="m-btn primary" data-nav="next">다음</div>` : `<div class="m-btn primary" data-nav="closeGuide">시작하기</div>`);
+  }
+  return `<div class="overlay"><div class="modal is-new" data-dec="guide">${body}<div class="m-foot" data-dec="when"><span>${footText()}</span><div class="btns">${btns}</div></div></div></div>`;
+}
+
+// ---------- render ----------
+function render() {
+  const app = document.getElementById("app");
+  const scroll = app.querySelector(".page")?.scrollTop ?? 0;
+  app.innerHTML = gnb() + `<div class="page">${band()}${summary()}${main()}</div>` + fab() + popup();
+  app.querySelector(".page").scrollTop = scroll;
+  document.getElementById("roleNow").textContent = ROLE_LABEL[role];
+  renderNote();
+}
+
+function scrollToOwn() {
+  const row = document.querySelector(".prow.own"); const page = document.querySelector(".page");
+  if (!row || !page) return;
+  const top = row.getBoundingClientRect().top - page.getBoundingClientRect().top + page.scrollTop;
+  page.scrollTop = Math.max(0, top - page.clientHeight * 0.55);
+}
+
+function setRole(next) {
+  role = next; step = 0; coachOpen = true;
+  // the guide opens by itself only for a role not seen yet, and only when it is set to open per role
+  guideOpen = state.guide !== "none" && state.when === "role" && !seen[role];
+  seen[role] = true;
+}
+
+// ---------- mock navigation (cyan areas) ----------
+document.getElementById("app").addEventListener("click", (e) => {
+  const nav = e.target.closest("[data-nav]"); if (!nav) return;
+  const a = nav.dataset.nav;
+  if (a === "role") setRole(ROLES[(ROLES.indexOf(role) + 1) % ROLES.length]);
+  else if (a === "join") setRole("member");
+  else if (a === "openGuide") { if (state.guide !== "none") { guideOpen = true; step = 0; } }
+  else if (a === "closeGuide") guideOpen = false;
+  else if (a === "next") step = Math.min(2, step + 1);
+  else if (a === "prev") step = Math.max(0, step - 1);
+  else if (a === "coachOk") coachOpen = false;
+  hideTip(); render();
+});
+
+// ---------- side note ----------
+function renderNote() {
+  const body = document.getElementById("noteBody");
+  const focused = document.activeElement?.dataset?.ck;
+  body.innerHTML = DECISIONS.map(d => `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
+    const ck = `${d.key}:${o.v}`;
+    return `<div class="opt${state[d.key] === o.v ? " sel" : ""}" data-k="${d.key}" data-v="${o.v}"><div class="rowx">${o.name}${o.cur ? '<span class="badge cur">기존</span>' : ""}${o.rec ? '<span class="badge rec">추천</span>' : ""}</div><div class="d">${o.desc}</div><textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea></div>`;
+  }).join("")}</div>`).join("");
+  body.querySelectorAll("textarea").forEach(autoGrow);
+  if (focused) { const t = body.querySelector(`textarea[data-ck="${focused}"]`); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
+}
+function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+function choose(key, v, focus) {
+  state[key] = v;
+  // show where the choice takes effect
+  if (key === "guide" || key === "when") { guideOpen = state.guide !== "none"; step = 0; }
+  else {
+    guideOpen = false;
+    if ((key === "cand" || key === "lock") && role === "owner") role = "member";
+    if (key === "me" && role === "viewer") role = "member";
+    if (key === "me") coachOpen = true;
+    seen[role] = true;
+  }
+  render();
+  if (key === "me") scrollToOwn();
+  if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
+}
+document.getElementById("noteBody").addEventListener("click", (e) => {
+  if (e.target.tagName === "TEXTAREA") return;
+  const opt = e.target.closest(".opt"); if (!opt) return;
+  choose(opt.dataset.k, opt.dataset.v, true);
+});
+document.getElementById("noteBody").addEventListener("input", (e) => {
+  if (e.target.tagName !== "TEXTAREA") return;
+  comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
+});
+document.getElementById("copyBtn").addEventListener("click", async () => {
+  const lines = ["[pc 0.11.2 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (1차)]"];
+  DECISIONS.forEach(d => {
+    const o = d.options.find(x => x.v === state[d.key]);
+    lines.push(`- ${d.title}: ${o.name}`);
+    const c = (comments[`${d.key}:${o.v}`] || "").trim();
+    if (c) lines.push(`  의견: ${c.replace(/\n/g, "\n  ")}`);
+  });
+  const text = lines.join("\n");
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  const b = document.getElementById("copyBtn"); b.textContent = "복사됨"; b.classList.add("done");
+  setTimeout(() => { b.textContent = "결과 복사"; b.classList.remove("done"); }, 1400);
+});
+document.getElementById("newToggle").addEventListener("click", (e) => {
+  e.currentTarget.classList.toggle("on");
+  document.body.classList.toggle("show-new", e.currentTarget.classList.contains("on"));
+});
+
+// ---------- Shift tooltips ----------
+const tip = document.getElementById("tip");
+let tipKey = null;
+addEventListener("keydown", (e) => { if (e.key === "Shift") document.body.classList.add("shift"); if (e.key === "Escape") hideTip(); });
+addEventListener("keyup", (e) => { if (e.key === "Shift") document.body.classList.remove("shift"); });
+addEventListener("blur", () => document.body.classList.remove("shift"));
+document.getElementById("app").addEventListener("mousemove", (e) => {
+  if (!e.shiftKey) return; // no candidates without Shift
+  const area = e.target.closest("[data-dec]"); if (!area) return;
+  const key = area.dataset.dec;
+  if (tipKey === key && !tip.classList.contains("hidden")) return; // stays where it opened
+  showTip(key, e.clientX, e.clientY);
+});
+function showTip(key, x, y) {
+  const d = DECISIONS.find(v => v.key === key); tipKey = key;
+  tip.innerHTML = `<div class="tt">${d.title}</div>` + d.options.map(o => `<div class="op${state[key] === o.v ? " sel" : ""}" data-v="${o.v}">${o.name}${o.cur ? ' <span class="badge cur">기존</span>' : ""}${o.rec ? ' <span class="badge rec">추천</span>' : ""}<small>${o.desc}</small></div>`).join("");
+  tip.classList.remove("hidden");
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(x + 6, innerWidth - w - 8)) + "px";
+  tip.style.top = Math.max(8, Math.min(y + 6, innerHeight - h - 8)) + "px";
+}
+function hideTip() { tip.classList.add("hidden"); tipKey = null; }
+tip.addEventListener("click", (e) => {
+  const op = e.target.closest(".op"); if (!op) return;
+  const key = tipKey, left = parseFloat(tip.style.left), top = parseFloat(tip.style.top);
+  choose(key, op.dataset.v, false);
+  showTip(key, left - 6, top - 6);
+});
+// Moving into the tooltip or releasing Shift keeps it; a click elsewhere closes it.
+addEventListener("mousedown", (e) => { if (!tip.contains(e.target) && !(e.shiftKey && e.target.closest("[data-dec]"))) hideTip(); });
+
+// Captures can open a state directly, e.g. #role=owner&guide=steps&step=1&open=0
+new URLSearchParams(location.hash.slice(1)).forEach((v, k) => {
+  if (k === "role") { role = v; seen[v] = true; }
+  else if (k === "open") guideOpen = v === "1";
+  else if (k === "step") step = Number(v);
+  else if (k === "scroll") addEventListener("load", () => { document.querySelector(".page").scrollTop = Number(v); });
+  else if (k in state) state[k] = v;
+});
+render();
+</script>
+</body>
+</html>
