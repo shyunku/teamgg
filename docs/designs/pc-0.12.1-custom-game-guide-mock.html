@@ -374,21 +374,23 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // goes to the champion cards and the gap before the line cells. The coach bubble moves to the right of the row.
 // Round 15: champion gap back to 7px, the tier's right margin is a slider, the assigned line's name sits under the
 // left position icon, my row gets an emerald background (candidates), and while the coach is open my row's border pulses.
+// Round 16: the tier's right margin is decided (30px) and my row's whole background is emerald; its hue and lightness are open.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
 const DECISIONS = [
-  { key: "tmr", type: "range", title: "티어 칸 뒤 여백", min: 12, max: 44, step: 2, def: 28, unit: "px",
-    desc: "가장 긴 '다이아몬드 4'와 챔피언 카드 사이 빈칸. 13차는 34px, 14차 추천은 17px쯤이었음. 늘린 만큼 라인 칸 앞 여백이 줄어듦" },
-  { key: "ownbg", title: "내 줄 바탕", options: [
-    { v: "none", name: "기존", cur: true, desc: "바탕은 다른 줄과 같고 이름·라인 아이콘만 초록" },
-    { v: "full", name: "줄 전체 어두운 에메랄드", rec: true, desc: "줄 바탕 전체를 '나' 배지 색 계열의 어두운 에메랄드로. 밝기는 다른 줄과 비슷하게" },
-    { v: "fade", name: "왼쪽부터 옅어지는 에메랄드", desc: "왼쪽 끝은 에메랄드, 챔피언 카드쯤에서 원래 바탕으로 이어짐" },
+  { key: "ownhue", title: "내 줄 바탕 색", options: [
+    { v: "old", name: "15차 색", cur: true, desc: "어두운 초록빛(색상 163°). 티어 빛과 섞이면 초록으로 보임" },
+    { v: "teal", name: "청록 에메랄드", rec: true, desc: "파랑을 조금 더 섞은 에메랄드(색상 172°)" },
+    { v: "blue", name: "푸른 에메랄드", desc: "더 청록 쪽(색상 177°)" },
+    { v: "mint", name: "'나' 배지 색 비침", desc: "남색 바탕 위에 '나' 배지 색을 옅게 겹침. 청록에 가깝게 보임" },
   ] },
+  { key: "ownL", type: "range", title: "내 줄 바탕 밝기", min: 6, max: 18, step: 1, def: 11, unit: "%",
+    desc: "15차는 7%. 다른 줄 남색은 약 9%. '배지 색 비침'은 이 값만큼 겹침" },
 ];
 // row layout (px): tier block fitted to the longest label, champion gap back to 7px,
-// and the tier's right margin (a slider) is taken from the gap before the line cells so the row still ends 20px from the edge
+// and the tier's right margin (30px, decided in round 16) is taken from the gap before the line cells so the row still ends 20px from the edge
 function layout() {
-  const tmr = state.tmr;
+  const tmr = 30;
   return { nm: 146, tw: 128, tmr, emb: 28, tgap: 5, chg: 7, chw: 36, lnml: 78 - tmr };
 }
 
@@ -511,7 +513,7 @@ function prow(name, li) {
   const coach = own && coachOpen && !guideOpen && run == null ? coachBubble() : "";
   const cls = `prow${own ? " own" : ""}${doneShown && own ? " flash" : ""}`;
   const ring = coach ? `<i class="own-ring"></i>` : "";
-  return `<div class="${cls}" style="${tierRowBg(p, own)}"${own ? ' data-dec="ownbg"' : ""}>${ring}
+  return `<div class="${cls}" style="${tierRowBg(p, own)}"${own ? ' data-dec="ownhue"' : ""}>${ring}
     <div class="pos"><img src="${posImg(POS[li])}" alt=""><small class="is-new">${POS_KR[li]}</small></div>
     <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
     <div class="nm short"><b>${name}</b><em>#KR1</em>${meBadge}</div>${tierMid(p)}
@@ -528,18 +530,23 @@ const tierEmb = (t) => `<i class="emb" style="background-image:url('${IMG}/tier/
 function tierMid(p) {
   const t = tierOf(p);
   // decided: emblem + one line ("골드 2" in the tier color, small "솔랭")
-  return `<div class="tmid" data-dec="tmr" style="--tc:${rgb(t.light)}">${tierEmb(t)}<span class="tx"><b>${p.tier}</b><small>솔랭</small></span></div>`;
+  return `<div class="tmid" style="--tc:${rgb(t.light)}">${tierEmb(t)}<span class="tx"><b>${p.tier}</b><small>솔랭</small></span></div>`;
 }
 
 // row color (decided in round 11): a soft light of the tier color behind the tier block only,
 // at 50% of the round 10 size. It sits behind the row content so it never covers the icons.
 // my row: dark emerald of about the same lightness as the other rows (navy about rgb(11,18,37))
-const OWN_BG = { full: "rgb(7,28,22)", fade: "linear-gradient(90deg, rgb(8,34,26), rgba(8,34,26,.55) 45%, rgba(8,34,26,0) 75%)" };
+const OWN_HUE = { old: 163, teal: 172, blue: 177 };
+function ownBg() {
+  const L = state.ownL;
+  if (state.ownhue === "mint") return `linear-gradient(rgba(85,255,193,${L / 100}), rgba(85,255,193,${L / 100})), rgb(11,18,37)`;
+  return `hsl(${OWN_HUE[state.ownhue]}, 60%, ${L}%)`;
+}
 function tierRowBg(p, own) {
   const t = tierOf(p);
   const L = layout();
   const glow = `radial-gradient(ellipse 115px 40px at ${116 + L.nm + Math.round(L.tw * 0.3)}px 50%, ${rgb(t.glow, 0.34)}, ${rgb(t.glow, 0.1)} 55%, transparent 100%)`;
-  const mine = own && state.ownbg !== "none" ? `, ${OWN_BG[state.ownbg]}` : "";
+  const mine = own ? `, ${ownBg()}` : "";
   return `background:${glow}${mine}`;
 }
 
@@ -775,7 +782,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (15차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (16차)]"];
   DECISIONS.forEach(d => {
     const o = d.type === "range" ? { v: "range", name: `${state[d.key]}${d.unit}` } : d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
