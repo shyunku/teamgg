@@ -335,14 +335,16 @@ const SHOT = "assets/pc-0.12.1-custom-game-guide";
 const DD = "https://ddragon.leagueoflegends.com/cdn/16.23.1/img";
 const POS = ["top", "jungle", "middle", "bottom", "utility"];
 const posImg = (p) => `${IMG}/positions/icon-position-${p}.png`;
-// tier colors: base/base2/hi/text are the real CustomGameContentTeam.scss values; light is a readable text tint
+// tier colors: base/base2/hi/text are the real CustomGameContentTeam.scss values.
+// light (tier text) and glow (light behind the tier block) are evened out by luminance so that
+// gold does not stand out and diamond does not sink: text about 0.5-0.65, glow about 0.2 relative luminance.
 const TIER = {
-  브론즈: { en: "Bronze", base: [108, 78, 56], hi: [163, 109, 71], light: [214, 152, 108], text: "var(--text-2)" },
-  실버: { en: "Silver", base: [97, 97, 97], hi: [171, 171, 171], light: [196, 204, 214] },
-  골드: { en: "Gold", base: [165, 126, 54], hi: [255, 213, 134], light: [255, 213, 134] },
-  플래티넘: { en: "Platinum", base: [38, 115, 114], hi: [129, 202, 255], light: [110, 214, 206] },
-  에메랄드: { en: "Emerald", base: [42, 136, 95], hi: [172, 255, 214], light: [120, 230, 170] },
-  다이아몬드: { en: "Diamond", base: [55, 68, 115], base2: [147, 107, 196], hi: [198, 182, 255], light: [190, 175, 255], text: "rgb(233,233,233)" },
+  브론즈: { en: "Bronze", base: [108, 78, 56], hi: [163, 109, 71], light: [232, 178, 136], glow: [160, 108, 70], text: "var(--text-2)" },
+  실버: { en: "Silver", base: [97, 97, 97], hi: [171, 171, 171], light: [196, 204, 214], glow: [120, 124, 134] },
+  골드: { en: "Gold", base: [165, 126, 54], hi: [255, 213, 134], light: [250, 205, 130], glow: [155, 118, 50] },
+  플래티넘: { en: "Platinum", base: [38, 115, 114], hi: [129, 202, 255], light: [120, 220, 212], glow: [36, 138, 136] },
+  에메랄드: { en: "Emerald", base: [42, 136, 95], hi: [172, 255, 214], light: [120, 230, 170], glow: [42, 140, 96] },
+  다이아몬드: { en: "Diamond", base: [55, 68, 115], base2: [147, 107, 196], hi: [198, 182, 255], light: [205, 195, 255], glow: [120, 110, 225], text: "rgb(233,233,233)" },
 };
 const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},${a})`);
 
@@ -357,7 +359,7 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // combinations, and its spread is a slider.
 // Round 12: the row color is decided (light behind the tier block at 50%), and the empty right end of the
 // row is spread over the gaps so the row ends about as far from the edge as it starts.
-// Round 13: the line cells copy the real LinePosition / LineMasteryLevel look, keep the real 5px gaps,
+// Round 13: tier text and glow colors are evened out by luminance. The line cells copy the real LinePosition / LineMasteryLevel look, keep the real 5px gaps,
 // and the room goes to the name column and the gaps around the champion cards instead.
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
@@ -505,7 +507,7 @@ function tierMid(p) {
 // at 50% of the round 10 size. It sits behind the row content so it never covers the icons.
 function tierRowBg(p) {
   const t = tierOf(p);
-  return `background:radial-gradient(ellipse 115px 40px at 314px 50%, ${rgb(t.base, 0.34)}, ${rgb(t.base, 0.1)} 55%, transparent 100%)`;
+  return `background:radial-gradient(ellipse 115px 40px at 314px 50%, ${rgb(t.glow, 0.34)}, ${rgb(t.glow, 0.1)} 55%, transparent 100%)`;
 }
 
 function team(label, names, total, avg) {
