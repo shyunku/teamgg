@@ -353,8 +353,8 @@ const DECISIONS = [
     { v: "glowShort", name: "빛 + 짧은 그라데이션", desc: "티어 주변 빛에 오른쪽 끝 30%만 옅게 칠하는 짧은 그라데이션을 더함. 띠는 없음" },
     { v: "glowBoth", name: "빛 + 색 띠 + 짧은 그라데이션", desc: "티어 주변 빛, 오른쪽 짧은 그라데이션, 3px 색 띠를 모두 넣음" },
   ] },
-  { key: "spread", title: "티어 주변 빛 퍼짐", type: "range", min: 40, max: 220, step: 5, def: 100, unit: "%",
-    desc: "티어 칸 뒤 빛이 퍼지는 크기. 100%가 10차 크기. 끌면 시안이 바로 바뀜" },
+  { key: "spread", title: "티어 주변 빛 퍼짐", type: "range", min: 0, max: 220, step: 5, def: 100, unit: "%",
+    desc: "티어 칸 뒤 빛이 퍼지는 크기. 0%는 빛 없음, 100%가 10차 크기. 끌면 시안이 바로 바뀜" },
 ];
 
 const state = {}; const comments = {};
@@ -503,8 +503,9 @@ function tierRowBg(p) {
   const glow = `radial-gradient(ellipse ${Math.round(230 * k)}px ${Math.round(80 * k)}px at 290px 50%, ${rgb(t.base, 0.34)}, ${rgb(t.base, 0.1)} 55%, transparent 100%)`;
   // the short gradient: only the right 30% of the row
   const short = `linear-gradient(90deg, transparent 70%, ${rgb(t.base, 0.3)})`;
-  if (state.tint === "glowShort" || state.tint === "glowBoth") return `background:${glow}, ${short}`;
-  return `background:${glow}`;
+  // 0% turns the glow off
+  const layers = [k > 0 ? glow : null, state.tint === "glowShort" || state.tint === "glowBoth" ? short : null].filter(Boolean);
+  return layers.length ? `background:${layers.join(", ")}` : "";
 }
 // edges over the row: the current right/bottom border, or the 3px stripe at the right end
 function tierEdge(p) {
