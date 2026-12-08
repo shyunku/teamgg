@@ -200,14 +200,15 @@
   .shot-wrap { justify-content: center; }
   .shot img { display: block; border-radius: 6px; border: 1px solid var(--border); }
   .mk { position: absolute; width: 0; height: 0; }
-  .mk span { position: absolute; left: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #1a1300; background: var(--warning); box-shadow: 0 0 0 3px rgba(5,8,22,.9); }
-  .mk i { position: absolute; left: -1px; width: 2px; background: var(--warning); }
-  .mk i::after { content: ""; position: absolute; left: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--warning); }
-  .mk.up i::after { bottom: -3px; } .mk.dn i::after { top: -3px; }
+  /* purple markers so the yellow "current line" dot in the picture stays visible; the ring circles the point without covering it */
+  .mk span { position: absolute; left: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); box-shadow: 0 0 0 3px rgba(5,8,22,.9); }
+  .mk i { position: absolute; left: -1px; width: 2px; background: #a78bfa; }
+  .mk i::after { content: ""; position: absolute; left: -5px; width: 12px; height: 12px; box-sizing: border-box; border-radius: 50%; border: 2px solid #a78bfa; box-shadow: 0 0 0 1px rgba(5,8,22,.6); }
+  .mk.up i::after { top: 100%; } .mk.dn i::after { bottom: 100%; }
   .shot-cap { position: absolute; right: 0; top: -22px; font-size: 11px; color: var(--text-3); }
   .legend { display: grid; gap: 8px; font-size: 12px; color: var(--text-2); line-height: 1.45; }
   .legend div { display: flex; gap: 8px; }
-  .legend em { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; color: #1a1300; background: var(--warning); margin-top: 1px; }
+  .legend em { flex: none; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 10px; font-weight: 700; color: #fff; background: var(--accent); margin-top: 1px; }
   .legend b { color: var(--text); }
   .how2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
   .how-card { padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: rgba(5,8,22,.35); }
@@ -293,22 +294,9 @@ const posImg = (p) => `${IMG}/positions/icon-position-${p}.png`;
 const TIER = { 브론즈: "rgb(108,78,56)", 실버: "rgb(97,97,97)", 골드: "rgb(165,126,54)", 플래티넘: "rgb(38,115,114)", 에메랄드: "rgb(42,136,95)", 다이아몬드: "rgb(98,84,180)" };
 const tierColor = (t) => TIER[t.split(" ")[0]];
 
-// #93 round 3. Confirmed so far: one-page guide that opens once per role (viewers get the login
-// note plus the preference/mastery explanation), role badge and guide button at the right end of
-// the title row, veiled candidate panel, lock marks, the "나" badge with a coach bubble, a glowing
-// frame with a progress strip while optimizing, a fading "found" banner with only my row flashing,
-// and "percent · time left" progress (time only under the ring).
-const DECISIONS = [
-  { key: "champ", title: "챔피언 카드(챔피언 숙련도) 설명", options: [
-    { v: "none", name: "기능 없음", desc: "그림에 챔피언 카드가 보이기만 하고 따로 설명하지 않음", cur: true },
-    { v: "mark", name: "⑤ 번호로 한 줄 설명", desc: "'챔피언 카드는 많이 플레이한 챔피언과 숙련도 점수예요. Riot 기록이라 바꿀 수 없어요' (아래 막대 숙련도와 헷갈리지 않게)", rec: true },
-  ]},
-  { key: "pref", title: "선호도 설명의 '반영' 줄", options: [
-    { v: "none", name: "기능 없음", desc: "선호도 카드에 '반영' 줄 없이 클릭 방법만", cur: true },
-    { v: "plain", name: "숫자 없이 설명", desc: "'선호도가 높은 라인에 배정될수록 라인 만족도가 올라가요'까지만. 숙련도 카드처럼 계산 수치는 안 보임", rec: true },
-    { v: "nums", name: "숫자까지 설명", desc: "2차 시안처럼 '(2: 100%, 1: 67%, 0: 33%, 기피: 0%)'를 붙임" },
-  ]},
-];
+// #93 round 4: everything is decided. From round 3: no champion-card note, the preference effect
+// without numbers, purple markers that leave the yellow dot visible, and "닉네임N" sample names.
+const DECISIONS = [];
 
 const state = {}; const comments = {};
 DECISIONS.forEach(d => { state[d.key] = (d.options.find(o => o.rec) || d.options[0]).v; });
@@ -320,7 +308,7 @@ let coachOpen = true;
 const seen = { member: true };
 const ROLES = ["owner", "member", "viewer"];
 const ROLE_LABEL = { owner: "방장", member: "참여자", viewer: "보기 전용" };
-const ownName = () => (role === "owner" ? "테스트1" : role === "member" ? "테스트7" : null);
+const ownName = () => (role === "owner" ? "닉네임1" : role === "member" ? "닉네임7" : null);
 const isOwner = () => role === "owner";
 
 // optimization simulation
@@ -331,20 +319,20 @@ let timer = null, doneTimer = null;
 
 // ---------- synthetic data ----------
 const P = {
-  "테스트1": { icon: 29, champ: "Aatrox", pts: "12만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "골드 2" },
-  "테스트2": { icon: 5, champ: "LeeSin", pts: "11만", fav: [0, 2, 1, 0, 0], mas: [1, 4, 2, 1, 1], tier: "플래티넘 4" },
-  "테스트3": { icon: 9, champ: "Ahri", pts: "10만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "에메랄드 3" },
-  "테스트4": { icon: 12, champ: "Jinx", pts: "9만", fav: [0, 0, 1, 2, 0], mas: [1, 1, 1, 4, 2], tier: "실버 1" },
-  "테스트5": { icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "골드 4" },
-  "테스트6": { icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "플래티넘 2" },
-  "테스트7": { icon: 20, champ: "Viego", pts: "7만", fav: [0, 2, 1, 0, 0], mas: [1, 3, 2, 1, 1], tier: "골드 1" },
-  "테스트8": { icon: 15, champ: "Sylas", pts: "7만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "다이아몬드 4" },
-  "테스트9": { icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, 0, 2, 1], mas: [1, 1, 1, 4, 2], tier: "실버 2" },
-  "테스트10": { icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "브론즈 1" },
+  "닉네임1": { icon: 29, champ: "Aatrox", pts: "12만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "골드 2" },
+  "닉네임2": { icon: 5, champ: "LeeSin", pts: "11만", fav: [0, 2, 1, 0, 0], mas: [1, 4, 2, 1, 1], tier: "플래티넘 4" },
+  "닉네임3": { icon: 9, champ: "Ahri", pts: "10만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "에메랄드 3" },
+  "닉네임4": { icon: 12, champ: "Jinx", pts: "9만", fav: [0, 0, 1, 2, 0], mas: [1, 1, 1, 4, 2], tier: "실버 1" },
+  "닉네임5": { icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "골드 4" },
+  "닉네임6": { icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, 0], mas: [4, 2, 1, 1, 1], tier: "플래티넘 2" },
+  "닉네임7": { icon: 20, champ: "Viego", pts: "7만", fav: [0, 2, 1, 0, 0], mas: [1, 3, 2, 1, 1], tier: "골드 1" },
+  "닉네임8": { icon: 15, champ: "Sylas", pts: "7만", fav: [0, 0, 2, 1, 0], mas: [1, 1, 4, 2, 1], tier: "다이아몬드 4" },
+  "닉네임9": { icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, 0, 2, 1], mas: [1, 1, 1, 4, 2], tier: "실버 2" },
+  "닉네임10": { icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, 0, 2], mas: [2, 1, 1, 1, 4], tier: "브론즈 1" },
 };
-const BEFORE = { t1: ["테스트1", "테스트2", "테스트3", "테스트4", "테스트5"], t2: ["테스트6", "테스트7", "테스트8", "테스트9", "테스트10"],
+const BEFORE = { t1: ["닉네임1", "닉네임2", "닉네임3", "닉네임4", "닉네임5"], t2: ["닉네임6", "닉네임7", "닉네임8", "닉네임9", "닉네임10"],
   total: 82, team: 91, line: 74, sat: 68, lp: 40, r1: 7585, r2: 7625, a1: "골드 1 (17 LP)", a2: "골드 1 (25 LP)" };
-const AFTER = { t1: ["테스트1", "테스트7", "테스트3", "테스트4", "테스트10"], t2: ["테스트6", "테스트2", "테스트8", "테스트9", "테스트5"],
+const AFTER = { t1: ["닉네임1", "닉네임7", "닉네임3", "닉네임4", "닉네임10"], t2: ["닉네임6", "닉네임2", "닉네임8", "닉네임9", "닉네임5"],
   total: 88, team: 99, line: 81, sat: 80, lp: 10, r1: 7600, r2: 7610, a1: "골드 1 (20 LP)", a2: "골드 1 (22 LP)" };
 // most-played champions (the real row shows up to 7)
 const CHAMP_POOL = ["Aatrox", "LeeSin", "Ahri", "Jinx", "Thresh", "Garen", "MasterYi", "Yasuo", "Caitlyn", "Lulu", "Darius", "Khazix", "Syndra", "Kaisa", "Leona"];
@@ -352,7 +340,7 @@ const fmtPts = (n) => (n >= 10000 ? `${Math.floor(n / 10000)}만` : String(n));
 Object.keys(P).forEach((name, i) => {
   P[name].champs = [1, 0.72, 0.55, 0.41, 0.3, 0.21, 0.13].map((f, k) => ({ c: CHAMP_POOL[(i * 3 + k) % CHAMP_POOL.length], pts: fmtPts(Math.round((120000 - i * 7000) * f)) }));
 });
-const CANDS = [{ n: "테스트11", icon: 18, tier: "에메랄드 4" }, { n: "테스트12", icon: 22, tier: null }];
+const CANDS = [{ n: "닉네임11", icon: 18, tier: "에메랄드 4" }, { n: "닉네임12", icon: 22, tier: null }];
 
 // ---------- icons ----------
 const svgLock = (s = 12) => `<svg width="${s}" height="${s}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="7" width="10" height="7.5" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`;
@@ -488,28 +476,25 @@ function prefHtml(n, title) {
   const mk = (num, x, y, dir) => {
     const X = x * s, Y = y * s, H = 62 * s;
     return dir === "up"
-      ? `<div class="mk up" style="left:${X}px;top:${Y}px"><i style="top:${-Y - 6}px;height:${Y + 3}px"></i><span style="top:${-Y - 26}px">${num}</span></div>`
-      : `<div class="mk dn" style="left:${X}px;top:${Y}px"><i style="top:0;height:${H - Y + 6}px"></i><span style="top:${H - Y + 6}px">${num}</span></div>`;
+      ? `<div class="mk up" style="left:${X}px;top:${Y}px"><i style="top:${-Y - 6}px;height:${Y}px"></i><span style="top:${-Y - 26}px">${num}</span></div>`
+      : `<div class="mk dn" style="left:${X}px;top:${Y}px"><i style="top:6px;height:${H - Y}px"></i><span style="top:${H - Y + 6}px">${num}</span></div>`;
   };
   const fav = [["favor-2", "2", "가장 원함"], ["favor-1", "1", "괜찮음"], ["favor-0", "0", "보통"], ["favor-avoid", "-1", "기피"]];
-  const champ = state.champ === "mark";
-  const prefEffect = state.pref === "none" ? "" : `<li><span>반영</span><div>선호도가 높은 라인에 배정될수록 '라인 만족도'가 올라가요${state.pref === "nums" ? " (2: 100%, 1: 67%, 0: 33%, 기피: 0%)" : ""}.</div></li>`;
   const def = role === "viewer" ? "" : `<div class="def-wrap"><img src="${SHOT}/row-menu.png" style="width:315px" alt="내 줄 우클릭 메뉴">
       <div><b>기본값으로 저장해 두면 다음 내전에서도 그대로</b><br>내 줄을 우클릭해 '현재 선호도·숙련도를 기본값으로 저장'을 누르면, 다른 내전에 후보로 추가될 때 이 설정으로 시작해요. '기본값으로 초기화'는 저장한 값으로 되돌려요(저장한 값이 없으면 모두 0).</div></div>`;
   return `<div class="m-sec"><h3><span class="n">${n}</span>${title}</h3>
     <div class="shot-wrap"><div class="shot"><span class="shot-cap">실제 화면 (합성 데이터)</span><img src="${SHOT}/own-row.png" style="width:${792 * s}px" alt="내 줄">
-      ${mk(1, 95, 31, "up")}${mk(2, 656, 20, "up")}${mk(3, 623, 46, "dn")}${mk(4, 614, 15, "up")}${champ ? mk(5, 440, 50, "dn").replace('class="mk dn"', 'class="mk dn" data-dec="champ"') : ""}</div></div>
+      ${mk(1, 95, 31, "up")}${mk(2, 656, 20, "up")}${mk(3, 623, 46, "dn")}${mk(4, 614, 15, "up")}</div></div>
     <div class="legend" style="margin-top:10px;grid-template-columns:1fr 1fr">
       <div><em>1</em><span><b>초록색 줄</b>이 내 계정이에요. 이름 옆에 '나'가 붙어요.</span></div>
       <div><em>2</em><span><b>라인 아이콘과 숫자</b>가 그 라인 선호도예요.</span></div>
       <div><em>3</em><span><b>아이콘 아래 막대</b>가 그 라인 숙련도예요.</span></div>
-      <div><em>4</em><span><b>노란 점</b>은 지금 배정된 라인이에요.</span></div>
-      ${champ ? `<div class="is-new" data-dec="champ"><em>5</em><span><b>챔피언 카드</b>는 많이 플레이한 챔피언과 숙련도 점수예요. Riot 기록이라 바꿀 수 없어요.</span></div>` : ""}</div>
+      <div><em>4</em><span><b>노란 점</b>은 지금 배정된 라인이에요.</span></div></div>
     <div class="how2">
       <div class="how-card"><h4>선호도 — 어느 라인을 하고 싶은지</h4>
         <div class="samples">${fav.map(f => `<figure><img src="${SHOT}/${f[0]}.png" style="width:51px" alt=""><span><b>${f[1]}</b>${f[2]}</span></figure>`).join("")}</div>
-        <ul class="how-list" data-dec="pref"><li><span>좌클릭</span><div>누를 때마다 0 → 1 → 2 → 0</div></li><li><span>우클릭</span><div>기피(-1). 빨갛게 바뀌고, 한 번 더 우클릭하면 0</div></li>
-          ${prefEffect}</ul></div>
+        <ul class="how-list"><li><span>좌클릭</span><div>누를 때마다 0 → 1 → 2 → 0</div></li><li><span>우클릭</span><div>기피(-1). 빨갛게 바뀌고, 한 번 더 우클릭하면 0</div></li>
+          <li><span>반영</span><div>선호도가 높은 라인에 배정될수록 '라인 만족도'가 올라가요.</div></li></ul></div>
       <div class="how-card"><h4>라인 숙련도 — 그 라인을 얼마나 잘하는지</h4>
         <div class="samples mastery">${[0, 1, 2, 3, 4, 5].map(m => `<figure><img src="${SHOT}/mastery-${m}.png" style="width:48px" alt=""><span><b>${m}칸</b></span></figure>`).join("")}</div>
         <ul class="how-list"><li><span>클릭</span><div>n번째 칸을 누르면 n단계. <mark>지금 단계 칸을 한 번 더 누르면 0칸</mark>으로 돌아가요.</div></li>
@@ -520,7 +505,7 @@ function prefHtml(n, title) {
 
 function leadText() {
   if (role === "owner") return "내가 만든 내전이에요. 후보를 모아 팀을 짜면 주소로 들어온 사람도 같은 화면을 실시간으로 봐요.";
-  if (role === "member") return "<b>테스트7#KR1</b> 계정으로 이 내전에 들어와 있어요. 내 줄의 선호도·숙련도를 정해 두면 방장이 팀을 짤 때 반영돼요.";
+  if (role === "member") return "<b>닉네임7#KR1</b> 계정으로 이 내전에 들어와 있어요. 내 줄의 선호도·숙련도를 정해 두면 방장이 팀을 짤 때 반영돼요.";
   return "이 내전을 보기만 할 수 있어요. 방장이 팀을 바꾸면 바로 반영돼요.";
 }
 
@@ -610,6 +595,7 @@ document.getElementById("app").addEventListener("click", (e) => {
 function renderNote() {
   const body = document.getElementById("noteBody");
   const focused = document.activeElement?.dataset?.ck;
+  if (!DECISIONS.length) { body.innerHTML = `<div class="item"><div class="h">정할 것 없음</div><div class="opt" style="cursor:default"><div class="d">3차까지 고른 모습을 모두 반영한 최종 시안입니다. 이대로 확정하면 구현으로 넘어갑니다.</div></div></div>`; return; }
   body.innerHTML = DECISIONS.map(d => `<div class="item"><div class="h">${d.title}</div>${d.options.map(o => {
     const ck = `${d.key}:${o.v}`;
     return `<div class="opt${state[d.key] === o.v ? " sel" : ""}" data-k="${d.key}" data-v="${o.v}"><div class="rowx">${o.name}${o.cur ? '<span class="badge cur">기존</span>' : ""}${o.rec ? '<span class="badge rec">추천</span>' : ""}</div><div class="d">${o.desc}</div><textarea rows="1" data-ck="${ck}" placeholder="추가 의견 (선택)">${escapeHtml(comments[ck] || "")}</textarea></div>`;
@@ -637,13 +623,14 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (3차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (4차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
     const c = (comments[`${d.key}:${o.v}`] || "").trim();
     if (c) lines.push(`  의견: ${c.replace(/\n/g, "\n  ")}`);
   });
+  if (!DECISIONS.length) lines.push("- 정할 것 없음");
   const text = lines.join("\n");
   try { await navigator.clipboard.writeText(text); }
   catch { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
@@ -686,7 +673,7 @@ tip.addEventListener("click", (e) => {
 // Moving into the tooltip or releasing Shift keeps it; a click elsewhere closes it.
 addEventListener("mousedown", (e) => { if (!tip.contains(e.target) && !(e.shiftKey && e.target.closest("[data-dec]"))) hideTip(); });
 
-// Captures can open a state directly, e.g. #role=owner&open=0&p=0.61&fin=1&champ=none&scroll=300
+// Captures can open a state directly, e.g. #role=owner&open=0&p=0.61&fin=1&scroll=300
 const hash = new URLSearchParams(location.hash.slice(1));
 hash.forEach((v, k) => {
   if (k === "role") { role = v; seen[v] = true; }
