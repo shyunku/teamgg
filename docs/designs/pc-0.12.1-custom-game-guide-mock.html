@@ -383,13 +383,13 @@ const rgb = (c, a) => (a == null ? `rgb(${c.join(",")})` : `rgba(${c.join(",")},
 // and the four numbered notes are written next to their numbers on the picture (4 is pulled up and to the left).
 // The preference and mastery cards go back to half and half, and each mastery step label takes its bar colour.
 // Round 18: mastery samples sit together in the middle, the picture caption is gone, the right-click menu picture uses the
-// real menu sizes, and the note layout on the guide picture gets an elbow-line candidate.
+// real menu sizes, and the note layout on the guide picture gets an elbow-line candidate (2 points at the mid icon there).
 // Earlier rounds are all decided (one-page guide per role, veiled candidates, '나' badge and coach,
 // run glow and strip, done banner, click-order preference picture, 11:13 cards, purple markers).
 const DECISIONS = [
   { key: "notes", inGuide: true, title: "사용법 그림 설명 배치", options: [
     { v: "old", name: "17차 모습", cur: true, desc: "2·3은 칸 바로 위·아래에 두 줄로, 4는 왼쪽 위로 비스듬히" },
-    { v: "elbow", name: "왼쪽에 모으고 꺾은 선으로 연결", rec: true, desc: "2·4는 위, 3은 아래에 오른쪽 끝을 맞춰 한 줄씩 두고, 선을 ㄱ자로 꺾어 정글 칸에 연결" },
+    { v: "elbow", name: "왼쪽에 모으고 꺾은 선으로 연결", rec: true, desc: "2·4는 위, 3은 아래에 오른쪽 끝을 맞춰 한 줄씩 두고, 선을 ㄱ자로 꺾어 연결. 2는 미드 아이콘(선호도 1), 3·4는 정글 칸" },
   ] },
 ];
 // row layout (px): tier block fitted to the longest label, champion gap back to 7px,
@@ -426,7 +426,7 @@ const P = {
   "닉네임4": { icon: 12, champ: "Jinx", pts: "9만", fav: [0, -1, 1, 2, 0], mas: [1, 0, 1, 4, 2], tier: "실버 1" },
   "닉네임5": { icon: 7, champ: "Thresh", pts: "9만", fav: [1, 0, 0, -1, 2], mas: [2, 1, 1, 0, 5], tier: "골드 4" },
   "닉네임6": { icon: 3, champ: "Renekton", pts: "8만", fav: [2, 1, 0, 0, -1], mas: [5, 2, 1, 1, 0], tier: "플래티넘 2" },
-  "닉네임7": { icon: 20, champ: "Viego", pts: "7만", fav: [1, 2, 0, 0, 0], mas: [3, 3, 1, 1, 1], tier: "골드 1" },
+  "닉네임7": { icon: 20, champ: "Viego", pts: "7만", fav: [0, 2, 1, 0, 0], mas: [1, 3, 2, 1, 1], tier: "골드 1" },
   "닉네임8": { icon: 15, champ: "Sylas", pts: "7만", fav: [0, -1, 2, 1, 0], mas: [1, 0, 4, 2, 1], tier: "다이아몬드 4" },
   "닉네임9": { icon: 11, champ: "Caitlyn", pts: "6만", fav: [0, 0, -1, 2, 1], mas: [1, 1, 0, 4, 2], tier: "실버 2" },
   "닉네임10": { icon: 1, champ: "Nautilus", pts: "5만", fav: [1, 0, 0, -1, 2], mas: [2, 1, 1, 0, 4], tier: "브론즈 1" },
@@ -619,7 +619,7 @@ function prefHtml(n, title) {
   const notes = state.notes === "elbow" ? [
     note(1, 138, 23, "up", "<b>에메랄드색 줄</b>이 내 계정입니다.", undefined, -20),
     // 2 runs on the upper line and 4 on the lower one, so their lines never cross
-    elbow(2, 809, 16, -46, "<b>라인 아이콘과 숫자</b>가 그 라인 선호도입니다."),
+    elbow(2, 842, 16, -46, "<b>라인 아이콘과 숫자</b>가 그 라인 선호도입니다."), // mid icon (preference 1)
     elbow(4, 799.5, 14, -20, "<b>노란 점</b>은 지금 배정된 라인입니다."),
     elbow(3, 809, 49, H + 22, "<b>아이콘 아래 막대</b>가 그 라인 숙련도입니다."),
   ] : [
