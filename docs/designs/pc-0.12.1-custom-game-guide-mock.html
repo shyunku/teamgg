@@ -5,9 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>team.gg 내전 팀 구성 사용법·역할별 화면 시안</title>
 <style>
-  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOL.TTF") format("truetype"); font-weight: 100; }
-  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOM.TTF") format("truetype"); font-weight: 400; }
-  @font-face { font-family: "rix"; src: url("../../apps/frontend/public/fonts/RIXGOB.TTF") format("truetype"); font-weight: 700; }
+  /* same font as the site: index.html loads Noto Sans KR and global.scss sets it on body */
+  @import url("https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@100..900&display=swap");
   :root {
     --bg-base: #050816; --bg-deep: #030713; --bg-elevated: #080d20; --surface: #0c1428; --surface-raised: #111b33;
     --surface-hover: #182440; --border: #202d49; --border-strong: #334260; --text: #f0f3ff; --text-2: #adb6d1;
@@ -17,7 +16,7 @@
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
-  body { background: #01020a; color: var(--text); font-family: "rix", "Malgun Gothic", sans-serif; display: flex; gap: 20px; padding: 16px; align-items: flex-start; }
+  body { background: #01020a; color: var(--text); font-family: "Noto Sans KR", sans-serif; display: flex; gap: 20px; padding: 16px; align-items: flex-start; }
   button { font-family: inherit; }
 
   /* ---------- browser viewport (real size 1440x960) ---------- */
@@ -102,8 +101,9 @@
   .prow.own .nm b, .prow.own .nm em { color: var(--own); }
   .prow.own .pos img { opacity: 1; filter: brightness(0) saturate(100%) invert(87%) sepia(36%) saturate(661%) hue-rotate(92deg) brightness(103%); }
   .me-badge { margin-left: 3px; display: inline-flex; align-items: center; justify-content: center; height: 18px; padding: 1px 6px 0; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1; color: #04140b; background: var(--own); }
-  .prow.changed { animation: changed 1.2s ease-in-out 3; }
-  @keyframes changed { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(67,209,122,0); } 50% { box-shadow: inset 0 0 0 2px rgba(67,209,122,.9), inset 0 0 26px rgba(67,209,122,.25); } }
+  .prow.flash { animation: flash 1.2s ease-in-out 3; }
+  @keyframes flash { 0%, 100% { box-shadow: inset 0 0 0 0 rgba(67,209,122,0); } 50% { box-shadow: inset 0 0 0 2px rgba(67,209,122,.9), inset 0 0 26px rgba(67,209,122,.25); } }
+  .champs { display: flex; gap: 5px; flex: none; }
   .champ { position: relative; width: 36px; height: 36px; border-radius: 3px; background: var(--surface-raised) center/cover; flex: none; }
   .champ span { position: absolute; left: 0; right: 0; bottom: 0; font-size: 9px; text-align: center; color: var(--text-2); background: rgba(0,0,0,.55); }
   .lines { position: relative; display: flex; gap: 9px; margin-left: 32px; }
@@ -155,39 +155,30 @@
   .veil .lkbig { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-raised); border: 1px solid var(--border-strong); color: var(--text-2); }
 
   /* ---------- optimization running / done ---------- */
-  .run-top { position: absolute; left: 0; top: 60px; z-index: 9; height: 3px; width: calc(var(--p, 0) * 1%); background: linear-gradient(90deg, #6d3df0, #c4b5fd); box-shadow: 0 0 12px rgba(139,92,246,.9); transition: width .1s linear; }
-  .run-veil { position: absolute; inset: 0; z-index: 4; border-radius: 10px; background: rgba(5,8,22,.58); backdrop-filter: blur(1.5px); }
-  .run-veil .box { position: sticky; top: 150px; margin: 150px auto 0; width: 400px; padding: 18px 20px; border-radius: 12px; background: rgba(17,27,51,.96); border: 1px solid rgba(139,92,246,.55); box-shadow: 0 16px 40px rgba(0,0,0,.5), 0 0 30px rgba(139,92,246,.25); text-align: center; }
-  .run-box-t { font-size: 15px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  /* progress arrives in steps; --p is registered so the ring and the bar ease to each new value */
+  @property --p { syntax: "<number>"; inherits: true; initial-value: 0; }
+  .js-ring, .pbar i { transition: --p .6s ease; }
   .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(196,181,253,.25); border-top-color: var(--accent-light); animation: spin .9s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .pbar { height: 6px; margin: 12px 0 8px; border-radius: 3px; background: #1d2846; overflow: hidden; }
   .pbar i { display: block; height: 100%; width: calc(var(--p, 0) * 1%); background: linear-gradient(90deg, #6d3df0, #c4b5fd); }
   .ptext { font-size: 13px; color: var(--accent-light); }
   .run-sub { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--text-3); }
-  .teams.running .prow { animation: shimmer 1.6s linear infinite; background-size: 300% 100% !important; }
-  @keyframes shimmer { from { filter: brightness(1); } 50% { filter: brightness(1.18); } to { filter: brightness(1); } }
-  .run-full { position: absolute; inset: 60px 0 0; z-index: 18; display: grid; place-items: center; background: rgba(2,6,20,.78); backdrop-filter: blur(4px); }
-  .run-full .box { width: 440px; padding: 30px 28px 26px; border-radius: 16px; background: rgba(17,27,51,.97); border: 1px solid rgba(139,92,246,.55); text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
-  .bigring { width: 150px; height: 150px; margin: 4px auto 16px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--accent) 0 calc(var(--p, 0) * 1%), #1d2846 calc(var(--p, 0) * 1%) 100%); }
-  .bigring span { width: 124px; height: 124px; border-radius: 50%; display: grid; place-items: center; background: #121b36; font-size: 30px; font-weight: 700; }
   .app.glow::after { content: ""; position: absolute; inset: 0; z-index: 19; pointer-events: none; animation: glow 1.8s ease-in-out infinite; }
   @keyframes glow { 0%, 100% { box-shadow: inset 0 0 0 2px rgba(139,92,246,.55), inset 0 0 40px rgba(139,92,246,.25); } 50% { box-shadow: inset 0 0 0 3px rgba(196,181,253,.9), inset 0 0 70px rgba(139,92,246,.45); } }
   .run-banner { position: sticky; top: 0; z-index: 7; background: rgba(23,17,52,.97); border-bottom: 1px solid rgba(139,92,246,.5); }
   .run-banner .inner { display: flex; align-items: center; gap: 14px; height: 46px; font-size: 13px; }
   .run-banner .pbar { flex: 1; margin: 0; max-width: 420px; }
   .run-banner .run-sub { margin: 0 0 0 auto; }
-  .done-banner { position: absolute; left: 50%; top: 74px; z-index: 17; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 12px 16px 12px 14px; border-radius: 12px; background: #10301f; border: 1px solid rgba(67,209,122,.6); box-shadow: 0 16px 40px rgba(0,0,0,.5); font-size: 13px; white-space: nowrap; }
-  .done-banner .ck { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--success); color: #04140b; }
-  .done-banner b { color: #8ce8b0; }
-  .done-banner small { color: var(--text-2); font-size: 12px; }
-  .done-banner .x { margin-left: 6px; color: var(--text-3); cursor: pointer; display: grid; }
-  .toast { position: absolute; right: 20px; top: 76px; z-index: 17; width: 300px; padding: 12px 14px; border-radius: 8px; background: var(--surface-raised); border: 1px solid var(--border-strong); border-left: 4px solid var(--success); box-shadow: 0 12px 30px rgba(0,0,0,.45); font-size: 13px; }
-  .toast small { display: block; margin-top: 3px; color: var(--text-3); font-size: 12px; }
+  /* fades in, stays about 5 s, then fades out */
+  .done-banner { position: absolute; left: 50%; top: 80px; z-index: 17; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 18px 10px 12px; border-radius: 12px; background: #10301f; border: 1px solid rgba(67,209,122,.6); box-shadow: 0 16px 40px rgba(0,0,0,.5); font-size: 14px; font-weight: 700; color: #8ce8b0; white-space: nowrap; animation: doneIn .45s ease-out; transition: opacity .9s ease, transform .9s ease; }
+  .done-banner.leave { opacity: 0; transform: translate(-50%, -10px); }
+  @keyframes doneIn { from { opacity: 0; transform: translate(-50%, -10px); } }
+  .done-banner .ck { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--success); color: #04140b; }
 
   /* ---------- guide popup ---------- */
   .overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: rgba(2,6,20,.72); backdrop-filter: blur(3px); }
-  .modal { width: 900px; max-height: 900px; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(17,27,51,.99), rgba(12,20,40,.99)); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.55); position: relative; }
+  .modal { width: 1000px; max-height: 900px; display: flex; flex-direction: column; background: linear-gradient(180deg, rgba(17,27,51,.99), rgba(12,20,40,.99)); border: 1px solid var(--border-strong); border-radius: 14px; box-shadow: 0 30px 80px rgba(0,0,0,.55); position: relative; }
   .m-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 20px 24px 16px; border-bottom: 1px solid var(--border); }
   .m-head h2 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 20px; }
   .m-head p { margin: 8px 0 0; font-size: 13px; line-height: 1.55; color: var(--text-2); }
@@ -206,6 +197,7 @@
   .owner-only i { color: var(--locked); display: grid; }
   .shot-wrap { display: flex; gap: 18px; align-items: center; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: rgba(3,7,19,.55); }
   .shot { position: relative; flex: none; margin: 26px 0 30px; }
+  .shot-wrap { justify-content: center; }
   .shot img { display: block; border-radius: 6px; border: 1px solid var(--border); }
   .mk { position: absolute; width: 0; height: 0; }
   .mk span { position: absolute; left: -10px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 700; color: #1a1300; background: var(--warning); box-shadow: 0 0 0 3px rgba(5,8,22,.9); }
@@ -268,7 +260,7 @@
   .badge { font-size: 10px; padding: 1px 5px; border-radius: 4px; }
   .badge.cur { background: var(--surface-raised); color: var(--text-2); border: 1px solid var(--border-strong); }
   .badge.rec { background: rgba(67,209,122,.18); color: #8ce8b0; }
-  .opt textarea { display: none; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "rix", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
+  .opt textarea { display: none; width: 100%; margin-top: 7px; background: var(--bg-deep); color: var(--text); border: 1px solid var(--border-strong); border-radius: 5px; padding: 6px; font: 12px/1.5 "Noto Sans KR", sans-serif; resize: none; overflow: hidden; min-height: 32px; }
   .opt.sel textarea { display: block; }
   .note-foot { padding: 10px 14px; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
   .toggle { width: 34px; height: 18px; border-radius: 9px; background: var(--surface-raised); border: 1px solid var(--border-strong); position: relative; cursor: pointer; }
@@ -301,31 +293,20 @@ const posImg = (p) => `${IMG}/positions/icon-position-${p}.png`;
 const TIER = { 브론즈: "rgb(108,78,56)", 실버: "rgb(97,97,97)", 골드: "rgb(165,126,54)", 플래티넘: "rgb(38,115,114)", 에메랄드: "rgb(42,136,95)", 다이아몬드: "rgb(98,84,180)" };
 const tierColor = (t) => TIER[t.split(" ")[0]];
 
-// #93 round 2. Confirmed in round 1: one-page guide that opens once per role, role badge and
-// guide button at the right end of the title row, veiled candidate panel, lock marks on
-// owner-only controls, and the "나" badge with a coach bubble on my row.
+// #93 round 3. Confirmed so far: one-page guide that opens once per role (viewers get the login
+// note plus the preference/mastery explanation), role badge and guide button at the right end of
+// the title row, veiled candidate panel, lock marks, the "나" badge with a coach bubble, a glowing
+// frame with a progress strip while optimizing, a fading "found" banner with only my row flashing,
+// and "percent · time left" progress (time only under the ring).
 const DECISIONS = [
-  { key: "viewer", title: "보기 전용(링크로 들어온 사람) 안내", options: [
-    { v: "none", name: "기능 없음", desc: "보기 전용에게는 안내가 저절로 뜨지 않음. '사용법'을 누르면 선호도·숙련도 설명만 보임", cur: true },
-    { v: "login", name: "로그인 안내만", desc: "'할 수 있는 것' 칸 없이 '보기만 할 수 있어요, 로그인하고 Riot 계정을 연결하면 내 줄을 바꿀 수 있어요'만 짧게" },
-    { v: "both", name: "로그인 안내 + 선호도·숙련도 설명", desc: "위 로그인 안내 아래에 참여자와 같은 선호도·숙련도 설명(그림 포함)", rec: true },
+  { key: "champ", title: "챔피언 카드(챔피언 숙련도) 설명", options: [
+    { v: "none", name: "기능 없음", desc: "그림에 챔피언 카드가 보이기만 하고 따로 설명하지 않음", cur: true },
+    { v: "mark", name: "⑤ 번호로 한 줄 설명", desc: "'챔피언 카드는 많이 플레이한 챔피언과 숙련도 점수예요. Riot 기록이라 바꿀 수 없어요' (아래 막대 숙련도와 헷갈리지 않게)", rec: true },
   ]},
-  { key: "run", title: "최적의 조합을 찾는 동안 화면 (모두에게 보임)", options: [
-    { v: "old", name: "카드만 바뀜", desc: "지금처럼 왼쪽 위 카드의 원 그래프와 버튼 글자만 바뀌고, 나머지 화면은 아무 표시 없이 잠김", cur: true },
-    { v: "bar", name: "상단 진행 줄 + 팀 칸 덮개", desc: "메뉴 바로 아래 화면 너비 진행 줄이 차오르고, 두 팀 칸을 반투명하게 덮은 뒤 가운데에 진행 상황과 '끝나면 팀이 자동으로 바뀌어요'", rec: true },
-    { v: "full", name: "전체 화면 덮개", desc: "메뉴 아래 화면 전체를 어둡게 덮고 가운데 큰 진행 원. 끝날 때까지 아무것도 못 누름" },
-    { v: "glow", name: "테두리 빛 + 상단 띠", desc: "화면 가장자리에 보라색 빛이 돌고, 제목 아래 띠에 진행 줄과 글자. 화면은 덮지 않음" },
-  ]},
-  { key: "done", title: "다 찾았을 때", options: [
-    { v: "old", name: "팀만 바뀜", desc: "지금처럼 아무 알림 없이 팀 배치와 수치만 바뀜", cur: true },
-    { v: "flash", name: "결과 배너 + 바뀐 줄 반짝", desc: "위쪽에 '최적의 조합을 찾았어요 · 총 밸런스 82% → 88% · 4명 자리가 바뀌었어요'(6초 뒤 사라짐), 자리가 바뀐 줄이 초록색으로 세 번 깜빡임", rec: true },
-    { v: "toast", name: "알림만", desc: "오른쪽 위에 짧은 알림 '최적의 조합을 찾았어요'" },
-  ]},
-  { key: "prog", title: "진행 숫자 표기", options: [
-    { v: "old", name: "2.2M/3.6M", desc: "지금처럼 비교한 조합 수 / 전체 조합 수를 영어 단위로", cur: true },
-    { v: "man", name: "221만 / 363만", desc: "같은 숫자를 만 단위로" },
-    { v: "eta", name: "61% · 약 4초 남음", desc: "퍼센트와 남은 시간. 남은 시간은 지금까지 속도로 계산하고, 처음 잠깐은 '남은 시간 계산 중'", rec: true },
-    { v: "full", name: "363만 가지 중 221만 비교 · 약 4초 남음", desc: "조합 수(만 단위)와 남은 시간을 같이" },
+  { key: "pref", title: "선호도 설명의 '반영' 줄", options: [
+    { v: "none", name: "기능 없음", desc: "선호도 카드에 '반영' 줄 없이 클릭 방법만", cur: true },
+    { v: "plain", name: "숫자 없이 설명", desc: "'선호도가 높은 라인에 배정될수록 라인 만족도가 올라가요'까지만. 숙련도 카드처럼 계산 수치는 안 보임", rec: true },
+    { v: "nums", name: "숫자까지 설명", desc: "2차 시안처럼 '(2: 100%, 1: 67%, 0: 33%, 기피: 0%)'를 붙임" },
   ]},
 ];
 
@@ -346,9 +327,7 @@ const isOwner = () => role === "owner";
 let run = null;          // progress 0..1 while running
 let after = false;       // teams after the optimization
 let doneShown = false;   // done feedback visible
-let changed = [];
 let timer = null, doneTimer = null;
-const TOTAL = 3628800;   // 10 players: 10! position orders
 
 // ---------- synthetic data ----------
 const P = {
@@ -367,6 +346,12 @@ const BEFORE = { t1: ["테스트1", "테스트2", "테스트3", "테스트4", "�
   total: 82, team: 91, line: 74, sat: 68, lp: 40, r1: 7585, r2: 7625, a1: "골드 1 (17 LP)", a2: "골드 1 (25 LP)" };
 const AFTER = { t1: ["테스트1", "테스트7", "테스트3", "테스트4", "테스트10"], t2: ["테스트6", "테스트2", "테스트8", "테스트9", "테스트5"],
   total: 88, team: 99, line: 81, sat: 80, lp: 10, r1: 7600, r2: 7610, a1: "골드 1 (20 LP)", a2: "골드 1 (22 LP)" };
+// most-played champions (the real row shows up to 7)
+const CHAMP_POOL = ["Aatrox", "LeeSin", "Ahri", "Jinx", "Thresh", "Garen", "MasterYi", "Yasuo", "Caitlyn", "Lulu", "Darius", "Khazix", "Syndra", "Kaisa", "Leona"];
+const fmtPts = (n) => (n >= 10000 ? `${Math.floor(n / 10000)}만` : String(n));
+Object.keys(P).forEach((name, i) => {
+  P[name].champs = [1, 0.72, 0.55, 0.41, 0.3, 0.21, 0.13].map((f, k) => ({ c: CHAMP_POOL[(i * 3 + k) % CHAMP_POOL.length], pts: fmtPts(Math.round((120000 - i * 7000) * f)) }));
+});
 const CANDS = [{ n: "테스트11", icon: 18, tier: "에메랄드 4" }, { n: "테스트12", icon: 22, tier: null }];
 
 // ---------- icons ----------
@@ -378,23 +363,18 @@ const svgPencil = `<svg width="15" height="15" viewBox="0 0 16 16" fill="current
 const svgX = `<svg width="12" height="12" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.3"/></svg>`;
 
 // ---------- progress text ----------
-const man = (n) => `${Math.round(n / 10000)}만`;
-const stdEn = (n) => `${(n / 1e6).toFixed(1)}M`;
-function progText(p) {
+// time left comes from the speed so far; the first moments show "남은 시간 계산 중"
+function etaText(p) {
   if (p < 0.04) return "초기화 중…";
-  const cur = Math.round(p * TOTAL), left = Math.max(1, Math.ceil((1 - p) * 10));
-  const eta = p < 0.12 ? "남은 시간 계산 중" : `약 ${left}초 남음`;
-  if (state.prog === "old") return `${stdEn(cur)}/${stdEn(TOTAL)}`;
-  if (state.prog === "man") return `${man(cur)} / ${man(TOTAL)}`;
-  if (state.prog === "eta") return `${Math.round(p * 100)}% · ${eta}`;
-  return `${man(TOTAL)} 가지 중 ${man(cur)} 비교 · ${eta}`;
+  return p < 0.12 ? "남은 시간 계산 중" : `약 ${Math.max(1, Math.ceil((1 - p) * 10))}초 남음`;
 }
-const runLead = () => (isOwner() ? "최적의 조합을 찾는 중" : "방장이 최적의 조합을 찾는 중");
+const progText = (p) => (p < 0.04 ? etaText(p) : `${Math.round(p * 100)}% · ${etaText(p)}`);
+const runLead = () => "최적의 조합을 찾는 중";
 const runSub = () => (isOwner() ? "끝나면 팀이 자동으로 바뀌어요." : "끝나면 팀이 자동으로 바뀌어요. 그동안은 선호도·숙련도를 바꿀 수 없어요.");
 
 // ---------- pieces ----------
 function gnb() {
-  const who = role === "viewer" ? "로그인" : `<div class="pi" style="background-image:url(${DD}/profileicon/${role === "owner" ? 29 : 20}.png)"></div><small>내 계정</small>`;
+  const who = role === "viewer" ? "로그인" : `<div class="pi" style="background-image:url(${DD}/profileicon/${role === "owner" ? 29 : 20}.png)"></div><small>${ownName()}</small>`;
   return `<div class="gnb"><div class="inner"><img class="logo" src="${IMG}/common/app_logo.png" alt="team.gg">
     <nav><span>전적</span><span>통계</span><span>커뮤니티</span><span class="on">내전 팀 구성</span></nav>
     <div class="acct" data-nav="role" title="역할 바꾸기(시안)">${who}</div></div></div>`;
@@ -408,8 +388,8 @@ function band() {
 }
 
 function runBanner() {
-  if (run == null || state.run !== "glow") return "";
-  return `<div class="run-banner is-new" data-dec="run"><div class="inner"><span class="spin"></span><b>${runLead()}</b><div class="pbar"><i></i></div><span class="ptext js-ptext">${progText(run)}</span><span class="run-sub">${runSub()}</span></div></div>`;
+  if (run == null) return "";
+  return `<div class="run-banner is-new"><div class="inner"><span class="spin"></span><b>${runLead()}</b><div class="pbar"><i class="js-bar"></i></div><span class="ptext js-ptext">${progText(run)}</span><span class="run-sub">${runSub()}</span></div></div>`;
 }
 
 function summary() {
@@ -417,13 +397,13 @@ function summary() {
   const p = run == null ? 0 : Math.round(run * 100);
   let start = `<button class="start">시작하기</button>`;
   if (!owner) start = `<div class="start locked">${svgLock(11)}방장만 실행</div>`;
-  if (run != null) start = `<div class="start running js-ptext" data-dec="prog">${progText(run)}</div>`;
+  if (run != null) start = `<div class="start running js-eta">${etaText(run)}</div>`;
   const label = run == null ? "최적의 조합 찾기" : run < 0.04 ? "초기화 중..." : "최적의 조합 계산 중...";
   const weights = [["팀 밸런스", 40], ["라인 밸런스", 20], ["라인 선호도", 40], ["숙련도 반영률", 50]];
   const wright = owner ? "" : `<span class="lk-note">${svgLock(11)}방장만 조절</span>`;
   const donut = (lbl, v, color, total, text) => `<div class="scard d-card${total ? " total" : ""}">${lbl}<div class="donut" style="background:conic-gradient(${color} 0 ${v}%, #1b2540 ${v}% 100%)"><span>${text ?? v + "%"}</span></div></div>`;
   return `<div class="sum"><div class="inner"><div class="sum-row">
-    <div class="scard opt-card" data-nav="run" data-dec="run"><h4>${label}</h4><div class="ring0 js-ring" style="--p:${p}"><span class="js-pct">${p}%</span></div>${start}</div>
+    <div class="scard opt-card" data-nav="run"><h4>${label}</h4><div class="ring0 js-ring" style="--p:${p}"><span class="js-pct">${p}%</span></div>${start}</div>
     <div class="scard w-card${owner ? "" : " locked"}"><div class="wh">밸런스 가중치<span class="chip${owner ? "" : " faint"}">기본값</span>${wright}</div>${weights.map(w => `<div class="w-row"><span>${w[0]}</span><div class="slider"><i style="width:${w[1] * 0.8}%"></i><b style="left:${w[1] * 0.8}%"></b></div><span class="v">${w[1]}%</span></div>`).join("")}</div>
     ${donut("총 밸런스", s.total, "#8b5cf6", true)}${donut("팀 전력 균형", s.team, "#43d17a")}${donut("라인별 전력 균형", s.line, "#ffbe33")}${donut("라인 만족도", s.sat, "#ff5d6c")}${donut("LP 차이", 0, "#1b2540", false, String(s.lp))}
   </div><div class="helpline">선호도는 좌클릭으로 0→1→2, 우클릭으로 기피(-1)를 설정합니다. 숙련도는 막대를 눌러 0~5단계로 설정하며, 현재 배정 라인의 숙련도가 티어 RP를 보정합니다. 노란 점은 현재 적용 중인 라인입니다.</div></div></div>`;
@@ -443,12 +423,12 @@ function prow(name, li) {
   const own = ownName() === name;
   const meBadge = own ? `<span class="me-badge is-new">나</span>` : "";
   const coach = own && coachOpen && !guideOpen && run == null ? coachBubble() : "";
-  const cls = `prow${own ? " own" : ""}${doneShown && state.done === "flash" && changed.includes(name) ? " changed" : ""}`;
+  const cls = `prow${own ? " own" : ""}${doneShown && own ? " flash" : ""}`;
   return `<div class="${cls}" style="background:linear-gradient(115deg, transparent 85%, ${tierColor(p.tier)})">
     <div class="pos"><img src="${posImg(POS[li])}" alt=""></div>
     <div class="pi" style="background-image:url(${DD}/profileicon/${p.icon}.png)"></div>
     <div class="nm"><b>${name}</b><em>#KR1</em>${meBadge}</div>
-    <div class="champ" style="background-image:url(${DD}/champion/${p.champ}.png)"><span>${p.pts}</span></div>
+    <div class="champs">${p.champs.map(c => `<div class="champ" style="background-image:url(${DD}/champion/${c.c}.png)"><span>${c.pts}</span></div>`).join("")}</div>
     <div class="lines">${POS.map((_, k) => lineCell(p, k, k === li)).join("")}${coach}</div>
     <div class="rk"><small>솔랭</small><b>${p.tier}</b></div></div>`;
 }
@@ -474,30 +454,14 @@ function side() {
   return `<div class="side">${util}${ms}<div class="card"><div class="card-h">후보<div class="rgt">${onlyMe}</div></div><div class="search-in">Riot ID + #태그 검색</div>${cands}<div style="height:40px"></div></div></div>`;
 }
 
-function runVeil() {
-  if (run == null || state.run !== "bar") return "";
-  return `<div class="run-veil is-new" data-dec="run"><div class="box"><div class="run-box-t"><span class="spin"></span>${runLead()}</div><div class="pbar"><i></i></div><div class="ptext js-ptext" data-dec="prog">${progText(run)}</div><div class="run-sub">${runSub()}</div></div></div>`;
-}
-
 function content() {
   const s = after ? AFTER : BEFORE;
-  const running = run != null && state.run === "bar";
-  return `<div class="inner content"><div class="teams${running ? " running" : ""}">${team("팀 1", s.t1, s.r1, s.a1)}${team("팀 2", s.t2, s.r2, s.a2)}${runVeil()}</div>${side()}</div>`;
-}
-
-function runOverlays() {
-  if (run == null) return "";
-  let out = "";
-  if (state.run === "bar") out += `<div class="run-top is-new"></div>`;
-  if (state.run === "full") out += `<div class="run-full is-new" data-dec="run"><div class="box"><div class="bigring js-ring"><span class="js-pct">${Math.round(run * 100)}%</span></div><div class="run-box-t"><span class="spin"></span>${runLead()}</div><div class="pbar"><i></i></div><div class="ptext js-ptext" data-dec="prog">${progText(run)}</div><div class="run-sub">${runSub()}</div></div></div>`;
-  return out;
+  return `<div class="inner content"><div class="teams">${team("팀 1", s.t1, s.r1, s.a1)}${team("팀 2", s.t2, s.r2, s.a2)}</div>${side()}</div>`;
 }
 
 function doneFeedback() {
   if (!doneShown) return "";
-  if (state.done === "flash") return `<div class="done-banner is-new" data-dec="done"><span class="ck">${svgCheck(15)}</span><div><b>최적의 조합을 찾았어요</b> &nbsp;총 밸런스 ${BEFORE.total}% → ${AFTER.total}% · ${changed.length}명 자리가 바뀌었어요<br><small>바뀐 줄이 잠깐 초록색으로 표시돼요</small></div><span class="x" data-nav="hideDone">${svgX}</span></div>`;
-  if (state.done === "toast") return `<div class="toast is-new" data-dec="done">최적의 조합을 찾았어요<small>총 밸런스 ${AFTER.total}%</small></div>`;
-  return "";
+  return `<div class="done-banner is-new"><span class="ck">${svgCheck(14)}</span>최적의 조합을 찾았어요</div>`;
 }
 
 // ---------- guide popup ----------
@@ -519,7 +483,7 @@ function joinHtml() {
 }
 
 function prefHtml(n, title) {
-  const s = 1.5; // the own-row picture is shown at 1.5x of the real screen
+  const s = 1.15; // the own-row picture (792 x 62 on the real screen) is shown at 1.15x
   // numbered marker above or below the picture with a line down/up to the point it explains
   const mk = (num, x, y, dir) => {
     const X = x * s, Y = y * s, H = 62 * s;
@@ -528,26 +492,28 @@ function prefHtml(n, title) {
       : `<div class="mk dn" style="left:${X}px;top:${Y}px"><i style="top:0;height:${H - Y + 6}px"></i><span style="top:${H - Y + 6}px">${num}</span></div>`;
   };
   const fav = [["favor-2", "2", "가장 원함"], ["favor-1", "1", "괜찮음"], ["favor-0", "0", "보통"], ["favor-avoid", "-1", "기피"]];
-  const mas = [[0, "-20%"], [1, "-12%"], [2, "-4%"], [3, "+4%"], [4, "+12%"], [5, "+20%"]];
+  const champ = state.champ === "mark";
+  const prefEffect = state.pref === "none" ? "" : `<li><span>반영</span><div>선호도가 높은 라인에 배정될수록 '라인 만족도'가 올라가요${state.pref === "nums" ? " (2: 100%, 1: 67%, 0: 33%, 기피: 0%)" : ""}.</div></li>`;
   const def = role === "viewer" ? "" : `<div class="def-wrap"><img src="${SHOT}/row-menu.png" style="width:315px" alt="내 줄 우클릭 메뉴">
       <div><b>기본값으로 저장해 두면 다음 내전에서도 그대로</b><br>내 줄을 우클릭해 '현재 선호도·숙련도를 기본값으로 저장'을 누르면, 다른 내전에 후보로 추가될 때 이 설정으로 시작해요. '기본값으로 초기화'는 저장한 값으로 되돌려요(저장한 값이 없으면 모두 0).</div></div>`;
   return `<div class="m-sec"><h3><span class="n">${n}</span>${title}</h3>
-    <div class="shot-wrap"><div class="shot"><span class="shot-cap">실제 화면 (합성 데이터)</span><img src="${SHOT}/own-row.png" style="width:${545 * s}px" alt="내 줄">
-      ${mk(1, 95, 31, "up")}${mk(2, 410, 22, "up")}${mk(3, 376, 46, "dn")}${mk(4, 366, 14, "up")}</div></div>
+    <div class="shot-wrap"><div class="shot"><span class="shot-cap">실제 화면 (합성 데이터)</span><img src="${SHOT}/own-row.png" style="width:${792 * s}px" alt="내 줄">
+      ${mk(1, 95, 31, "up")}${mk(2, 656, 20, "up")}${mk(3, 623, 46, "dn")}${mk(4, 614, 15, "up")}${champ ? mk(5, 440, 50, "dn").replace('class="mk dn"', 'class="mk dn" data-dec="champ"') : ""}</div></div>
     <div class="legend" style="margin-top:10px;grid-template-columns:1fr 1fr">
       <div><em>1</em><span><b>초록색 줄</b>이 내 계정이에요. 이름 옆에 '나'가 붙어요.</span></div>
       <div><em>2</em><span><b>라인 아이콘과 숫자</b>가 그 라인 선호도예요.</span></div>
       <div><em>3</em><span><b>아이콘 아래 막대</b>가 그 라인 숙련도예요.</span></div>
-      <div><em>4</em><span><b>노란 점</b>은 지금 배정된 라인이에요.</span></div></div>
+      <div><em>4</em><span><b>노란 점</b>은 지금 배정된 라인이에요.</span></div>
+      ${champ ? `<div class="is-new" data-dec="champ"><em>5</em><span><b>챔피언 카드</b>는 많이 플레이한 챔피언과 숙련도 점수예요. Riot 기록이라 바꿀 수 없어요.</span></div>` : ""}</div>
     <div class="how2">
       <div class="how-card"><h4>선호도 — 어느 라인을 하고 싶은지</h4>
         <div class="samples">${fav.map(f => `<figure><img src="${SHOT}/${f[0]}.png" style="width:51px" alt=""><span><b>${f[1]}</b>${f[2]}</span></figure>`).join("")}</div>
-        <ul class="how-list"><li><span>좌클릭</span><div>누를 때마다 0 → 1 → 2 → 0</div></li><li><span>우클릭</span><div>기피(-1). 빨갛게 바뀌고, 한 번 더 우클릭하면 0</div></li>
-          <li><span>반영</span><div>선호도가 높은 라인에 배정될수록 '라인 만족도'가 올라가요 (2: 100%, 1: 67%, 0: 33%, 기피: 0%).</div></li></ul></div>
-      <div class="how-card"><h4>숙련도 — 그 라인을 얼마나 잘하는지</h4>
-        <div class="samples mastery">${mas.map(m => `<figure><img src="${SHOT}/mastery-${m[0]}.png" style="width:48px" alt=""><span><b>${m[0]}칸</b>${m[1]}</span></figure>`).join("")}</div>
+        <ul class="how-list" data-dec="pref"><li><span>좌클릭</span><div>누를 때마다 0 → 1 → 2 → 0</div></li><li><span>우클릭</span><div>기피(-1). 빨갛게 바뀌고, 한 번 더 우클릭하면 0</div></li>
+          ${prefEffect}</ul></div>
+      <div class="how-card"><h4>라인 숙련도 — 그 라인을 얼마나 잘하는지</h4>
+        <div class="samples mastery">${[0, 1, 2, 3, 4, 5].map(m => `<figure><img src="${SHOT}/mastery-${m}.png" style="width:48px" alt=""><span><b>${m}칸</b></span></figure>`).join("")}</div>
         <ul class="how-list"><li><span>클릭</span><div>n번째 칸을 누르면 n단계. <mark>지금 단계 칸을 한 번 더 누르면 0칸</mark>으로 돌아가요.</div></li>
-          <li><span>반영</span><div>배정된 라인 숙련도로 티어 RP를 보정해요. 0칸 -20% ~ 5칸 +20%에 '숙련도 반영률'(지금 50%)을 곱해 적용해요.</div></li>
+          <li><span>반영</span><div>배정된 라인의 숙련도가 높을수록 그 라인에서 실력을 높게 계산해요.</div></li>
           <li><span>주의</span><div>정하지 않은 라인은 0칸(가장 낮음)으로 계산돼요.</div></li></ul></div></div>
     ${def}</div>`;
 }
@@ -561,13 +527,10 @@ function leadText() {
 function popup() {
   if (!guideOpen) return "";
   let body;
-  if (role === "viewer") {
-    if (state.viewer === "none") body = prefHtml(1, "라인 선호도·숙련도 정하는 법 (참여자)");
-    else if (state.viewer === "login") body = joinHtml();
-    else body = joinHtml() + prefHtml(2, "참여자는 자기 줄에서 이렇게 정해요");
-  } else body = canDoHtml() + prefHtml(2, role === "owner" ? "라인 선호도·숙련도 정하는 법" : "내 줄의 선호도·숙련도 정하는 법");
-  const foot = state.viewer === "none" && role === "viewer" ? "'사용법'을 눌렀을 때만 보여요." : "처음 들어올 때와 역할이 바뀔 때 한 번씩 저절로 떠요. 제목줄 오른쪽 '사용법'으로 다시 볼 수 있어요.";
-  return `<div class="overlay"><div class="modal is-new"${role === "viewer" ? ' data-dec="viewer"' : ""}><div class="m-head"><div><h2>내전 팀 구성 사용법 <span class="role-badge ${role}">${ROLE_LABEL[role]}</span></h2><p>${leadText()}</p></div><div class="m-x" data-nav="closeGuide">${svgX}</div></div>
+  if (role === "viewer") body = joinHtml() + prefHtml(2, "참여자는 자기 줄에서 이렇게 정해요");
+  else body = canDoHtml() + prefHtml(2, role === "owner" ? "라인 선호도·숙련도 정하는 법" : "내 줄의 선호도·숙련도 정하는 법");
+  const foot = "처음 들어올 때와 역할이 바뀔 때 한 번씩 저절로 떠요. 제목줄 오른쪽 '사용법'으로 다시 볼 수 있어요.";
+  return `<div class="overlay"><div class="modal is-new"><div class="m-head"><div><h2>내전 팀 구성 사용법 <span class="role-badge ${role}">${ROLE_LABEL[role]}</span></h2><p>${leadText()}</p></div><div class="m-x" data-nav="closeGuide">${svgX}</div></div>
     <div class="m-body">${body}</div><div class="m-foot"><span>${foot}</span><div class="m-btn" data-nav="closeGuide">확인</div></div></div></div>`;
 }
 
@@ -575,8 +538,8 @@ function popup() {
 function renderApp() {
   const app = document.getElementById("app");
   const scroll = app.querySelector(".page")?.scrollTop ?? 0;
-  app.classList.toggle("glow", run != null && state.run === "glow");
-  app.innerHTML = gnb() + `<div class="page">${band()}${runBanner()}${summary()}${content()}</div>` + runOverlays() + doneFeedback() + popup();
+  app.classList.toggle("glow", run != null);
+  app.innerHTML = gnb() + `<div class="page">${band()}${runBanner()}${summary()}${content()}</div>` + doneFeedback() + popup();
   app.querySelector(".page").scrollTop = scroll;
   document.getElementById("roleNow").textContent = ROLE_LABEL[role];
   tickView();
@@ -587,10 +550,10 @@ function render() { renderApp(); renderNote(); }
 function tickView() {
   if (run == null) return;
   const p = Math.round(run * 100);
-  document.querySelectorAll(".js-ring").forEach(e => e.style.setProperty("--p", p));
+  document.querySelectorAll(".js-ring, .js-bar").forEach(e => e.style.setProperty("--p", p));
   document.querySelectorAll(".js-pct").forEach(e => { e.textContent = `${p}%`; });
   document.querySelectorAll(".js-ptext").forEach(e => { e.textContent = progText(run); });
-  document.querySelectorAll(".run-top, .pbar i").forEach(e => e.style.setProperty("--p", run * 100));
+  document.querySelectorAll(".js-eta").forEach(e => { e.textContent = etaText(run); });
 }
 
 function startRun(from = 0) {
@@ -599,17 +562,21 @@ function startRun(from = 0) {
   const label = () => (run < 0.04 ? "초기화" : "계산");
   let phase = label();
   renderApp();
+  // the server reports progress in uneven steps; the ring and bar ease between them
   timer = setInterval(() => {
-    run = Math.min(1, run + 0.01);
+    run = Math.min(1, run + 0.02 + Math.random() * 0.03);
     if (run >= 1) { finishRun(); return; }
     if (label() !== phase) { phase = label(); renderApp(); } else tickView();
-  }, 100);
+  }, 330);
 }
 function finishRun() {
   clearInterval(timer); run = null; after = true;
-  changed = ["테스트2", "테스트7", "테스트5", "테스트10"];
   doneShown = true; renderApp();
-  doneTimer = setTimeout(() => { doneShown = false; renderApp(); }, 6000);
+  // stays ~5 s, then fades out before it is removed
+  doneTimer = setTimeout(() => {
+    document.querySelector(".done-banner")?.classList.add("leave");
+    doneTimer = setTimeout(() => { doneShown = false; renderApp(); }, 900);
+  }, 5000);
 }
 
 function scrollToOwn() {
@@ -621,8 +588,8 @@ function scrollToOwn() {
 
 function setRole(next) {
   role = next; coachOpen = true;
-  // the guide opens by itself once per role (a viewer gets none when that option is chosen)
-  guideOpen = !seen[role] && !(role === "viewer" && state.viewer === "none");
+  // the guide opens by itself once per role
+  guideOpen = !seen[role];
   seen[role] = true;
 }
 
@@ -635,7 +602,6 @@ document.getElementById("app").addEventListener("click", (e) => {
   else if (a === "openGuide") guideOpen = true;
   else if (a === "closeGuide") guideOpen = false;
   else if (a === "coachOk") coachOpen = false;
-  else if (a === "hideDone") doneShown = false;
   else if (a === "run") { if (run == null) { hideTip(); startRun(0); renderNote(); return; } }
   hideTip(); renderApp();
 });
@@ -654,13 +620,11 @@ function renderNote() {
 function escapeHtml(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 function autoGrow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
 function choose(key, v, focus) {
-  const prev = state[key];
   state[key] = v;
-  // show where the choice takes effect
-  if (key === "viewer") { role = "viewer"; seen.viewer = true; clearInterval(timer); run = null; doneShown = false; guideOpen = true; render(); }
-  else if (key === "done") { renderNote(); clearInterval(timer); clearTimeout(doneTimer); guideOpen = false; finishRun(); }
-  else if (run != null && prev !== v) { render(); }       // already running: just switch the look
-  else { renderNote(); startRun(0.3); }
+  // both choices live in the guide popup: open it at the part that changed
+  clearInterval(timer); clearTimeout(doneTimer); run = null; doneShown = false; guideOpen = true;
+  render();
+  document.querySelector(`.m-body [data-dec="${key}"]`)?.scrollIntoView({ block: "center" });
   if (focus) { const t = document.querySelector(`textarea[data-ck="${key}:${v}"]`); if (t) { t.focus(); t.scrollIntoView({ block: "nearest" }); } }
 }
 document.getElementById("noteBody").addEventListener("click", (e) => {
@@ -673,7 +637,7 @@ document.getElementById("noteBody").addEventListener("input", (e) => {
   comments[e.target.dataset.ck] = e.target.value; autoGrow(e.target);
 });
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (2차)]"];
+  const lines = ["[pc 0.12.1 내전 팀 구성 사용법·역할별 화면 시안 선택 결과 (3차)]"];
   DECISIONS.forEach(d => {
     const o = d.options.find(x => x.v === state[d.key]);
     lines.push(`- ${d.title}: ${o.name}`);
@@ -722,7 +686,7 @@ tip.addEventListener("click", (e) => {
 // Moving into the tooltip or releasing Shift keeps it; a click elsewhere closes it.
 addEventListener("mousedown", (e) => { if (!tip.contains(e.target) && !(e.shiftKey && e.target.closest("[data-dec]"))) hideTip(); });
 
-// Captures can open a state directly, e.g. #role=owner&open=0&p=0.61&run=full&fin=1&done=toast&scroll=300
+// Captures can open a state directly, e.g. #role=owner&open=0&p=0.61&fin=1&champ=none&scroll=300
 const hash = new URLSearchParams(location.hash.slice(1));
 hash.forEach((v, k) => {
   if (k === "role") { role = v; seen[v] = true; }
